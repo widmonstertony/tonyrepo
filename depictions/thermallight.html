@@ -11,18 +11,18 @@
   </style>
 </head>
 <body>
-  <h1>ThermalLightControl 3.7.1</h1>
+  <h1>ThermalLightControl 3.8.0</h1>
   <p>Prevents thermal brightness caps on iPadOS 16–17 rootless jailbreaks while preserving CPU/GPU
     throttling, temperature monitoring, thermal warnings, watchdog, and emergency shutdown.</p>
-  <h2>What's new</h2>
-  <p>Version 3.7.1 combines arm64 and arm64e in one package. It covers the verified
-    CoreBrightness, CoreAnimation, EDR, notification, and per-frame RTPLC routes. iPadOS 16.1
-    arm64e devices retain the build-gated final-cap hook; iPadOS 17 uses the validated generic
-    routes without a fixed private-framework offset.</p>
-  <h2>Compatibility</h2>
-  <p>Verified on iPadOS 16.1 arm64e and iPadOS 17.7.11 A10X arm64 with Dopamine rootless and
-    ElleKit. The package requires iOS/iPadOS 16.0 through 17.x.</p>
-  <p><a href="thermallight-rc2.html">Download the VirtualMac-tested 3.8.0~rc2-1 build for iPad14,6 on 20B82</a>.</p>
+  <h2>Installation and compatibility</h2>
+  <p>Refresh <a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Tony Repo in Sileo</a>
+    and update ThermalLightControl to 3.8.0-1. The package checks the device model and exact
+    system build. It selects the native brightness-cap fix on iPad14,6 / iPadOS 16.1 (20B82).
+    Other iPads running iPadOS 16–17 on Dopamine rootless retain the 3.7.1 implementation.</p>
+  <p>After installing, save your guest session, shut down VirtualMac if it is running, and
+    manually reboot userspace in Dopamine. The installer leaves the restart to you.</p>
+  <p><a href="thermallight-rc2.html">VirtualMac verification results</a> ·
+    <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.8.0">Packaging source</a></p>
   <h2>Controls</h2>
   <p>The Settings app contains a bilingual on/off switch. The command-line utility supports
     <code>on</code>, <code>off</code>, <code>status</code>, and <code>check</code>.</p>
@@ -32,9 +32,9 @@
   <hr>
   <h2>中文说明</h2>
   <p>阻止 iPadOS 16–17 温控系统强制压低屏幕亮度，同时保留 CPU/GPU 降频、温度监控、过热提示、
-    watchdog 和紧急关机保护。3.7.1 把 arm64 与 arm64e 合并为同一个包，覆盖已核验的
-    CoreBrightness、CoreAnimation、EDR、通知直达和逐帧 RTPLC 路径；iPadOS 16.1 arm64e
-    继续使用带系统构建和机器码校验的最终上限钩子，iPadOS 17 不使用固定私有框架偏移。
-    设备异常发热时请关闭插件。</p>
+    watchdog 和紧急关机保护。</p>
+  <p>在 Sileo 刷新 Tony Repo 后更新到 3.8.0-1。iPad14,6 / iPadOS 16.1（20B82）自动采用
+    实测的虚拟机亮度修复，其他 iPadOS 16–17 iPad 继续采用 3.7.1 实现。
+    安装后先保存并关闭虚拟机，再自行在 Dopamine 重启用户空间。安装器不会自动重启。</p>
 </body>
 </html>

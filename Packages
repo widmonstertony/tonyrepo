@@ -22,22 +22,21 @@ SHA256: e8e8d1fa5fa2156121650af2b3ae70a5f180c1b0cd37a657689cd9b256b9e276
 
 Package: com.codex.thermalcontrol
 Name: ThermalLightControl
-Version: 3.7.1-1
+Version: 3.8.0-1
 Architecture: iphoneos-arm64
-Description: Prevents thermal brightness caps on iPadOS 16-17 while preserving CPU/GPU throttling, temperature monitoring, warnings, watchdog, and emergency shutdown. Universal arm64/arm64e build.
+Description: Selects the tested VirtualMac brightness fix for iPad14,6 / iPadOS 16.1 (20B82) or the existing compatible implementation for other iPadOS 16–17 iPads. Manually reboot userspace after installation.
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader, dopamine-basebin-link
 Priority: optional
 Rootless: true
-Filename: debs/com.codex.thermalcontrol_3.7.1-1_iphoneos-arm64.deb
-Size: 77032
-MD5sum: 1228a30f2ed70e3f22443855c50b98aa
-SHA1: 996b6a4a1d0d56233969d65d7a0fa8a8a68e0ca6
-SHA256: 4f1458b90195bd98b695e627089abba2a8ecde85b9e64faf95a2dfb755e61b2f
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Homepage: https://widmonstertony.github.io/tonyrepo/
+Filename: debs/com.codex.thermalcontrol_3.8.0-1_iphoneos-arm64.deb
+Size: 97906
+MD5sum: 35df9c537565f61229bc81261100ce54
+SHA1: 60198424ec8754f06e62175f51283433d83ba619
+SHA256: 701585b3dad04a5b6fb9d0b1c11eca6679629b5a7e6531317fea11f3b49c55c5
 
 Package: com.mac.virtual
 Name: Virtual Mac
