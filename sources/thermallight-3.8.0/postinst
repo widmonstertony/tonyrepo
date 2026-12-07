@@ -1,0 +1,23 @@
+#!/var/jb/bin/sh
+case "${1:-configure}" in
+    configure) ;;
+    *) exit 0 ;;
+esac
+@profile@
+select_thermal_profile || exit 1
+profile_dir=/var/jb/usr/share/thermallight
+[ -d "$profile_dir/$profile" ] || exit 1
+# Use GNU ln's -T so an existing link to a directory is replaced, never entered.
+/var/jb/bin/ln -sfnT "$profile" "$profile_dir/current" || exit 1
+echo "ThermalLightControl selected: $profile ($model / $build)."
+echo '安装完成。先保存并关闭虚拟机，再自行在 Dopamine 里重启用户空间。'
+echo 'Save and shut down VirtualMac, then manually reboot userspace in Dopamine.'
+
+case "$profile" in
+    native)
+@native@
+        ;;
+    universal)
+@universal@
+        ;;
+esac

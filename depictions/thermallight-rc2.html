@@ -14,8 +14,7 @@
   <p>For Dopamine rootless on iPad14,6 with iPadOS 16.1 build 20B82 and ElleKit.</p>
   <p><a href="../debs/com.codex.thermalcontrol_3.8.0~rc2-1_iphoneos-arm64.deb" download>Download DEB</a> ·
     <a href="../sources/thermallight-3.8.0-rc2-1/ThermalLightControl-3.8.0~rc2-1-source.tar.gz">Source archive</a></p>
-  <p>Save your guest session and shut down VirtualMac. Open the downloaded DEB in Sileo,
-    confirm installation, then manually reboot userspace in Dopamine.</p>
+  <p>This page documents the original test build. <a href="thermallight.html">Update from Tony Repo in Sileo</a> to get the same brightness code on the matching device.</p>
   <p>The loader now uses a kernel-managed file lock. The verified CoreBrightness entry
     applies the calibrated SDR ceiling to positive software thermal brightness cap requests
     while the display is on. CPU and GPU throttling remain under system control.</p>
@@ -25,10 +24,8 @@
     12 minutes of VM uptime reported the loaded core, 100% slider and a 499.8-nit driver ceiling.
     Telemetry was intermittent, and the thermal cap event count was zero in the samples.
     Critical heat and panel firmware limits were outside this trial.</p>
-  <p>This build is a manual download for the tested device. The APT source continues to
-    offer the <a href="thermallight.html">3.7.1 universal build</a>.</p>
   <h2 lang="zh-Hans">中文说明</h2>
-  <p lang="zh-Hans">仅适用于 iPad14,6、iPadOS 16.1（20B82）和 Dopamine rootless。先保存工作并关闭虚拟机，用 Sileo 打开本地 DEB 并确认安装，再手动重启用户空间。</p>
+  <p lang="zh-Hans">仅适用于 iPad14,6、iPadOS 16.1（20B82）和 Dopamine rootless。这个页面记录原验证包。现在可直接在 <a href="thermallight.html">Sileo 更新同一个亮度插件</a>。</p>
   <p lang="zh-Hans">机主确认正常使用 VirtualMac 后屏幕仍够亮，驱动抽样读数为 499.8 nit。测试期间拦截计数为 0，临界高温和面板固件限亮仍未实机验证。</p>
 </body>
 </html>
