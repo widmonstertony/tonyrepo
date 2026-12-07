@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThermalLightControl 3.8.0~rc2-1</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; padding: 18px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>ThermalLightControl 3.8.0~rc2-1</h1>
+  <p>For Dopamine rootless on iPad14,6 with iPadOS 16.1 build 20B82 and ElleKit.</p>
+  <p><a href="../debs/com.codex.thermalcontrol_3.8.0~rc2-1_iphoneos-arm64.deb" download>Download DEB</a> ·
+    <a href="../sources/thermallight-3.8.0-rc2-1/ThermalLightControl-3.8.0~rc2-1-source.tar.gz">Source archive</a></p>
+  <p>Save your guest session and shut down VirtualMac. Open the downloaded DEB in Sileo,
+    confirm installation, then manually reboot userspace in Dopamine.</p>
+  <p>The loader now uses a kernel-managed file lock. The verified CoreBrightness entry
+    applies the calibrated SDR ceiling to positive software thermal brightness cap requests
+    while the display is on. CPU and GPU throttling remain under system control.</p>
+  <h2>Device validation</h2>
+  <p>On December 7, 2026, the owner confirmed the screen stayed bright during normal
+    VirtualMac use following installation and a userspace reboot. Spot checks during the first
+    12 minutes of VM uptime reported the loaded core, 100% slider and a 499.8-nit driver ceiling.
+    Telemetry was intermittent, and the thermal cap event count was zero in the samples.
+    Critical heat and panel firmware limits were outside this trial.</p>
+  <p>This build is a manual download for the tested device. The APT source continues to
+    offer the <a href="thermallight.html">3.7.1 universal build</a>.</p>
+  <h2 lang="zh-Hans">中文说明</h2>
+  <p lang="zh-Hans">仅适用于 iPad14,6、iPadOS 16.1（20B82）和 Dopamine rootless。先保存工作并关闭虚拟机，用 Sileo 打开本地 DEB 并确认安装，再手动重启用户空间。</p>
+  <p lang="zh-Hans">机主确认正常使用 VirtualMac 后屏幕仍够亮，驱动抽样读数为 499.8 nit。测试期间拦截计数为 0，临界高温和面板固件限亮仍未实机验证。</p>
+</body>
+</html>
