@@ -16,6 +16,21 @@ from package import deb_path, make_package, read_deb, read_tar
 
 
 class PackageTest(unittest.TestCase):
+    def test_dpkg_directory_order(self):
+        # extractall() creates missing parents and used to hide a dpkg error.
+        payload = read_deb(deb_path(VERSION))['data.tar.gz']
+        dirs = {Path('var/jb')}
+        with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+            for entry in archive:
+                path = Path(entry.name)
+                self.assertIn(path.parent, dirs, entry.name)
+                if entry.isdir():
+                    self.assertEqual(entry.mode, 0o755)
+                    self.assertNotIn(path, dirs)
+                    dirs.add(path)
+        for profile in BUILDS:
+            self.assertIn(Path(PROFILE_DIR) / profile / 'Library/LaunchDaemons', dirs)
+
     def test_payload_and_index(self):
         pkg = deb_path(VERSION)
         self.assertEqual(pkg.read_bytes(), make_package()[0])

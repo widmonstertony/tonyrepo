@@ -1,5 +1,9 @@
 # ThermalLightControl 3.8.0 package
 
+Revision 3.8.0-2 includes parent directories before their contents so dpkg can create the profile tree on a fresh install or an upgrade from RC2. The two runtime profiles remain unchanged.
+
+3.8.0-2 补齐了安装包中的父目录，修复首次安装或从 RC2 更新时因目录缺失导致的解包失败。两套运行程序保持不变。
+
 Update ThermalLightControl from the existing [Tony Repo source](https://widmonstertony.github.io/tonyrepo/).
 After installing, save and shut down VirtualMac if it is running, then manually reboot userspace in Dopamine.
 
