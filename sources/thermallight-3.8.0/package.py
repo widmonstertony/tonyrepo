@@ -15,7 +15,7 @@ import tarfile
 SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parent.parent
 PACKAGE = 'com.codex.thermalcontrol'
-VERSION = '3.8.0-1'
+VERSION = '3.8.0-2'
 PROFILE_DIR = 'var/jb/usr/share/thermallight'
 LAUNCH_DAEMON = 'var/jb/Library/LaunchDaemons/com.codex.thermallight.autoload.plist'
 SHARED_FILES = (
@@ -59,6 +59,19 @@ def read_tar(payload):
 def write_tar(files, links=None):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+        # dpkg unpacks members in order. Only own directories below the
+        # jailbreak prefix, leaving /var and the /var/jb symlink alone.
+        directories = set()
+        for name in set(files).union(links or {}):
+            parent = posixpath.dirname(name)
+            while parent.startswith('var/jb/'):
+                directories.add(parent)
+                parent = posixpath.dirname(parent)
+        for name in sorted(directories):
+            entry = tarfile.TarInfo('./' + name + '/')
+            entry.type, entry.mode = tarfile.DIRTYPE, 0o755
+            entry.uname, entry.gname = 'root', 'wheel'
+            archive.addfile(entry)
         for name, (payload, mode) in sorted(files.items()):
             entry = tarfile.TarInfo('./' + name)
             entry.size, entry.mode = len(payload), mode
