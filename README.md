@@ -24,7 +24,7 @@ Add the URL to Sileo or Zebra and refresh sources.
 - **GO 信息显示 / GO Info 0.4.0 (preview)** — reversible bag/detail IV display with prominent 3★/4★ labels, plus an in-game Discord panel and confirmed per-app route positioning, joystick and GPX import. Discovers interfaces by runtime types and signatures instead of game-version or UUID allowlists; missing or ambiguous matches are disabled. Installed on iPadOS 17.7.11 / Pokémon GO 0.435.0, detail IV independently checked and user-confirmed working; full scrolling, long-running and cross-device verification remain incomplete. Configure **Settings → GO 信息显示**; automatic saved-state recovery is retained. In-game positioning validation is pending; this does **not** fix game startup crashes. Only the binary is published here; plugin source remains private. [Compatibility and installation](depictions/go-info.html).
 - **ThermalLightControl 3.8.0** — a single Sileo update for iPadOS 16–17 on Dopamine rootless. iPad14,6 on build 20B82 gets the VirtualMac-tested brightness fix. Other iPads in that range keep the 3.7.1 implementation. Save and shut down VirtualMac before manually rebooting userspace. [Installation](depictions/thermallight.html) · [Packaging source](sources/thermallight-3.8.0/).
 - **VirtualMac Audio Stability Fix 1.0.2** — preserves VirtualMac microphone and speaker support, reactivates audio after media-service interruptions, and prevents the iPadOS 16.1 MediaExperience/Now Playing teardown race.
-- **Virtual Mac 1.2.4+609.pause2** — a modified build of the upstream MIT-licensed project with native in-memory Pause/Resume controls and a startup menu-refresh fix. Supported only on the upstream-compatible M1/M2 iPads running iPadOS 14.5–16.3.1.
+- **Virtual Mac 1.2.3+609.pause2** — a modified build of the upstream MIT-licensed project with native in-memory Pause/Resume controls and a startup menu-refresh fix. Supported only on the upstream-compatible M1/M2 iPads running iPadOS 14.5–16.3.1.
 
 ## Grass Mac Browser
 
@@ -84,7 +84,7 @@ Sileo 或 Zebra 后刷新软件源即可；其他软件包仍以各自说明的�
 - **GO 信息显示 0.4.0（预览版）**：背包／详情 IV、3★／4★ 加粗突出，内置 Discord 与需确认的游戏内路线定位、摇杆、GPX 导入。改为按运行时类型和签名自动适配，不锁游戏版本号或框架 UUID；入口缺失或有歧义时停用，不猜数值。已在 iPadOS 17.7.11 / Pokémon GO 0.435.0 安装、独立核对详情 IV，并由用户确认可用；本轮未完整独立验收滚动、长时运行及跨设备兼容性，游戏内定位实机验收仍待完成。入口「设置 → GO 信息显示」，保留自动配置恢复。此包**不修复游戏启动闪退**；本源只发布安装包，插件源码继续保持 private。[查看兼容性与安装说明](depictions/go-info.html)。
 - **ThermalLightControl 3.8.0**：在原来的 Sileo 源里直接更新。iPad14,6 / 20B82 自动用实测过的虚拟机亮度修复，其余 iPadOS 16–17 iPad 沿用 3.7.1 实现。安装后请先保存并关闭虚拟机，再手动重启用户空间。[安装说明](depictions/thermallight.html) · [打包源码](sources/thermallight-3.8.0/)。
 - **VirtualMac Audio Stability Fix 1.0.2**：保留 VirtualMac 的麦克风与扬声器功能，在媒体服务中断后自动恢复音频，并修复 iPadOS 16.1 上 MediaExperience/正在播放模块销毁时的竞态崩溃。
-- **Virtual Mac 1.2.4+609.pause2**：基于上游 MIT 开源项目的修改版，加入原生内存暂停/恢复以及虚拟机启动后自动刷新菜单的修复。仅支持上游兼容的 M1/M2 iPad 与 iPadOS 14.5–16.3.1。
+- **Virtual Mac 1.2.3+609.pause2**：基于上游 MIT 开源项目的修改版，加入原生内存暂停/恢复以及虚拟机启动后自动刷新菜单的修复。仅支持上游兼容的 M1/M2 iPad 与 iPadOS 14.5–16.3.1。
 
 ## 小草 Mac 浏览器
 
