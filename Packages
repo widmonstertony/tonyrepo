@@ -172,7 +172,7 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.codex.clashstability
 Name: Clash Stability
-Version: 1.2.4
+Version: 1.2.5
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
@@ -181,11 +181,11 @@ Priority: optional
 Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
 Conflicts: com.codex.clashstability17, com.codex.clashid16refresh
 Replaces: com.codex.clashstability17, com.codex.clashid16refresh
-Description: Single installer for verified iPad14,6/16.1 (Dopamine 3.0.13 CoC 19.32.24 & Dopamine 3.0.11) and iPad7,2/17.7.11 profiles. Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
+Description: Single installer for verified iPad14,6/16.1 (Dopamine 3.0.13 fingerprint-gated CoC & Dopamine 3.0.11) and iPad7,2/17.7.11 profiles. Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
-Filename: debs/com.codex.clashstability_1.2.4_iphoneos-arm64.deb
-Size: 275904
-MD5sum: 80f836b6324c2986e7553f09b9e91356
-SHA1: a4df3a77ef4f55ba72f2031813aa2d33abc40b20
-SHA256: 73d5a77104093749347ac9e3745e0131392fb38718e5686b416aea4eb6ceed3b
+Filename: debs/com.codex.clashstability_1.2.5_iphoneos-arm64.deb
+Size: 275668
+MD5sum: 38d143d6a5b2b04c0de3d3a681d1ee6f
+SHA1: ab69f0ae21ea40515be73b3984f731e4f7ab7186
+SHA256: d8ace692e2736eb3225adfc927570aebd39cec3c898bb46fcab5052bb4134eae
