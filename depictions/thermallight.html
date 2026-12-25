@@ -11,23 +11,25 @@
   </style>
 </head>
 <body>
-  <h1>ThermalLightControl 3.9.0</h1>
-  <p>Prevents thermal, CPMS power-budget, and indoor dynamic-slider brightness caps on iPadOS 16–17
-    rootless jailbreaks while preserving CPU/GPU throttling, temperature monitoring, thermal
-    warnings, watchdog, and emergency shutdown.</p>
+  <h1>ThermalLightControl 3.9.1</h1>
+  <p>Universal <code>arm64 + arm64e</code> build for iPadOS 16–17 rootless jailbreaks. Prevents
+    thermal, CPMS power-budget, and indoor dynamic-slider brightness caps while preserving CPU/GPU
+    throttling, temperature monitoring, thermal warnings, watchdog, and emergency shutdown.</p>
   <h2>Installation and compatibility</h2>
   <p>Refresh <a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Tony Repo in Sileo</a>
-    and update ThermalLightControl to 3.9.0-1. On iPad14,6 / iPadOS 16.1 (20B82), this release
-    adds full coverage for indoor <code>DynSliderCap</code> / <code>BrightnessRestrictions</code>
-    (600 → 499.8 nit), soft/hard thermal caps (<code>BrightnessWeakCap</code> and
-    <code>MaxBrightness</code>), CPMS power-budget callbacks (<code>CPMS.CLTM.Cap</code>,
-    <code>CPMS.UPO.Cap</code>, <code>CPMS.HDR.Cap</code>), fast 3-second activation with post-load
-    cap reset, and state-change-only 64 KB rotating logs. Other iPads running iPadOS 16–17 on
-    Dopamine rootless retain the 3.7.1 implementation.</p>
+    and update ThermalLightControl to 3.9.1-1. Both iPadOS 16 and iPadOS 17 iPads (including
+    <code>arm64</code> devices like iPad7,2 on iPadOS 17.7.11 and <code>arm64e</code> devices like
+    iPad14,6 on iPadOS 16.1) now share the unified 3.9.1 engine: indoor <code>DynSliderCap</code> /
+    <code>BrightnessRestrictions</code> removal with per-panel <code>_maxNits</code> calibration,
+    soft/hard thermal caps (<code>BrightnessWeakCap</code> and <code>MaxBrightness</code>), CPMS
+    power-budget callbacks (<code>CPMS.CLTM.Cap</code>, <code>CPMS.UPO.Cap</code>,
+    <code>CPMS.HDR.Cap</code>), fast 3-second activation with post-load cap reset, and
+    state-change-only 64 KB rotating logs. On iPad14,6 / 20B82, the verified native
+    <code>0xFDF10</code> entry is also enabled automatically.</p>
   <p>After installing, save your guest session, shut down VirtualMac if it is running, and
     manually reboot userspace in Dopamine. The installer leaves the restart to you.</p>
   <p><a href="thermallight-rc2.html">Historical RC2 verification record</a> ·
-    <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.0">Source and packaging</a></p>
+    <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.1">Source and packaging</a></p>
   <h2>Controls</h2>
   <p>The Settings app contains a bilingual on/off switch. The command-line utility supports
     <code>status</code>, <code>on</code>, <code>off</code>, <code>reset</code>, and
@@ -37,13 +39,14 @@
     and disable the tweak if the device becomes unusually hot.</p>
   <hr>
   <h2>中文说明</h2>
-  <p>阻止 iPadOS 16–17 温控、CPMS 功耗预算及室内动态滑块上限压低屏幕亮度，同时保留 CPU/GPU
-    降频、温度监控、过热提示、watchdog 和紧急关机保护。</p>
-  <p>在 Sileo 刷新 Tony Repo 后更新到 3.9.0-1。iPad14,6 / iPadOS 16.1（20B82）新增：
-    解除室内 <code>DynSliderCap</code> / <code>BrightnessRestrictions</code>（600 → 499.8 nit）限制、
+  <p>iPadOS 16–17 通用 <code>arm64 + arm64e</code> 版本，统一阻止温控、CPMS 功耗预算及室内动态滑块上限压低屏幕亮度，同时保留
+    CPU/GPU 降频、温度监控、过热提示、watchdog 和紧急关机保护。</p>
+  <p>在 Sileo 刷新 Tony Repo 后更新到 3.9.1-1。iPadOS 16（含 iPad14,6 / 20B82）与 iPadOS 17（含
+    iPad7,2 / 17.7.11 等 arm64 与 arm64e 机型）现统一采用 3.9.1 核心：自动读取面板真实
+    <code>_maxNits</code> 解除室内 <code>DynSliderCap</code> / <code>BrightnessRestrictions</code> 限制、
     补全 <code>BrightnessWeakCap</code> 软限流与多路上限链路、覆盖 <code>CPMS</code> 功耗预算回调、
-    缩短加载等待并在加载后主动重置已生效的亮度上限，同时将日志改为仅状态变化写入 + 64 KB 轮转并清理历史大日志。
-    其他 iPadOS 16–17 iPad 继续采用 3.7.1 实现。
-    安装后先保存并关闭虚拟机，再自行在 Dopamine 重启用户空间。安装器不会自动重启。</p>
+    缩短加载等待并在加载后主动重置已生效的亮度上限，同时改为仅状态变化写日志 + 64 KB 轮转并自动清理历史大日志；
+    iPad14,6 / 20B82 会额外自动挂载校验过的原生 <code>0xFDF10</code> 入口。
+    安装后先保存并关闭虚拟机（如有），再自行在 Dopamine 重启用户空间。安装器不会自动重启。</p>
 </body>
 </html>
