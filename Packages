@@ -22,9 +22,9 @@ SHA256: e8e8d1fa5fa2156121650af2b3ae70a5f180c1b0cd37a657689cd9b256b9e276
 
 Package: com.codex.thermalcontrol
 Name: ThermalLightControl
-Version: 3.9.1-1
+Version: 3.9.2-1
 Architecture: iphoneos-arm64
-Description: Universal arm64/arm64e build for iPadOS 16–17. Prevents indoor DynSliderCap/BrightnessRestrictions, thermal MaxBrightness/BrightnessWeakCap, and CPMS power-budget brightness caps while preserving CPU/GPU throttling and thermal safety. Manually reboot userspace after installation.
+Description: Universal arm64/arm64e build for iPadOS 16–17. Prevents indoor DynSliderCap/BrightnessRestrictions, thermal MaxBrightness/BrightnessWeakCap, and CPMS power-budget brightness caps; adds live Max Full-Blood Nit display in Settings and fixes legacy 3.7.x autoload circuit-breaker lockout on iPadOS 17. Manually reboot userspace after installation.
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Tweaks
@@ -32,11 +32,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloa
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Filename: debs/com.codex.thermalcontrol_3.9.1-1_iphoneos-arm64.deb
-Size: 113422
-MD5sum: fc325a2dc288dcc022c54f259cc840e6
-SHA1: 0cd028c015b384bb510698d8300b54e4f3dbc4b2
-SHA256: 3395dcd3939be350263c5306bb899c424e7a7976132223f909fabd1c5315901b
+Filename: debs/com.codex.thermalcontrol_3.9.2-1_iphoneos-arm64.deb
+Size: 137040
+MD5sum: 80c3ef172721f588e46356149f6b490f
+SHA1: 553ffc2e1777adfbc2fc30e166aefabd9efa542e
+SHA256: cacd20bc13d4708b60dc096551c215550b097a6f995ad3a4737b8db86010e533
 
 Package: com.mac.virtual
 Name: Virtual Mac
@@ -172,7 +172,7 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.codex.chargelimit
 Name: ChargeLimitControl
-Version: 1.0.2-1
+Version: 1.0.3-1
 Architecture: iphoneos-arm64
 Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Fixes IOKit write dictionary pollution (clean PredictiveChargingInhibit/IsCharging writes and separate ExternalConnected inflow cut), eliminates Tier 3 self-reset loop, adds singular IORegistryEntrySetCFProperty fallback, dual-path preference loading, and live log diagnostics.
 Maintainer: widmonstertony
@@ -182,11 +182,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.codex.chargelimit_1.0.2-1_iphoneos-arm64.deb
-Size: 60180
-MD5sum: 5135bda349d11d13ec4a800558897eb2
-SHA1: 288db93b78f4fec03e6ef094e943b2bb60b564c2
-SHA256: 6eddebf3c7a14f41cbee407bbac290610ceddb90964f4f27c81dbf96966350d9
+Filename: debs/com.codex.chargelimit_1.0.3-1_iphoneos-arm64.deb
+Size: 60288
+MD5sum: 2cde81ef53a2dd125b4810c76e2b3354
+SHA1: 491fd5428362628c530125bd8d2e945dd73f2a64
+SHA256: 6a57b9310e049dcd43acd47fa670aa9d33f9c5579f717b9823079b1b2da901d4
 
 Package: com.codex.clashstability
 Name: Clash Stability
