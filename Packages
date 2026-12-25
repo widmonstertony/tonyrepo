@@ -290,23 +290,6 @@ MD5sum: be2c05c7d8537594b912098238cde662
 SHA1: cfa54a29bf04d40fdece0d29ba9552a9b13a695d
 SHA256: 3618e9c8827b731df806625f814cb1abf9680cb56b78eb36c8a7aabcb04dd237
 
-Package: com.tony.windowboost
-Name: Tony WindowBoost
-Version: 1.0.0-1
-Architecture: iphoneos-arm64
-Description: Backports iPadOS 26/27 desktop windowing and Always-On Top Menu Bar to iPadOS 16-17 rootless (arm64/arm64e), and integrates non-M iPad Stage Manager unlock (replacing EnableStageManager on A10X). Unlocks >4 simultaneous windows, finer half-screen/free resize grid, and top active-app menu bar with automatic VirtualMac protection. Manually respring when ready.
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
-Priority: optional
-Rootless: true
-Filename: debs/com.tony.windowboost_1.0.0-1_iphoneos-arm64.deb
-Size: 40498
-MD5sum: 5be8667941bfeb7cd7bdf8c45970ea32
-SHA1: ece70bdacf2eaf963c29db6c3318688a433362b7
-SHA256: 04749a592b66c37e9b92509316be1d5a78738fa132a6779a20e05f09125bdcb3
-
 Package: com.tony.protools
 Name: Tony ProTools
 Version: 1.0.0-1
@@ -340,3 +323,20 @@ Size: 52274
 MD5sum: e388a25daa52cfcc354e932c3ced415f
 SHA1: 52c2935c7cd13ac2cad0c4b4ab42379fcc4f64c6
 SHA256: 2456ae6717ce3ba0d0a50dd5d853a5cd1c86c3a9d945ac53343990a637ee3706
+
+Package: com.tony.windowboost
+Name: Tony WindowBoost
+Version: 1.1.0-1
+Architecture: iphoneos-arm64
+Description: Pure native-look iPadOS 26/27 windowing enhancement and non-M Stage Manager unlocker (arm64/arm64e). Fixes iPadOS 17 arm64 MGCopyAnswer SafeMode crash with prologue-verified hooks, removes floating menu pill in favor of 100% native Apple window chrome (optional borderless status label, OFF by default), unlocks >4 simultaneous windows and finer resize grid with VirtualMac safety.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.windowboost_1.1.0-1_iphoneos-arm64.deb
+Size: 34686
+MD5sum: e05a4cedf8ac651aadfb5e229bad26f9
+SHA1: 28241865b5b340d2e612510be6c8259209a1ec7d
+SHA256: 092eac59d221c91ab4167c12858ee1db1a230cde5632b56951b8cb5c59299ddb
