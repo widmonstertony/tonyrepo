@@ -22,7 +22,7 @@ WM_REF = Path('/Users/tonytan/Documents/GitHub/WallpaperMachine')
 DEMO_SRC = REPO / 'sources/wallpapermachine-1.0.0/demo/00_Aurora_Live'
 
 PACKAGE = 'com.tony.wallpapermachine'
-VERSION = '2.0.2-1'
+VERSION = '2.0.4-1'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -96,7 +96,7 @@ def compile_tweak_and_prefs(sdk):
             '-miphoneos-version-min=16.0', '-O2', '-fobjc-arc',
             '-Wall', '-Wextra',
             '-install_name', '/var/jb/usr/lib/TweakInject/WallpaperMachine.dylib',
-            '-framework', 'Foundation', '-framework', 'UIKit',
+            '-framework', 'Foundation', '-framework', 'UIKit', '-framework', 'CoreGraphics',
             '-framework', 'AVFoundation', '-framework', 'QuartzCore', '-framework', 'WebKit',
             str(SOURCE / 'tweak/WallpaperMachine.m'),
             '-o', str(s),

@@ -1,5 +1,4 @@
 import SwiftUI
-import CoreImage.CIFilterBuiltins
 import UIKit
 
 struct SteamAccountTabView: View {
@@ -264,15 +263,7 @@ struct SteamAccountTabView: View {
         }
     }
 
-    private static let qrContext = CIContext(options: [.useSoftwareRenderer: true])
-
     private func generateQRCode(from string: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(string.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        let scaled = output.transformed(by: CGAffineTransform(scaleX: 10, y: 10))
-        guard let cgImage = Self.qrContext.createCGImage(scaled, from: scaled.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
+        PureSwiftQRCode.renderImage(from: string, moduleSize: 8, quietZone: 4)
     }
 }
