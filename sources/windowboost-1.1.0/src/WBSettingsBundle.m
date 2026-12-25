@@ -70,18 +70,24 @@ static id WBSpecifiers(id selfObj, SEL _cmd) {
 
     NSMutableArray *list = [NSMutableArray array];
 
-    id grp1 = [psSpecCls groupSpecifierWithName:@"iPadOS 26/27 桌面窗口管理 · Window Boost 2.2"];
+    id grp1 = [psSpecCls groupSpecifierWithName:@"iPadOS 26/27 原生窗口体验 · Window Boost 3.0"];
     NSString *modelStr = @(WBSettingsModel);
     NSString *footer1 = [NSString stringWithFormat:
-        @"机型 %@ · 8pt 实时重绘自由缩放（最低 240×220）、宽窗口常驻左侧最近 App 缩略图栏、原生干净窗口外观（红黄绿染色默认关闭），0 悬浮窗 100%% 保留原生前后层级。",
+        @"机型 %@ · 窗口左上角 Liquid Glass 液态玻璃红黄绿按钮（真实关闭/最小化/全屏/长按分屏平铺，隐藏旧版顶部居中三点）、8pt 自由缩放实时重绘、宽窗口常驻左侧缩略图栏，0 悬浮窗 100%% 保留原生前后层级。",
         modelStr];
     WBSpecSetProp(grp1, footer1, @"footerText");
     [list addObject:grp1];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost 3.0"
                                                  target:selfObj
                                                     set:sel_registerName("setEnabledVal:specifier:")
                                                     get:sel_registerName("readEnabledVal:")
+                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
+
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"左上角 Liquid Glass 红黄绿窗口按钮（iPadOS 26/27）"
+                                                 target:selfObj
+                                                    set:sel_registerName("setTrafficVal:specifier:")
+                                                    get:sel_registerName("readTrafficVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
     [list addObject:[psSpecCls preferenceSpecifierNamed:@"自由缩放 + 实时内容重绘（8pt 细腻网格）"
@@ -94,12 +100,6 @@ static id WBSpecifiers(id selfObj, SEL _cmd) {
                                                  target:selfObj
                                                     set:sel_registerName("setStripVal:specifier:")
                                                     get:sel_registerName("readStripVal:")
-                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
-
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"顶部三点红黄绿染色（默认关闭，保持原版）"
-                                                 target:selfObj
-                                                    set:sel_registerName("setTrafficVal:specifier:")
-                                                    get:sel_registerName("readTrafficVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
     id grp2 = [psSpecCls groupSpecifierWithName:@"非 M 芯片台前调度解锁（A10X 等）"];
@@ -130,8 +130,8 @@ static id WBReadEnabledVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; retur
 static void WBSetEnabledVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"Enabled", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadFreeGridVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"FreeResizeGrid", YES); }
 static void WBSetFreeGridVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"FreeResizeGrid", @([v boolValue])); [s reloadSpecifiers]; }
-static id WBReadTrafficVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"TrafficLights", NO); }
-static void WBSetTrafficVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"TrafficLights", @([v boolValue])); [s reloadSpecifiers]; }
+static id WBReadTrafficVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"LiquidGlassControls", YES); }
+static void WBSetTrafficVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"LiquidGlassControls", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadStripVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"KeepLeftStrip", YES); }
 static void WBSetStripVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"KeepLeftStrip", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadUnlockSMVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"UnlockStageManager", WBIsLegacyNonMDevice(WBSettingsModel)); }

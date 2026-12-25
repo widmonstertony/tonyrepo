@@ -1,20 +1,16 @@
-// WindowBoost.dylib 2.1.0: Authentic iPadOS 26/27 Windowing + True Freeform Resize +
-// Always-Visible Left Strip + Vivid Traffic Lights + A10X Stage Manager Unlocker.
-// Engineering invariants (verified on iPadOS 16.1 M2 arm64e & iPadOS 17.7.11 A10X arm64):
-// 1. ZERO extra UIWindow creation inside SpringBoard -> 100% native touch & front/back z-order switching!
-// 2. NEVER hooks maximumNumberOfAppsOnStage, rejectDropsWhenStageIsFull, or allowTrueMaximizeForAllApps!
-// 3. NEVER passes `(IMP *)&typedFn` (arm64e PAC-safe direct method_setImplementation returns ONLY!).
-// 4. True Freeform Custom Window Resizing: hooks SBSwitcherChamoisSettings (_gridWidthsForSafeWidth:...,
-//    _gridHeightsForSafeHeight:..., _nearestGridSizeForSize:gridWidths:gridHeights:bounds:) AND
-//    SBSwitcherChamoisLayoutAttributes (gridWidths/gridHeights/minimumWindowWidth/minimumDefaultWindowSize).
-// 5. Left Recent-Apps Thumbnail Strip always visible: hooks SBAppSwitcherDefaults.chamoisHideStrips,
-//    SBSwitcherChamoisSettings._shouldPreferStripHiddenForWindowScene:interfaceOrientation:,
-//    layoutAttributesForContainerBounds:..., and SBSwitcherChamoisLayoutAttributes
-//    (prefersStripHidden = NO, usesStripAreaForOverlapping = NO).
-// 6. Vivid macOS Red/Yellow/Green traffic lights on SBTopAffordanceDotsView that stay crisp in BOTH
-//    Light Mode & Dark Mode (resistant to SBTopAffordanceDotView._updateBackdropLayerFilters).
-// 7. Safe non-M Stage Manager unlock: SBPlatformController + prologue-verified MGGetBoolAnswer,
-//    MGGetSInt32Answer, and MGCopyAnswerWithError for qeaj75wk3HF4DwQ8qbIi7g (DeviceSupportsEnhancedMultitasking).
+// WindowBoost.dylib 3.0.0: Authentic iPadOS 26/27 Windowing Experience on iPadOS 16 & 17.
+// 1. iPadOS 26/27 Top-LEFT Liquid Glass Traffic Light Capsule (Close / Minimize / Maximize + Long-Press Tile Menu)
+//    mounted natively inside every window's own header container (ZERO extra UIWindow -> 100% native z-order!),
+//    replacing Apple's legacy top-center `...` 3-dot affordance.
+// 2. True Freeform Custom Window Resizing + Live Content Reflow:
+//    hooks SBDisplayItemLayoutGrid + SBSwitcherChamoisSettings + SBSwitcherChamoisLayoutAttributes (8pt aligned grid,
+//    240x220 min) + wantsSceneResizesHostedContextForAppLayout = YES + rasterizeScaledApps = NO.
+// 3. Persistent Left Recent-Apps Thumbnail Strip on BOTH M2 (16.1) & A10X (17.7.11):
+//    hooks SBFullScreenContinuousExposeSwitcherModifier, SBChamoisOverlappingModel, SBChamoisOverlappingController,
+//    SBContinuousExposeWindowDragDestinationSwitcherModifier, SBContinuousExposeWindowDragSwitcherModifier,
+//    SBSwitcherChamoisSettings, SBSwitcherChamoisLayoutAttributes, and SBAppSwitcherDefaults.
+// 4. Safe Non-M Stage Manager Unlocker (A10X iPadOS 17.7.11):
+//    prologue-verified MGGetBoolAnswer / MGGetSInt32Answer / MGCopyAnswerWithError for qeaj75wk3HF4DwQ8qbIi7g.
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -35,11 +31,13 @@ typedef SInt32 (*WBMGGetSInt32Fn)(CFStringRef key, SInt32 defaultVal);
 typedef CFPropertyListRef (*WBMGCopyWithErrFn)(CFStringRef key, CFDictionaryRef options, int *error);
 
 static WBConfig WBState;
-static BOOL WBTrafficLightsEnabled = NO; // Clean native Apple dots by default (zero ugly colored center dots!)
+static BOOL WBLiquidGlassControlsEnabled = YES;
 static BOOL WBKeepLeftStripEnabled = YES;
 static char WBModel[64] = "unknown";
 
-// Live telemetry counters (written to /tmp/wb_live_stats.txt so every hook can be verified!)
+static const void *kWBPillAssocKey = &kWBPillAssocKey;
+
+// Live telemetry counters
 static atomic_int gStatMGBool = 0;
 static atomic_int gStatMGInt = 0;
 static atomic_int gStatMGCopyErr = 0;
@@ -51,35 +49,31 @@ static atomic_int gStatGridH = 0;
 static atomic_int gStatLayoutAttrs = 0;
 static atomic_int gStatStripPref = 0;
 static atomic_int gStatStripOverlap = 0;
-static atomic_int gStatTrafficStyled = 0;
+static atomic_int gStatLiquidPills = 0;
 
 static WBMGGetBoolFn orig_MGGetBoolAnswer = NULL;
 static WBMGGetSInt32Fn orig_MGGetSInt32Answer = NULL;
 static WBMGCopyWithErrFn orig_MGCopyAnswerWithError = NULL;
-static BOOL (*orig_isChamoisSupported)(id, SEL) = NULL;
-static BOOL (*orig_isChamoisExtSupported)(id, SEL) = NULL;
 
-// SBSwitcherChamoisSettings hooks (true freeform resize + left strip!)
+// SBSwitcherChamoisSettings hooks
 static id (*orig_settingsGridWidths)(id, SEL, double, double, double) = NULL;
 static id (*orig_settingsGridHeights)(id, SEL, double, double, double) = NULL;
 static CGSize (*orig_settingsNearestSize)(id, SEL, CGSize, id, id, CGRect) = NULL;
 static CGSize (*orig_settingsMinDefSize)(id, SEL, CGRect, double) = NULL;
 static BOOL (*orig_shouldPreferStripHidden)(id, SEL, id, long long) = NULL;
 static id (*orig_layoutAttrsForBounds)(id, SEL, CGRect, CGRect, long long, double, double, BOOL, BOOL, BOOL, BOOL) = NULL;
+static BOOL (*orig_rasterizeScaledApps)(id, SEL) = NULL;
 
-// SBDisplayItemLayoutGrid hooks (THE real Stage Manager resize engine!)
+// SBDisplayItemLayoutGrid hooks
 static CGSize (*orig_gridNearestProposed)(id, SEL, CGSize, CGRect, long long, id, double, id) = NULL;
 static CGSize (*orig_gridMinSize)(id, SEL, CGRect, long long, id, double, id) = NULL;
 static id (*orig_gridAllWidths)(id, SEL, CGRect, long long, id, double, id) = NULL;
 static id (*orig_gridAllHeights)(id, SEL, CGRect, long long, id, double, id) = NULL;
 
-// SBContinuousExposeWindowDragSwitcherModifier hooks
+// ContinuousExpose strip & live reflow hooks
 static BOOL (*orig_dragExceedsWidthHideStrip)(id, SEL) = NULL;
 static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
 static double (*orig_dragStripProgress)(id, SEL) = NULL;
-static BOOL (*orig_rasterizeScaledApps)(id, SEL) = NULL;
-
-// Smoking-gun persistent left thumbnail strip hooks (M2 iPadOS 16.1 + A10X iPadOS 17.7.11!)
 static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
 static double (*orig_fsStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
@@ -108,10 +102,22 @@ static void (*orig_setMaxWidthForOverlap)(id, SEL, double) = NULL;
 static BOOL (*orig_chamoisHideStrips)(id, SEL) = NULL;
 static void (*orig_setChamoisHideStrips)(id, SEL, BOOL) = NULL;
 
-// Traffic Lights hooks
+// Top-left Liquid Glass Traffic Lights hooks
 static void (*orig_dotsLayoutSubviews)(id, SEL) = NULL;
 static void (*orig_dotsDidMoveToWindow)(id, SEL) = NULL;
-static void (*orig_dotUpdateBackdrop)(id, SEL) = NULL;
+static void (*orig_topAffordanceViewDidLoad)(id, SEL) = NULL;
+
+static BOOL WBClassOwnsSelector(Class cls, SEL sel) {
+    if (!cls || !sel) return NO;
+    unsigned int n = 0;
+    Method *ms = class_copyMethodList(cls, &n);
+    BOOL owned = NO;
+    for (unsigned int i = 0; i < n; i++) {
+        if (method_getName(ms[i]) == sel) { owned = YES; break; }
+    }
+    free(ms);
+    return owned;
+}
 
 static NSDictionary *WBLoadDiskPrefs(void) {
     struct stat stStd, stJb;
@@ -128,7 +134,7 @@ static NSDictionary *WBLoadDiskPrefs(void) {
 
 static void WBReloadConfig(void) {
     WBConfig cfg = WBDefaultConfig(WBModel);
-    BOOL traffic = NO; // Pure native Apple window dots by default!
+    BOOL liquidGlass = YES;
     BOOL keepStrip = YES;
     CFPreferencesAppSynchronize(WB_DOMAIN);
     NSDictionary *disk = WBLoadDiskPrefs();
@@ -142,25 +148,25 @@ static void WBReloadConfig(void) {
     if ((v = getVal(@"UnlockStageManager")) && [v respondsToSelector:@selector(boolValue)]) cfg.unlock_stage_manager = [v boolValue];
     if ((v = getVal(@"UnlockExternalDisplay")) && [v respondsToSelector:@selector(boolValue)]) cfg.unlock_external_display = [v boolValue];
     if ((v = getVal(@"FreeResizeGrid")) && [v respondsToSelector:@selector(boolValue)]) cfg.free_resize_grid = [v boolValue];
-    if ((v = getVal(@"TrafficLights")) && [v respondsToSelector:@selector(boolValue)]) traffic = [v boolValue];
+    if ((v = getVal(@"LiquidGlassControls")) && [v respondsToSelector:@selector(boolValue)]) liquidGlass = [v boolValue];
     if ((v = getVal(@"KeepLeftStrip")) && [v respondsToSelector:@selector(boolValue)]) keepStrip = [v boolValue];
     WBState = WBNormalizeConfig(cfg);
-    WBTrafficLightsEnabled = traffic;
+    WBLiquidGlassControlsEnabled = liquidGlass;
     WBKeepLeftStripEnabled = keepStrip;
 }
 
 static void WBWriteStatsFile(void) {
     NSString *s = [NSString stringWithFormat:
-        @"WindowBoost %s model=%s enabled=%d unlockSM=%d freeResize=%d keepStrip=%d traffic=%d\n"
+        @"WindowBoost %s model=%s enabled=%d unlockSM=%d freeResize=%d keepStrip=%d liquidGlass=%d\n"
          "mgBool=%d mgInt=%d mgCopyErr=%d\n"
-         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d trafficStyled=%d\n",
+         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d liquidPills=%d\n",
         WB_VERSION, WBModel, WBState.enabled, WBState.unlock_stage_manager,
-        WBState.free_resize_grid, WBKeepLeftStripEnabled, WBTrafficLightsEnabled,
+        WBState.free_resize_grid, WBKeepLeftStripEnabled, WBLiquidGlassControlsEnabled,
         atomic_load(&gStatMGBool), atomic_load(&gStatMGInt), atomic_load(&gStatMGCopyErr),
         atomic_load(&gStatNearestSize), atomic_load(&gStatLayoutGridNearest), atomic_load(&gStatDragHideStrip),
         atomic_load(&gStatGridW), atomic_load(&gStatGridH),
         atomic_load(&gStatLayoutAttrs), atomic_load(&gStatStripPref), atomic_load(&gStatStripOverlap),
-        atomic_load(&gStatTrafficStyled)];
+        atomic_load(&gStatLiquidPills)];
     [s writeToFile:@"/tmp/wb_live_stats.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
@@ -209,17 +215,7 @@ static CFPropertyListRef hook_MGCopyAnswerWithError(CFStringRef key, CFDictionar
     return orig_MGCopyAnswerWithError ? orig_MGCopyAnswerWithError(key, options, error) : NULL;
 }
 
-static BOOL hook_isChamoisSupported(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBState.unlock_stage_manager) return YES;
-    return orig_isChamoisSupported ? orig_isChamoisSupported(selfObj, _cmd) : NO;
-}
-
-static BOOL hook_isChamoisExtSupported(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBState.unlock_stage_manager && WBState.unlock_external_display) return YES;
-    return orig_isChamoisExtSupported ? orig_isChamoisExtSupported(selfObj, _cmd) : NO;
-}
-
-// --- 2. True Freeform Custom Window Resizing ---
+// --- 2. True Freeform Custom Window Resizing + Live Content Reflow ---
 static NSArray<NSNumber *> *WBBuildFreeformSteps(NSArray *orig, double minVal) {
     if (!WBState.enabled || !WBState.free_resize_grid ||
         ![orig isKindOfClass:[NSArray class]] || orig.count < 1) {
@@ -236,7 +232,6 @@ static NSArray<NSNumber *> *WBBuildFreeformSteps(NSArray *orig, double minVal) {
     }
     if (maxVal < 320.0) return orig;
 
-    // Dense 8pt continuous steps from minVal (240pt/220pt) up to Apple's exact legal maxVal
     const double stride = 8.0;
     for (double x = minVal; x < maxVal - 2.0; x += stride) {
         [vals addObject:@(round(x))];
@@ -289,7 +284,6 @@ static CGSize hook_settingsMinDefSize(id selfObj, SEL _cmd, CGRect bounds, doubl
     return orig;
 }
 
-// SBDisplayItemLayoutGrid: TRUE freeform pixel-smooth window resizing!
 static CGSize hook_gridNearestProposed(
     id selfObj, SEL _cmd,
     CGSize proposed,
@@ -314,8 +308,6 @@ static CGSize hook_gridNearestProposed(
         if (maxSz.width > 300.0) maxW = maxSz.width;
         if (maxSz.height > 260.0) maxH = maxSz.height;
     }
-    // Quantize cleanly to the exact 8pt grid returned by gridWidths/allGridWidthsForBounds
-    // so SpringBoard dispatches a real FBSScene resize instead of scaling a cached snapshot!
     double w = round(proposed.width / 8.0) * 8.0;
     double h = round(proposed.height / 8.0) * 8.0;
     if (w < 240.0) w = 240.0;
@@ -391,6 +383,7 @@ static BOOL hook_rasterizeScaledApps(id selfObj, SEL _cmd) {
     return orig_rasterizeScaledApps ? orig_rasterizeScaledApps(selfObj, _cmd) : NO;
 }
 
+// --- 3. Persistent Left Recent-Apps Thumbnail Strip ---
 static BOOL hook_fsExceedsWidthHideStrip(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatDragHideStrip, 1);
     if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
@@ -471,7 +464,6 @@ static void hook_setMinDefWinSize(id selfObj, SEL _cmd, CGSize sz) {
     if (orig_setMinDefWinSize) orig_setMinDefWinSize(selfObj, _cmd, sz);
 }
 
-// --- 3. Left Recent-Apps Thumbnail Strip Always Visible ---
 static BOOL hook_chamoisHideStrips(id selfObj, SEL _cmd) {
     if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
     return orig_chamoisHideStrips ? orig_chamoisHideStrips(selfObj, _cmd) : NO;
@@ -500,8 +492,6 @@ static void hook_setPrefersStripHidden(id selfObj, SEL _cmd, BOOL hidden) {
 
 static BOOL hook_usesStripOverlap(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatStripOverlap, 1);
-    // Return YES when KeepLeftStrip is ON so wide windows overlap the strip area
-    // instead of triggering Stage Manager to auto-hide the left thumbnail strip!
     if (WBState.enabled && WBKeepLeftStripEnabled) return YES;
     return orig_usesStripOverlap ? orig_usesStripOverlap(selfObj, _cmd) : NO;
 }
@@ -568,172 +558,279 @@ static id hook_layoutAttrsForBounds(
     return attrs;
 }
 
-// --- 4. Vivid iPadOS 26/27 macOS Traffic Lights (Light & Dark Mode Safe!) ---
-static void WBApplyVividDotColor(UIView *dot, NSUInteger idx) {
-    static const CGFloat kFillR[3] = {1.00, 1.00, 0.16};
-    static const CGFloat kFillG[3] = {0.37, 0.74, 0.79};
-    static const CGFloat kFillB[3] = {0.34, 0.18, 0.25};
-    static const CGFloat kStrR[3]  = {0.86, 0.85, 0.09};
-    static const CGFloat kStrG[3]  = {0.22, 0.58, 0.63};
-    static const CGFloat kStrB[3]  = {0.19, 0.06, 0.16};
-    if (idx >= 3 || !dot) return;
-
-    // Hide Apple's gray CABackdropLayer filters so light-mode apps NEVER turn dots gray!
-    for (CALayer *sub in dot.layer.sublayers) {
-        if (![sub.name isEqualToString:@"WBTrafficDot"]) {
-            sub.hidden = YES;
+// --- 4. Authentic iPadOS 26/27 Top-LEFT Liquid Glass Traffic Light Capsule ---
+// Mounted natively inside each window's own header view (ZERO extra UIWindow!),
+// replacing the ugly legacy top-center `...` dots with real Red/Yellow/Green macOS controls
+// wired directly to SBTopAffordanceViewController's native close/minimize/maximize/split UIActions!
+static void WBInvokeAffordanceAction(id vc, const char *selName, id sender) {
+    if (!vc || !selName) return;
+    @try {
+        SEL sel = sel_registerName(selName);
+        if (![vc respondsToSelector:sel]) return;
+        id action = ((id (*)(id, SEL))objc_msgSend)(vc, sel);
+        if ([action isKindOfClass:[UIAction class]]) {
+            [(UIAction *)action performWithSender:sender target:nil];
         }
-    }
-    dot.layer.compositingFilter = nil;
-    dot.backgroundColor = [UIColor clearColor];
-    dot.alpha = 1.0;
-
-    CGFloat sz = MAX(dot.bounds.size.width, 8.0);
-    if (fabs(dot.bounds.size.width - sz) > 0.2 || fabs(dot.bounds.size.height - sz) > 0.2) {
-        CGPoint c = dot.center;
-        dot.bounds = CGRectMake(0, 0, sz, sz);
-        dot.center = c;
-    }
-
-    CALayer *badge = nil;
-    for (CALayer *sub in dot.layer.sublayers) {
-        if ([sub.name isEqualToString:@"WBTrafficDot"]) { badge = sub; break; }
-    }
-    if (!badge) {
-        badge = [CALayer layer];
-        badge.name = @"WBTrafficDot";
-        [dot.layer addSublayer:badge];
-    }
-    badge.hidden = NO;
-    badge.frame = dot.bounds;
-    badge.cornerRadius = sz * 0.5;
-    badge.backgroundColor = [UIColor colorWithRed:kFillR[idx] green:kFillG[idx] blue:kFillB[idx] alpha:1.0].CGColor;
-    badge.borderWidth = 0.6;
-    badge.borderColor = [UIColor colorWithRed:kStrR[idx] green:kStrG[idx] blue:kStrB[idx] alpha:0.95].CGColor;
-    badge.masksToBounds = YES;
+    } @catch (NSException *e) { (void)e; }
 }
 
-static void WBStyleTrafficLights(UIView *dotsView) {
-    if (!dotsView || ![dotsView isKindOfClass:[UIView class]]) return;
-    if (!WBState.enabled || !WBTrafficLightsEnabled) return;
+@interface WBLiquidTrafficPillView : UIView <UIContextMenuInteractionDelegate>
+@property (nonatomic, weak) UIViewController *affordanceVC;
+@property (nonatomic, strong) UIVisualEffectView *glassView;
+@end
+
+@implementation WBLiquidTrafficPillView
+
+- (instancetype)initWithAffordanceVC:(UIViewController *)vc {
+    self = [super initWithFrame:CGRectMake(12.0, 8.0, 68.0, 24.0)];
+    if (self) {
+        _affordanceVC = vc;
+        self.backgroundColor = [UIColor clearColor];
+        self.userInteractionEnabled = YES;
+        self.autoresizingMask = UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;
+
+        // Soft Liquid Glass ambient shadow
+        self.layer.shadowColor = [UIColor blackColor].CGColor;
+        self.layer.shadowOpacity = 0.16f;
+        self.layer.shadowRadius = 7.0f;
+        self.layer.shadowOffset = CGSizeMake(0.0, 2.0);
+
+        // Frosted Liquid Glass capsule
+        UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+        UIVisualEffectView *gv = [[UIVisualEffectView alloc] initWithEffect:blur];
+        gv.frame = self.bounds;
+        gv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        gv.layer.cornerRadius = 12.0;
+        gv.layer.masksToBounds = YES;
+        gv.layer.borderWidth = 0.65;
+        gv.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.38].CGColor;
+        gv.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
+        [self addSubview:gv];
+        _glassView = gv;
+
+        // 3 tactile macOS / iPadOS 26 traffic light circles: Red (Close), Yellow (Minimize), Green (Zoom/Tile)
+        NSArray<UIColor *> *fills = @[
+            [UIColor colorWithRed:1.00 green:0.37 blue:0.34 alpha:1.0],
+            [UIColor colorWithRed:1.00 green:0.74 blue:0.18 alpha:1.0],
+            [UIColor colorWithRed:0.16 green:0.79 blue:0.25 alpha:1.0],
+        ];
+        NSArray<UIColor *> *borders = @[
+            [UIColor colorWithRed:0.84 green:0.22 blue:0.19 alpha:0.55],
+            [UIColor colorWithRed:0.84 green:0.58 blue:0.06 alpha:0.55],
+            [UIColor colorWithRed:0.09 green:0.62 blue:0.16 alpha:0.55],
+        ];
+        SEL actions[3] = { @selector(onRedTap:), @selector(onYellowTap:), @selector(onGreenTap:) };
+
+        const CGFloat dotSize = 12.0;
+        const CGFloat startX = 9.0;
+        const CGFloat spacing = 19.0;
+        for (NSUInteger i = 0; i < 3; i++) {
+            CGFloat cx = startX + i * spacing + dotSize * 0.5;
+            UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
+            btn.frame = CGRectMake(cx - 10.0, 0.0, 20.0, 24.0);
+            btn.tag = (NSInteger)i;
+            [btn addTarget:self action:actions[i] forControlEvents:UIControlEventTouchUpInside];
+            [btn addTarget:self action:@selector(onBtnDown:) forControlEvents:UIControlEventTouchDown];
+            [btn addTarget:self action:@selector(onBtnUp:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+
+            UIView *circle = [[UIView alloc] initWithFrame:CGRectMake((20.0 - dotSize) * 0.5, (24.0 - dotSize) * 0.5, dotSize, dotSize)];
+            circle.userInteractionEnabled = NO;
+            circle.backgroundColor = fills[i];
+            circle.layer.cornerRadius = dotSize * 0.5;
+            circle.layer.borderWidth = 0.55;
+            circle.layer.borderColor = borders[i].CGColor;
+            circle.tag = 99;
+            [btn addSubview:circle];
+            [gv.contentView addSubview:btn];
+        }
+
+        // Long-press anywhere on the capsule -> iPadOS 26/27 Split & Tile Context Menu!
+        UIContextMenuInteraction *menuInteraction = [[UIContextMenuInteraction alloc] initWithDelegate:self];
+        [self addInteraction:menuInteraction];
+    }
+    return self;
+}
+
+- (void)onBtnDown:(UIButton *)btn {
+    UIView *c = [btn viewWithTag:99];
+    [UIView animateWithDuration:0.10 animations:^{
+        c.transform = CGAffineTransformMakeScale(0.84, 0.84);
+        c.alpha = 0.82;
+    }];
+}
+
+- (void)onBtnUp:(UIButton *)btn {
+    UIView *c = [btn viewWithTag:99];
+    [UIView animateWithDuration:0.18 delay:0 usingSpringWithDamping:0.65 initialSpringVelocity:0.5 options:0 animations:^{
+        c.transform = CGAffineTransformIdentity;
+        c.alpha = 1.0;
+    } completion:nil];
+}
+
+- (void)onRedTap:(UIButton *)sender {
+    WBInvokeAffordanceAction(self.affordanceVC, "closeAction", sender);
+}
+
+- (void)onYellowTap:(UIButton *)sender {
+    WBInvokeAffordanceAction(self.affordanceVC, "removeFromSetAction", sender);
+}
+
+- (void)onGreenTap:(UIButton *)sender {
+    id vc = self.affordanceVC;
+    if (!vc) return;
+    if ([vc respondsToSelector:sel_registerName("maximizationAction")]) {
+        id act = ((id (*)(id, SEL))objc_msgSend)(vc, sel_registerName("maximizationAction"));
+        if ([act isKindOfClass:[UIAction class]]) {
+            [(UIAction *)act performWithSender:sender target:nil];
+            return;
+        }
+    }
+    WBInvokeAffordanceAction(vc, "fullScreenAction", sender);
+}
+
+- (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction
+                        configurationForMenuAtLocation:(CGPoint)location {
+    (void)interaction; (void)location;
+    __weak typeof(self) weakSelf = self;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+        (void)suggestedActions;
+        NSMutableArray<UIAction *> *items = [NSMutableArray array];
+        [items addObject:[UIAction actionWithTitle:@"最大化 / 还原"
+                                             image:[UIImage systemImageNamed:@"arrow.up.left.and.arrow.down.right"]
+                                        identifier:nil
+                                           handler:^(__kindof UIAction *a) {
+            (void)a;
+            [weakSelf onGreenTap:nil];
+        }]];
+        [items addObject:[UIAction actionWithTitle:@"进入全屏"
+                                             image:[UIImage systemImageNamed:@"rectangle.inset.filled"]
+                                        identifier:nil
+                                           handler:^(__kindof UIAction *a) {
+            (void)a;
+            WBInvokeAffordanceAction(weakSelf.affordanceVC, "fullScreenAction", nil);
+        }]];
+        [items addObject:[UIAction actionWithTitle:@"移至左侧分屏"
+                                             image:[UIImage systemImageNamed:@"rectangle.lefthalf.inset.filled"]
+                                        identifier:nil
+                                           handler:^(__kindof UIAction *a) {
+            (void)a;
+            WBInvokeAffordanceAction(weakSelf.affordanceVC, "primarySplitAction", nil);
+        }]];
+        [items addObject:[UIAction actionWithTitle:@"移至右侧分屏"
+                                             image:[UIImage systemImageNamed:@"rectangle.righthalf.inset.filled"]
+                                        identifier:nil
+                                           handler:^(__kindof UIAction *a) {
+            (void)a;
+            WBInvokeAffordanceAction(weakSelf.affordanceVC, "sideSplitAction", nil);
+        }]];
+        [items addObject:[UIAction actionWithTitle:@"最小化到左侧栏"
+                                             image:[UIImage systemImageNamed:@"minus.circle"]
+                                        identifier:nil
+                                           handler:^(__kindof UIAction *a) {
+            (void)a;
+            WBInvokeAffordanceAction(weakSelf.affordanceVC, "removeFromSetAction", nil);
+        }]];
+        UIAction *closeAct = [UIAction actionWithTitle:@"关闭窗口"
+                                                 image:[UIImage systemImageNamed:@"xmark.circle"]
+                                            identifier:nil
+                                               handler:^(__kindof UIAction *a) {
+            (void)a;
+            WBInvokeAffordanceAction(weakSelf.affordanceVC, "closeAction", nil);
+        }];
+        closeAct.attributes = UIMenuElementAttributesDestructive;
+        [items addObject:closeAct];
+        return [UIMenu menuWithTitle:@"窗口控制" children:items];
+    }];
+}
+
+@end
+
+static UIViewController *WBFindAffordanceVCFromView(UIView *v) {
+    Class affCls = objc_getClass("SBTopAffordanceViewController");
+    if (!affCls) return nil;
+    UIResponder *r = v;
+    for (int i = 0; i < 8 && r; i++) {
+        if ([r isKindOfClass:affCls]) return (UIViewController *)r;
+        r = [r nextResponder];
+    }
+    return nil;
+}
+
+static void WBAttachLiquidGlassControls(UIViewController *vc, UIView *dotsView) {
+    if (!vc || !vc.view) return;
+    if (!WBState.enabled || !WBLiquidGlassControlsEnabled) {
+        WBLiquidTrafficPillView *old = objc_getAssociatedObject(vc, kWBPillAssocKey);
+        if (old) { [old removeFromSuperview]; objc_setAssociatedObject(vc, kWBPillAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+        if (dotsView) { dotsView.alpha = 1.0; dotsView.userInteractionEnabled = YES; }
+        return;
+    }
 
     @try {
-        NSMutableArray<UIView *> *dots = [NSMutableArray array];
-        SEL dvSel = sel_registerName("_dotViews");
-        if ([dotsView respondsToSelector:dvSel]) {
-            id arr = ((id (*)(id, SEL))objc_msgSend)(dotsView, dvSel);
-            if ([arr isKindOfClass:[NSArray class]]) {
-                for (id item in (NSArray *)arr) {
-                    if ([item isKindOfClass:[UIView class]]) [dots addObject:item];
-                }
-            }
+        // Hide Apple's legacy top-center `...` dots cleanly!
+        if (!dotsView && [vc respondsToSelector:sel_registerName("dotsView")]) {
+            dotsView = ((id (*)(id, SEL))objc_msgSend)(vc, sel_registerName("dotsView"));
         }
-        if (dots.count != 3) {
-            [dots removeAllObjects];
-            Class dotCls = objc_getClass("SBTopAffordanceDotView");
-            for (UIView *sub in dotsView.subviews) {
-                if (dotCls && [sub isKindOfClass:dotCls]) [dots addObject:sub];
-                else {
-                    for (UIView *s2 in sub.subviews) {
-                        if (dotCls && [s2 isKindOfClass:dotCls]) [dots addObject:s2];
-                    }
-                }
-            }
+        if (dotsView) {
+            dotsView.alpha = 0.0;
+            dotsView.userInteractionEnabled = NO;
         }
-        if (dots.count != 3) return;
 
-        [dots sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
-            CGFloat ax = [a convertPoint:CGPointZero toView:dotsView].x;
-            CGFloat bx = [b convertPoint:CGPointZero toView:dotsView].x;
-            if (ax < bx) return NSOrderedAscending;
-            if (ax > bx) return NSOrderedDescending;
-            return NSOrderedSame;
-        }];
-
-        for (NSUInteger i = 0; i < 3; i++) {
-            WBApplyVividDotColor(dots[i], i);
+        // Find the window's full-width header/content host (up to 3 levels above vc.view, never UIWindow)
+        UIView *host = vc.view;
+        UIView *cur = vc.view;
+        for (int depth = 0; depth < 3 && cur.superview && ![cur.superview isKindOfClass:[UIWindow class]]; depth++) {
+            if (cur.bounds.size.width >= 200.0) { host = cur; break; }
+            cur = cur.superview;
+            if (cur.bounds.size.width >= 200.0) { host = cur; break; }
         }
-        atomic_fetch_add(&gStatTrafficStyled, 1);
+        if (!host) return;
+
+        WBLiquidTrafficPillView *pill = objc_getAssociatedObject(vc, kWBPillAssocKey);
+        if (!pill) {
+            pill = [[WBLiquidTrafficPillView alloc] initWithAffordanceVC:vc];
+            objc_setAssociatedObject(vc, kWBPillAssocKey, pill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            atomic_fetch_add(&gStatLiquidPills, 1);
+        }
+        if (pill.superview != host) {
+            [pill removeFromSuperview];
+            [host addSubview:pill];
+        }
+        pill.frame = CGRectMake(12.0, 8.0, 68.0, 24.0);
+        if (host.subviews.lastObject != pill) {
+            [host bringSubviewToFront:pill];
+        }
+
+        static BOOL loggedOnce = NO;
+        if (!loggedOnce && host.bounds.size.width >= 200.0) {
+            loggedOnce = YES;
+            NSString *diag = [NSString stringWithFormat:@"Affordance vc=%@ vcView=%@ (%@) host=%@ (%@)\n",
+                              NSStringFromClass([vc class]),
+                              NSStringFromClass([vc.view class]), NSStringFromCGRect(vc.view.frame),
+                              NSStringFromClass([host class]), NSStringFromCGRect(host.bounds)];
+            [diag writeToFile:@"/tmp/wb_affordance_diag.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
     } @catch (NSException *e) { (void)e; }
+}
+
+static void hook_topAffordanceViewDidLoad(id selfObj, SEL _cmd) {
+    if (orig_topAffordanceViewDidLoad) orig_topAffordanceViewDidLoad(selfObj, _cmd);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        WBAttachLiquidGlassControls((UIViewController *)selfObj, nil);
+    });
 }
 
 static void hook_dotsLayoutSubviews(id selfObj, SEL _cmd) {
     if (orig_dotsLayoutSubviews) orig_dotsLayoutSubviews(selfObj, _cmd);
-    WBStyleTrafficLights((UIView *)selfObj);
+    UIView *dotsView = (UIView *)selfObj;
+    UIViewController *vc = WBFindAffordanceVCFromView(dotsView);
+    if (vc) WBAttachLiquidGlassControls(vc, dotsView);
 }
 
 static void hook_dotsDidMoveToWindow(id selfObj, SEL _cmd) {
     if (orig_dotsDidMoveToWindow) orig_dotsDidMoveToWindow(selfObj, _cmd);
-    WBStyleTrafficLights((UIView *)selfObj);
-}
-
-static void hook_dotUpdateBackdrop(id selfObj, SEL _cmd) {
-    if (orig_dotUpdateBackdrop) orig_dotUpdateBackdrop(selfObj, _cmd);
-    if (!WBState.enabled || !WBTrafficLightsEnabled) return;
-    UIView *dot = (UIView *)selfObj;
-    for (CALayer *sub in dot.layer.sublayers) {
-        if (![sub.name isEqualToString:@"WBTrafficDot"]) {
-            sub.hidden = YES;
-        }
-    }
-}
-
-// Diagnostic dump of runtime classes + MobileGestalt prologue checks
-static void WBDumpRuntimeOnce(void) {
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        NSMutableString *out = [NSMutableString stringWithFormat:@"WindowBoost %s on %s\n", WB_VERSION, WBModel];
-        const char *classes[] = {
-            "SBPlatformController",
-            "SBDisplayItemLayoutGrid",
-            "SBContinuousExposeAutoLayoutController",
-            "SBContinuousExposeWindowDragSwitcherModifier",
-            "SBContinuousExposeStripRevealSwitcherModifier",
-            "SBSwitcherChamoisSettings",
-            "SBSwitcherChamoisLayoutAttributes",
-        };
-        for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
-            Class cls = objc_getClass(classes[i]);
-            [out appendFormat:@"\n[%s] %s\n", classes[i], cls ? "OK" : "MISSING"];
-            if (!cls) continue;
-            unsigned int n = 0;
-            Method *ms = class_copyMethodList(cls, &n);
-            for (unsigned int j = 0; j < n; j++) {
-                [out appendFormat:@"  - %s  (%s)\n", sel_getName(method_getName(ms[j])), method_getTypeEncoding(ms[j]) ?: ""];
-            }
-            free(ms);
-        }
-        [out writeToFile:@"/tmp/wb_runtime_dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
-
-        // Scan ALL ContinuousExpose / Strip / DisplayItemLayoutRestriction classes in SpringBoard
-        NSMutableString *exp = [NSMutableString stringWithFormat:@"Expose scan on %s\n", WBModel];
-        unsigned int numCls = 0;
-        Class *allCls = objc_copyClassList(&numCls);
-        for (unsigned int i = 0; i < numCls; i++) {
-            const char *name = class_getName(allCls[i]);
-            if (!name) continue;
-            if (strstr(name, "ContinuousExpose") || strstr(name, "DisplayItemLayoutRestriction") ||
-                strstr(name, "DisplayItemLayoutGrid") || strstr(name, "Chamois")) {
-                [exp appendFormat:@"\n[%s]\n", name];
-                unsigned int mc = 0;
-                Method *ms = class_copyMethodList(allCls[i], &mc);
-                for (unsigned int j = 0; j < mc; j++) {
-                    const char *sn = sel_getName(method_getName(ms[j]));
-                    if (strstr(sn, "strip") || strstr(sn, "Strip") || strstr(sn, "resize") ||
-                        strstr(sn, "Resize") || strstr(sn, "scale") || strstr(sn, "Scale") ||
-                        strstr(sn, "grid") || strstr(sn, "Grid") || strstr(sn, "restrict") ||
-                        strstr(sn, "Restrict") || strstr(sn, "Size") || strstr(sn, "Frame") ||
-                        strstr(sn, "frame") || strstr(sn, "Scene") || strstr(sn, "scene") ||
-                        strstr(sn, "Hidden") || strstr(sn, "Visible") || strstr(sn, "Progress")) {
-                        [exp appendFormat:@"  - %s (%s)\n", sn, method_getTypeEncoding(ms[j]) ?: ""];
-                    }
-                }
-                free(ms);
-            }
-        }
-        free(allCls);
-        [exp writeToFile:@"/tmp/wb_expose_dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        WBWriteStatsFile();
-    });
+    UIView *dotsView = (UIView *)selfObj;
+    UIViewController *vc = WBFindAffordanceVCFromView(dotsView);
+    if (vc) WBAttachLiquidGlassControls(vc, dotsView);
 }
 
 static void WBHookMGSymbolSafely(WBHookFn hookFn, void *mg, const char *symName, void *replacement, void **origOut) {
@@ -768,18 +865,7 @@ static void WBInstallSafeMobileGestaltHook(void) {
 }
 
 static void WBInstallSpringBoardHooks(void) {
-    // 1. Safe non-M Stage Manager unlock
-    if (WBState.unlock_stage_manager) {
-        Class plat = objc_getClass("SBPlatformController");
-        if (plat) {
-            Method m1 = class_getInstanceMethod(plat, sel_registerName("isChamoisSupported"));
-            if (m1) orig_isChamoisSupported = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_isChamoisSupported);
-            Method m2 = class_getInstanceMethod(plat, sel_registerName("isChamoisExternalDisplaySupported"));
-            if (m2) orig_isChamoisExtSupported = (BOOL (*)(id, SEL))method_setImplementation(m2, (IMP)hook_isChamoisExtSupported);
-        }
-    }
-
-    // 2. SBSwitcherChamoisSettings: True Freeform Resize + Always-Visible Left Strip!
+    // 1. SBSwitcherChamoisSettings: Freeform 8pt grid + live reflow + keep left strip
     Class chSettings = objc_getClass("SBSwitcherChamoisSettings");
     if (chSettings) {
         Method mGW = class_getInstanceMethod(chSettings, sel_registerName("_gridWidthsForSafeWidth:minimumWidth:stageInterItemSpacing:"));
@@ -824,7 +910,7 @@ static void WBInstallSpringBoardHooks(void) {
         }
     }
 
-    // 3. SBDisplayItemLayoutGrid: TRUE Freeform Resize during window drag!
+    // 2. SBDisplayItemLayoutGrid: True 8pt aligned freeform resize!
     Class layoutGrid = objc_getClass("SBDisplayItemLayoutGrid");
     if (layoutGrid) {
         Method mNP = class_getInstanceMethod(layoutGrid, sel_registerName("nearestGridSizeForProposedSize:inBounds:contentOrientation:layoutRestrictionInfo:screenScale:chamoisLayoutAttributes:"));
@@ -853,66 +939,44 @@ static void WBInstallSpringBoardHooks(void) {
         }
     }
 
-    // 3b. SBContinuousExposeWindowDragSwitcherModifier: live scene resize + keep left strip!
+    // 3. Persistent Left Strip + Live Scene Resize during Drag (M2 16.1 + A10X 17.7.11)
     Class dragMod = objc_getClass("SBContinuousExposeWindowDragSwitcherModifier");
     if (dragMod) {
         Method mHS = class_getInstanceMethod(dragMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
-        if (mHS && method_getNumberOfArguments(mHS) == 2) {
-            orig_dragExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(mHS, (IMP)hook_dragExceedsWidthHideStrip);
-        }
+        if (mHS && method_getNumberOfArguments(mHS) == 2) orig_dragExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(mHS, (IMP)hook_dragExceedsWidthHideStrip);
         Method mWR = class_getInstanceMethod(dragMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"));
-        if (mWR && method_getNumberOfArguments(mWR) == 3) {
-            orig_dragWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(mWR, (IMP)hook_dragWantsSceneResize);
-        }
+        if (mWR && method_getNumberOfArguments(mWR) == 3) orig_dragWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(mWR, (IMP)hook_dragWantsSceneResize);
         Method mSP = class_getInstanceMethod(dragMod, sel_registerName("continuousExposeStripProgress"));
-        if (mSP && method_getNumberOfArguments(mSP) == 2) {
-            orig_dragStripProgress = (double (*)(id, SEL))method_setImplementation(mSP, (IMP)hook_dragStripProgress);
-        }
+        if (mSP && method_getNumberOfArguments(mSP) == 2) orig_dragStripProgress = (double (*)(id, SEL))method_setImplementation(mSP, (IMP)hook_dragStripProgress);
     }
-
-    // 3c. Persistent Left Recent-Apps Thumbnail Strip on BOTH M2 (16.1) & A10X (17.7.11)!
     Class fsMod = objc_getClass("SBFullScreenContinuousExposeSwitcherModifier");
     if (fsMod) {
         Method m1 = class_getInstanceMethod(fsMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
-        if (m1 && method_getNumberOfArguments(m1) == 2) {
-            orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
-        }
+        if (m1 && method_getNumberOfArguments(m1) == 2) orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
         Method m2 = class_getInstanceMethod(fsMod, sel_registerName("continuousExposeStripProgress"));
-        if (m2 && method_getNumberOfArguments(m2) == 2) {
-            orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
-        }
+        if (m2 && method_getNumberOfArguments(m2) == 2) orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
         Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
-        if (m3 && method_getNumberOfArguments(m3) == 2) {
-            orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
-        }
+        if (m3 && method_getNumberOfArguments(m3) == 2) orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
     }
     Class ovModel = objc_getClass("SBChamoisOverlappingModel");
     if (ovModel) {
         Method mG = class_getInstanceMethod(ovModel, sel_registerName("widthThresholdToHideStrip"));
-        if (mG && method_getNumberOfArguments(mG) == 2) {
-            orig_modelWidthThreshold = (double (*)(id, SEL))method_setImplementation(mG, (IMP)hook_modelWidthThreshold);
-        }
+        if (mG && method_getNumberOfArguments(mG) == 2) orig_modelWidthThreshold = (double (*)(id, SEL))method_setImplementation(mG, (IMP)hook_modelWidthThreshold);
         Method mS = class_getInstanceMethod(ovModel, sel_registerName("setWidthThresholdToHideStrip:"));
-        if (mS && method_getNumberOfArguments(mS) == 3) {
-            orig_modelSetWidthThreshold = (void (*)(id, SEL, double))method_setImplementation(mS, (IMP)hook_modelSetWidthThreshold);
-        }
+        if (mS && method_getNumberOfArguments(mS) == 3) orig_modelSetWidthThreshold = (void (*)(id, SEL, double))method_setImplementation(mS, (IMP)hook_modelSetWidthThreshold);
     }
     Class ovCtrl = objc_getClass("SBChamoisOverlappingController");
     if (ovCtrl) {
         Method mC = class_getInstanceMethod(ovCtrl, sel_registerName("_widthThresholdToHideContinuousExposeStripForModel:chamoisLayoutAttributes:bounds:"));
-        if (mC && method_getNumberOfArguments(mC) == 5) {
-            orig_ctrlWidthThreshold = (double (*)(id, SEL, id, id, CGRect))method_setImplementation(mC, (IMP)hook_ctrlWidthThreshold);
-        }
+        if (mC && method_getNumberOfArguments(mC) == 5) orig_ctrlWidthThreshold = (double (*)(id, SEL, id, id, CGRect))method_setImplementation(mC, (IMP)hook_ctrlWidthThreshold);
     }
     Class destMod = objc_getClass("SBContinuousExposeWindowDragDestinationSwitcherModifier");
     if (destMod) {
         Method mD = class_getInstanceMethod(destMod, sel_registerName("_widthThresholdToHideStrips"));
-        if (mD && method_getNumberOfArguments(mD) == 2) {
-            orig_destWidthThreshold = (double (*)(id, SEL))method_setImplementation(mD, (IMP)hook_destWidthThreshold);
-        }
+        if (mD && method_getNumberOfArguments(mD) == 2) orig_destWidthThreshold = (double (*)(id, SEL))method_setImplementation(mD, (IMP)hook_destWidthThreshold);
     }
 
-    // 4. SBSwitcherChamoisLayoutAttributes: Dense 8pt Grid + 240pt Min + Keep Left Strip
+    // 4. SBSwitcherChamoisLayoutAttributes
     Class layout = objc_getClass("SBSwitcherChamoisLayoutAttributes");
     if (layout) {
         Method mSW = class_getInstanceMethod(layout, sel_registerName("setGridWidths:"));
@@ -945,7 +1009,7 @@ static void WBInstallSpringBoardHooks(void) {
         if (mMWS) orig_setMaxWidthForOverlap = (void (*)(id, SEL, double))method_setImplementation(mMWS, (IMP)hook_setMaxWidthForOverlap);
     }
 
-    // 4. SBAppSwitcherDefaults: Left Recent-Apps Thumbnail Strip Preservation
+    // 5. SBAppSwitcherDefaults
     Class swDef = objc_getClass("SBAppSwitcherDefaults");
     if (swDef) {
         Method mH1 = class_getInstanceMethod(swDef, sel_registerName("chamoisHideStrips"));
@@ -954,7 +1018,12 @@ static void WBInstallSpringBoardHooks(void) {
         if (mH2) orig_setChamoisHideStrips = (void (*)(id, SEL, BOOL))method_setImplementation(mH2, (IMP)hook_setChamoisHideStrips);
     }
 
-    // 5. Vivid iPadOS 26/27 macOS Traffic Lights (Light & Dark Mode resistant!)
+    // 6. iPadOS 26/27 Top-LEFT Liquid Glass Traffic Light Capsule!
+    Class affCls = objc_getClass("SBTopAffordanceViewController");
+    if (affCls && WBClassOwnsSelector(affCls, @selector(viewDidLoad))) {
+        Method mV = class_getInstanceMethod(affCls, @selector(viewDidLoad));
+        if (mV) orig_topAffordanceViewDidLoad = (void (*)(id, SEL))method_setImplementation(mV, (IMP)hook_topAffordanceViewDidLoad);
+    }
     Class dotsCls = objc_getClass("SBTopAffordanceDotsView");
     if (dotsCls) {
         Method mL = class_getInstanceMethod(dotsCls, @selector(layoutSubviews));
@@ -962,14 +1031,8 @@ static void WBInstallSpringBoardHooks(void) {
         Method mW = class_getInstanceMethod(dotsCls, @selector(didMoveToWindow));
         if (mW) orig_dotsDidMoveToWindow = (void (*)(id, SEL))method_setImplementation(mW, (IMP)hook_dotsDidMoveToWindow);
     }
-    Class dotCls = objc_getClass("SBTopAffordanceDotView");
-    if (dotCls) {
-        Method mB = class_getInstanceMethod(dotCls, sel_registerName("_updateBackdropLayerFilters"));
-        if (mB) orig_dotUpdateBackdrop = (void (*)(id, SEL))method_setImplementation(mB, (IMP)hook_dotUpdateBackdrop);
-    }
 
-    WBDumpRuntimeOnce();
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         WBWriteStatsFile();
         [NSTimer scheduledTimerWithTimeInterval:5.0 repeats:YES block:^(NSTimer *t) {
             (void)t;
