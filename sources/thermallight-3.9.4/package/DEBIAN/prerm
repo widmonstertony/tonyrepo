@@ -1,0 +1,11 @@
+#!/var/jb/bin/sh
+case "${1:-remove}" in
+    remove|purge)
+        /var/jb/bin/launchctl bootout user/501/com.tony.thermallight.autoload >/dev/null 2>&1 || true
+        /var/jb/bin/launchctl bootout system/com.tony.thermallight.autoload >/dev/null 2>&1 || true
+        /var/jb/bin/rm -f /var/mobile/Library/Caches/com.tony.thermallight.core.staged \
+                          /var/mobile/Library/Caches/com.tony.thermallight.autoload.state
+        ;;
+esac
+# A resident image cannot be safely unloaded. User chooses when to reboot userspace.
+exit 0
