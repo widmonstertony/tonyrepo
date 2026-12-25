@@ -1,0 +1,231 @@
+#import <Foundation/Foundation.h>
+#import <IOKit/IOKitLib.h>
+#import <dispatch/dispatch.h>
+#import <notify.h>
+#import <sys/sysctl.h>
+#import <unistd.h>
+#import <stdio.h>
+#import <stdlib.h>
+#import <string.h>
+#import "ChargeIOKit.h"
+#import "ChargePolicy.h"
+#import "Release.h"
+
+static uint64_t CLReadTokenState(const char *name) {
+    int token = -1;
+    uint64_t val = 0;
+    if (notify_register_check(name, &token) == NOTIFY_STATUS_OK) {
+        notify_get_state(token, &val);
+        notify_cancel(token);
+    }
+    return val;
+}
+
+static BOOL CLPingDaemon(uint64_t *stateOut, uint64_t *krOut) {
+    dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+    int token = -1;
+    if (notify_register_dispatch(CL_PONG, &token,
+        dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^(int t) {
+            (void)t;
+            dispatch_semaphore_signal(sem);
+        }) != NOTIFY_STATUS_OK)
+        return NO;
+    notify_post(CL_PING);
+    long res = dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC));
+    notify_cancel(token);
+    uint64_t st = CLReadTokenState(CL_STATE);
+    if (stateOut) *stateOut = st;
+    if (krOut) *krOut = CLReadTokenState(CL_LAST_KR);
+    return res == 0 && (st & CL_STATE_RUNNING) != 0;
+}
+
+static void CLPrintSnapshot(const CLBatterySnapshot *s, const CLBatteryServiceList *list) {
+    if (!s || !s->valid) {
+        puts("电池驱动信息：无法读取");
+        return;
+    }
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (int i = 0; i < list->count; i++) {
+        [names addObject:@(list->classes[i])];
+    }
+    printf("电源驱动：%s（共 %d 个服务，主服务优先 IOPMPowerSource）\n",
+           [[names componentsJoinedByString:@" + "] UTF8String], list->count);
+    printf("当前电量：%d%%  状态：%s  外接电源=%d  可供电=%d  正在充电=%d\n",
+           s->capacity, CLPowerFlowName(CLClassifyPowerFlow(s)),
+           s->external_connected ? 1 : 0,
+           s->external_charge_capable ? 1 : 0,
+           s->is_charging ? 1 : 0);
+    printf("PredictiveChargingInhibit=%s  实时电流=%d mA  电压=%d mV  温度=%.1f°C  循环=%d  充电器=%dW\n",
+           s->has_predictive_key ? (s->predictive_inhibit ? "1" : "0") : "无/只写",
+           s->instant_amperage_ma, s->voltage_mv, s->temperature_c,
+           s->cycle_count, s->adapter_watts);
+}
+
+static int CLCommandStatus(void) {
+    char model[64] = "unknown", build[32] = "unknown";
+    size_t ml = sizeof(model), bl = sizeof(build);
+    sysctlbyname("hw.machine", model, &ml, NULL, 0);
+    sysctlbyname("kern.osversion", build, &bl, NULL, 0);
+
+    uint64_t dstate = 0, lastKR = 0;
+    BOOL running = CLPingDaemon(&dstate, &lastKR);
+    CLChargeConfig cfg = CLReadConfig();
+    printf("ChargeLimitControl %s (%s / %s)：守护进程%s\n",
+           CL_VERSION, model, build, running ? "运行中" : "未运行");
+    printf("配置：开关=%s  停充上限=%d%%  回充阈值=%d%%（差值 %d%%）  模式=%s\n",
+           cfg.enabled ? "开" : "关",
+           cfg.limit_percent, CLResumePercent(cfg), cfg.hysteresis,
+           CLMethodName(cfg.method));
+    if (running) {
+        CLControlMethod active = (CLControlMethod)((dstate & CL_STATE_METHOD_MASK) >> CL_STATE_METHOD_SHIFT);
+        printf("运行态：停充生效=%s  旁路供电=%s  当前层级=%s  最近写入kr=0x%llx\n",
+               (dstate & CL_STATE_INHIBITED) ? "是" : "否",
+               (dstate & CL_STATE_BYPASS_OK) ? "是" : "否",
+               CLMethodName(active),
+               (unsigned long long)lastKR);
+    }
+
+    CLBatteryServiceList list;
+    CLOpenBatteryServices(&list);
+    CLBatterySnapshot snap;
+    if (list.count > 0) {
+        CLReadBatterySnapshot(&list, &snap);
+        CLPrintSnapshot(&snap, &list);
+        CLReleaseBatteryServices(&list);
+    } else {
+        puts("未找到 IOPMPowerSource 或 AppleSmartBattery 服务。");
+    }
+    return running ? 0 : 5;
+}
+
+static bool CLRunTierProbe(const CLBatteryServiceList *list, const char *title, CLControlMethod method) {
+    printf("\n=== 测试 %s ===\n", title);
+    kern_return_t kr = CLWriteInhibit(list, method);
+    printf("写入返回 kr=0x%x（等待 6 秒回读）\n", kr);
+    sleep(6);
+    CLBatterySnapshot s;
+    CLReadBatterySnapshot(list, &s);
+    CLPrintSnapshot(&s, list);
+    bool ok = (kr == KERN_SUCCESS && s.valid && !s.is_charging);
+    printf("结论：%s（%s）\n", ok ? "生效" : "未生效", CLPowerFlowName(CLClassifyPowerFlow(&s)));
+    return ok;
+}
+
+static int CLCommandProbe(void) {
+    if (geteuid() != 0) {
+        fputs("提示：probe 需要 root 权限写入 IOKit，请执行：sudo /var/jb/usr/bin/chargelimitctl probe\n", stderr);
+        return 1;
+    }
+    CLBatteryServiceList list;
+    if (CLOpenBatteryServices(&list) == 0) {
+        fputs("错误：未找到 IOPMPowerSource 或 AppleSmartBattery。\n", stderr);
+        return 2;
+    }
+
+    CLBatterySnapshot before;
+    if (!CLReadBatterySnapshot(&list, &before)) {
+        CLReleaseBatteryServices(&list);
+        fputs("错误：无法读取电池状态。\n", stderr);
+        return 2;
+    }
+    puts("=== [基线] 探测前状态 ===");
+    CLPrintSnapshot(&before, &list);
+    if (!before.adapter_present) {
+        CLReleaseBatteryServices(&list);
+        puts("当前未插充电线，请插上充电器后再运行 probe。");
+        return 0;
+    }
+
+    CLDisableSystemSmartCharging();
+    bool m1 = CLRunTierProbe(&list, "Tier 1: PredictiveChargingInhibit（旁路优先）", CL_METHOD_PREDICTIVE);
+    bool m2 = false, m3 = false;
+    if (!m1) {
+        m2 = CLRunTierProbe(&list, "Tier 2: IsCharging = NO（旧 PMU 回退）", CL_METHOD_ISCHARGING);
+    }
+    if (!m1 && !m2) {
+        m3 = CLRunTierProbe(&list, "Tier 3: ExternalConnected = NO（硬件禁流）", CL_METHOD_INFLOW);
+    }
+
+    puts("\n=== 自动恢复默认充电状态 ===");
+    kern_return_t krR = CLResetCharging(&list);
+    printf("复位返回 kr=0x%x；已通知守护进程按当前配置接管。\n", krR);
+    CLReleaseBatteryServices(&list);
+    notify_post(CL_PREFS_CHANGED);
+
+    if (m1) { puts("结论：Tier 1（原生旁路）有效。"); return 0; }
+    if (m2) { puts("结论：Tier 2（IsCharging）有效，auto 会自动切换。"); return 0; }
+    if (m3) { puts("结论：Tier 3（ExternalConnected 禁流）有效，auto 会自动切换。"); return 0; }
+    puts("注意：3 档均未在 6 秒内观测到 IsCharging=0，请检查权限 kr 或充电器状态。");
+    return 3;
+}
+
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        const char *cmd = argc > 1 ? argv[1] : "status";
+        if (!strcmp(cmd, "status")) return CLCommandStatus();
+        if (!strcmp(cmd, "probe")) return CLCommandProbe();
+        if (!strcmp(cmd, "on")) {
+            CLSaveMobilePref(CFSTR("Enabled"), @YES);
+            notify_post(CL_PREFS_CHANGED);
+            puts("已开启充电上限控制。");
+            return 0;
+        }
+        if (!strcmp(cmd, "off")) {
+            CLSaveMobilePref(CFSTR("Enabled"), @NO);
+            notify_post(CL_PREFS_CHANGED);
+            notify_post(CL_RESET);
+            puts("已关闭充电上限控制并恢复默认充电。");
+            return 0;
+        }
+        if (!strcmp(cmd, "reset")) {
+            notify_post(CL_RESET);
+            if (geteuid() == 0) {
+                CLBatteryServiceList list;
+                if (CLOpenBatteryServices(&list) > 0) {
+                    CLResetCharging(&list);
+                    CLReleaseBatteryServices(&list);
+                }
+            }
+            puts("已触发充电状态复位（恢复默认充电）。");
+            return 0;
+        }
+        if (!strcmp(cmd, "set") && argc >= 3) {
+            int limit = atoi(argv[2]);
+            if (limit < 50 || limit > 95) {
+                fputs("停充上限范围应为 50–95。\n", stderr);
+                return 64;
+            }
+            CLSaveMobilePref(CFSTR("LimitPercent"), @(limit));
+            if (argc >= 4) {
+                int hyst = atoi(argv[3]);
+                if (hyst < 2 || hyst > 20) {
+                    fputs("回充差值范围应为 2–20。\n", stderr);
+                    return 64;
+                }
+                CLSaveMobilePref(CFSTR("Hysteresis"), @(hyst));
+            }
+            notify_post(CL_PREFS_CHANGED);
+            CLChargeConfig cfg = CLReadConfig();
+            printf("已更新配置：停充上限=%d%%，回充阈值=%d%%（差值 %d%%）。\n",
+                   cfg.limit_percent, CLResumePercent(cfg), cfg.hysteresis);
+            return 0;
+        }
+        if (!strcmp(cmd, "method") && argc >= 3) {
+            int m = -1;
+            if (!strcmp(argv[2], "auto")) m = CL_METHOD_AUTO;
+            else if (!strcmp(argv[2], "predictive")) m = CL_METHOD_PREDICTIVE;
+            else if (!strcmp(argv[2], "ischarging")) m = CL_METHOD_ISCHARGING;
+            else if (!strcmp(argv[2], "inflow")) m = CL_METHOD_INFLOW;
+            if (m < 0) {
+                fputs("用法：chargelimitctl method auto|predictive|ischarging|inflow\n", stderr);
+                return 64;
+            }
+            CLSaveMobilePref(CFSTR("Method"), @(m));
+            notify_post(CL_PREFS_CHANGED);
+            printf("已切换停充方式：%s\n", CLMethodName((CLControlMethod)m));
+            return 0;
+        }
+        fputs("用法：chargelimitctl status|probe|on|off|set <50-95> [hysteresis]|method <auto|predictive|ischarging|inflow>|reset\n", stderr);
+        return 64;
+    }
+}
