@@ -35,7 +35,7 @@ typedef SInt32 (*WBMGGetSInt32Fn)(CFStringRef key, SInt32 defaultVal);
 typedef CFPropertyListRef (*WBMGCopyWithErrFn)(CFStringRef key, CFDictionaryRef options, int *error);
 
 static WBConfig WBState;
-static BOOL WBTrafficLightsEnabled = YES;
+static BOOL WBTrafficLightsEnabled = NO; // Clean native Apple dots by default (zero ugly colored center dots!)
 static BOOL WBKeepLeftStripEnabled = YES;
 static char WBModel[64] = "unknown";
 
@@ -73,8 +73,20 @@ static CGSize (*orig_gridMinSize)(id, SEL, CGRect, long long, id, double, id) = 
 static id (*orig_gridAllWidths)(id, SEL, CGRect, long long, id, double, id) = NULL;
 static id (*orig_gridAllHeights)(id, SEL, CGRect, long long, id, double, id) = NULL;
 
-// SBContinuousExposeWindowDragSwitcherModifier hook (never hide left strip on wide windows!)
+// SBContinuousExposeWindowDragSwitcherModifier hooks
 static BOOL (*orig_dragExceedsWidthHideStrip)(id, SEL) = NULL;
+static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
+static double (*orig_dragStripProgress)(id, SEL) = NULL;
+static BOOL (*orig_rasterizeScaledApps)(id, SEL) = NULL;
+
+// Smoking-gun persistent left thumbnail strip hooks (M2 iPadOS 16.1 + A10X iPadOS 17.7.11!)
+static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
+static double (*orig_fsStripProgress)(id, SEL) = NULL;
+static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
+static double (*orig_modelWidthThreshold)(id, SEL) = NULL;
+static void (*orig_modelSetWidthThreshold)(id, SEL, double) = NULL;
+static double (*orig_ctrlWidthThreshold)(id, SEL, id, id, CGRect) = NULL;
+static double (*orig_destWidthThreshold)(id, SEL) = NULL;
 
 // SBSwitcherChamoisLayoutAttributes hooks
 static void (*orig_setGridWidths)(id, SEL, id) = NULL;
@@ -116,7 +128,7 @@ static NSDictionary *WBLoadDiskPrefs(void) {
 
 static void WBReloadConfig(void) {
     WBConfig cfg = WBDefaultConfig(WBModel);
-    BOOL traffic = YES;
+    BOOL traffic = NO; // Pure native Apple window dots by default!
     BOOL keepStrip = YES;
     CFPreferencesAppSynchronize(WB_DOMAIN);
     NSDictionary *disk = WBLoadDiskPrefs();
@@ -260,8 +272,8 @@ static CGSize hook_settingsNearestSize(id selfObj, SEL _cmd, CGSize size, id wid
         double lastH = [[(NSArray *)heights lastObject] doubleValue];
         if (lastH > 300.0) maxH = lastH;
     }
-    double w = round(size.width);
-    double h = round(size.height);
+    double w = round(size.width / 8.0) * 8.0;
+    double h = round(size.height / 8.0) * 8.0;
     if (w < 240.0) w = 240.0;
     if (w > maxW) w = maxW;
     if (h < 220.0) h = 220.0;
@@ -302,8 +314,10 @@ static CGSize hook_gridNearestProposed(
         if (maxSz.width > 300.0) maxW = maxSz.width;
         if (maxSz.height > 260.0) maxH = maxSz.height;
     }
-    double w = round(proposed.width);
-    double h = round(proposed.height);
+    // Quantize cleanly to the exact 8pt grid returned by gridWidths/allGridWidthsForBounds
+    // so SpringBoard dispatches a real FBSScene resize instead of scaling a cached snapshot!
+    double w = round(proposed.width / 8.0) * 8.0;
+    double h = round(proposed.height / 8.0) * 8.0;
     if (w < 240.0) w = 240.0;
     if (w > maxW) w = maxW;
     if (h < 220.0) h = 220.0;
@@ -360,6 +374,57 @@ static BOOL hook_dragExceedsWidthHideStrip(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatDragHideStrip, 1);
     if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
     return orig_dragExceedsWidthHideStrip ? orig_dragExceedsWidthHideStrip(selfObj, _cmd) : NO;
+}
+
+static BOOL hook_dragWantsSceneResize(id selfObj, SEL _cmd, id appLayout) {
+    if (WBState.enabled && WBState.free_resize_grid) return YES;
+    return orig_dragWantsSceneResize ? orig_dragWantsSceneResize(selfObj, _cmd, appLayout) : YES;
+}
+
+static double hook_dragStripProgress(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
+    return orig_dragStripProgress ? orig_dragStripProgress(selfObj, _cmd) : 1.0;
+}
+
+static BOOL hook_rasterizeScaledApps(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBState.free_resize_grid) return NO;
+    return orig_rasterizeScaledApps ? orig_rasterizeScaledApps(selfObj, _cmd) : NO;
+}
+
+static BOOL hook_fsExceedsWidthHideStrip(id selfObj, SEL _cmd) {
+    atomic_fetch_add(&gStatDragHideStrip, 1);
+    if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
+    return orig_fsExceedsWidthHideStrip ? orig_fsExceedsWidthHideStrip(selfObj, _cmd) : NO;
+}
+
+static double hook_fsStripProgress(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
+    return orig_fsStripProgress ? orig_fsStripProgress(selfObj, _cmd) : 1.0;
+}
+
+static BOOL hook_fsWantsHoverDismissStrip(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
+    return orig_fsWantsHoverDismissStrip ? orig_fsWantsHoverDismissStrip(selfObj, _cmd) : NO;
+}
+
+static double hook_modelWidthThreshold(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 9999.0;
+    return orig_modelWidthThreshold ? orig_modelWidthThreshold(selfObj, _cmd) : 9999.0;
+}
+
+static void hook_modelSetWidthThreshold(id selfObj, SEL _cmd, double w) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) w = 9999.0;
+    if (orig_modelSetWidthThreshold) orig_modelSetWidthThreshold(selfObj, _cmd, w);
+}
+
+static double hook_ctrlWidthThreshold(id selfObj, SEL _cmd, id model, id attrs, CGRect bounds) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 9999.0;
+    return orig_ctrlWidthThreshold ? orig_ctrlWidthThreshold(selfObj, _cmd, model, attrs, bounds) : 9999.0;
+}
+
+static double hook_destWidthThreshold(id selfObj, SEL _cmd) {
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 9999.0;
+    return orig_destWidthThreshold ? orig_destWidthThreshold(selfObj, _cmd) : 9999.0;
 }
 
 static void hook_setGridWidths(id selfObj, SEL _cmd, id widths) {
@@ -638,6 +703,35 @@ static void WBDumpRuntimeOnce(void) {
             free(ms);
         }
         [out writeToFile:@"/tmp/wb_runtime_dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+
+        // Scan ALL ContinuousExpose / Strip / DisplayItemLayoutRestriction classes in SpringBoard
+        NSMutableString *exp = [NSMutableString stringWithFormat:@"Expose scan on %s\n", WBModel];
+        unsigned int numCls = 0;
+        Class *allCls = objc_copyClassList(&numCls);
+        for (unsigned int i = 0; i < numCls; i++) {
+            const char *name = class_getName(allCls[i]);
+            if (!name) continue;
+            if (strstr(name, "ContinuousExpose") || strstr(name, "DisplayItemLayoutRestriction") ||
+                strstr(name, "DisplayItemLayoutGrid") || strstr(name, "Chamois")) {
+                [exp appendFormat:@"\n[%s]\n", name];
+                unsigned int mc = 0;
+                Method *ms = class_copyMethodList(allCls[i], &mc);
+                for (unsigned int j = 0; j < mc; j++) {
+                    const char *sn = sel_getName(method_getName(ms[j]));
+                    if (strstr(sn, "strip") || strstr(sn, "Strip") || strstr(sn, "resize") ||
+                        strstr(sn, "Resize") || strstr(sn, "scale") || strstr(sn, "Scale") ||
+                        strstr(sn, "grid") || strstr(sn, "Grid") || strstr(sn, "restrict") ||
+                        strstr(sn, "Restrict") || strstr(sn, "Size") || strstr(sn, "Frame") ||
+                        strstr(sn, "frame") || strstr(sn, "Scene") || strstr(sn, "scene") ||
+                        strstr(sn, "Hidden") || strstr(sn, "Visible") || strstr(sn, "Progress")) {
+                        [exp appendFormat:@"  - %s (%s)\n", sn, method_getTypeEncoding(ms[j]) ?: ""];
+                    }
+                }
+                free(ms);
+            }
+        }
+        free(allCls);
+        [exp writeToFile:@"/tmp/wb_expose_dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
         WBWriteStatsFile();
     });
 }
@@ -724,6 +818,10 @@ static void WBInstallSpringBoardHooks(void) {
                 orig_layoutAttrsForBounds = (id (*)(id, SEL, CGRect, CGRect, long long, double, double, BOOL, BOOL, BOOL, BOOL))method_setImplementation(mLA, (IMP)hook_layoutAttrsForBounds);
             }
         }
+        Method mRS = class_getInstanceMethod(chSettings, sel_registerName("rasterizeScaledApps"));
+        if (mRS && method_getNumberOfArguments(mRS) == 2) {
+            orig_rasterizeScaledApps = (BOOL (*)(id, SEL))method_setImplementation(mRS, (IMP)hook_rasterizeScaledApps);
+        }
     }
 
     // 3. SBDisplayItemLayoutGrid: TRUE Freeform Resize during window drag!
@@ -755,12 +853,62 @@ static void WBInstallSpringBoardHooks(void) {
         }
     }
 
-    // 3b. SBContinuousExposeWindowDragSwitcherModifier: NEVER hide left strip when dragging wide!
+    // 3b. SBContinuousExposeWindowDragSwitcherModifier: live scene resize + keep left strip!
     Class dragMod = objc_getClass("SBContinuousExposeWindowDragSwitcherModifier");
     if (dragMod) {
         Method mHS = class_getInstanceMethod(dragMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
         if (mHS && method_getNumberOfArguments(mHS) == 2) {
             orig_dragExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(mHS, (IMP)hook_dragExceedsWidthHideStrip);
+        }
+        Method mWR = class_getInstanceMethod(dragMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"));
+        if (mWR && method_getNumberOfArguments(mWR) == 3) {
+            orig_dragWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(mWR, (IMP)hook_dragWantsSceneResize);
+        }
+        Method mSP = class_getInstanceMethod(dragMod, sel_registerName("continuousExposeStripProgress"));
+        if (mSP && method_getNumberOfArguments(mSP) == 2) {
+            orig_dragStripProgress = (double (*)(id, SEL))method_setImplementation(mSP, (IMP)hook_dragStripProgress);
+        }
+    }
+
+    // 3c. Persistent Left Recent-Apps Thumbnail Strip on BOTH M2 (16.1) & A10X (17.7.11)!
+    Class fsMod = objc_getClass("SBFullScreenContinuousExposeSwitcherModifier");
+    if (fsMod) {
+        Method m1 = class_getInstanceMethod(fsMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
+        if (m1 && method_getNumberOfArguments(m1) == 2) {
+            orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
+        }
+        Method m2 = class_getInstanceMethod(fsMod, sel_registerName("continuousExposeStripProgress"));
+        if (m2 && method_getNumberOfArguments(m2) == 2) {
+            orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
+        }
+        Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
+        if (m3 && method_getNumberOfArguments(m3) == 2) {
+            orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
+        }
+    }
+    Class ovModel = objc_getClass("SBChamoisOverlappingModel");
+    if (ovModel) {
+        Method mG = class_getInstanceMethod(ovModel, sel_registerName("widthThresholdToHideStrip"));
+        if (mG && method_getNumberOfArguments(mG) == 2) {
+            orig_modelWidthThreshold = (double (*)(id, SEL))method_setImplementation(mG, (IMP)hook_modelWidthThreshold);
+        }
+        Method mS = class_getInstanceMethod(ovModel, sel_registerName("setWidthThresholdToHideStrip:"));
+        if (mS && method_getNumberOfArguments(mS) == 3) {
+            orig_modelSetWidthThreshold = (void (*)(id, SEL, double))method_setImplementation(mS, (IMP)hook_modelSetWidthThreshold);
+        }
+    }
+    Class ovCtrl = objc_getClass("SBChamoisOverlappingController");
+    if (ovCtrl) {
+        Method mC = class_getInstanceMethod(ovCtrl, sel_registerName("_widthThresholdToHideContinuousExposeStripForModel:chamoisLayoutAttributes:bounds:"));
+        if (mC && method_getNumberOfArguments(mC) == 5) {
+            orig_ctrlWidthThreshold = (double (*)(id, SEL, id, id, CGRect))method_setImplementation(mC, (IMP)hook_ctrlWidthThreshold);
+        }
+    }
+    Class destMod = objc_getClass("SBContinuousExposeWindowDragDestinationSwitcherModifier");
+    if (destMod) {
+        Method mD = class_getInstanceMethod(destMod, sel_registerName("_widthThresholdToHideStrips"));
+        if (mD && method_getNumberOfArguments(mD) == 2) {
+            orig_destWidthThreshold = (double (*)(id, SEL))method_setImplementation(mD, (IMP)hook_destWidthThreshold);
         }
     }
 
