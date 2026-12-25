@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050814;}
+  canvas{display:block;width:100%;height:100%;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function(){
+  var c=document.getElementById('c'),ctx=c.getContext('2d');
+  var w=0,h=0,dpr=1,paused=false,speed=1.0,t=0;
+  var stars=[];
+  function resize(){
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    w=window.innerWidth; h=window.innerHeight;
+    c.width=w*dpr; c.height=h*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    stars=[];
+    for(var i=0;i<90;i++){
+      stars.push({x:Math.random()*w,y:Math.random()*h*0.75,r:0.5+Math.random()*1.4,p:Math.random()*6.28});
+    }
+  }
+  window.addEventListener('resize',resize);
+  resize();
+  window.wallpaperPropertyListener={
+    setPaused:function(p){paused=!!p;},
+    applyUserProperties:function(props){
+      if(props&&props.speed&&typeof props.speed.value==='number') speed=props.speed.value;
+    }
+  };
+  function draw(){
+    requestAnimationFrame(draw);
+    if(paused) return;
+    t+=0.008*speed;
+    var bg=ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,'#040713'); bg.addColorStop(0.55,'#09152c'); bg.addColorStop(1,'#040914');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+    for(var i=0;i<stars.length;i++){
+      var s=stars[i],a=0.35+0.55*Math.sin(t*1.6+s.p);
+      ctx.fillStyle='rgba(220,238,255,'+a.toFixed(2)+')';
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.283); ctx.fill();
+    }
+    var bands=[
+      {y:0.36,amp:55,c1:'rgba(40,240,180,0.22)',c2:'rgba(30,140,255,0.02)',f:1.0},
+      {y:0.46,amp:70,c1:'rgba(90,170,255,0.20)',c2:'rgba(140,70,255,0.02)',f:0.75},
+      {y:0.56,amp:45,c1:'rgba(160,90,255,0.16)',c2:'rgba(20,220,190,0.02)',f:1.25}
+    ];
+    for(var b=0;b<bands.length;b++){
+      var bd=bands[b];
+      ctx.beginPath();
+      ctx.moveTo(0,h);
+      for(var x=0;x<=w;x+=28){
+        var y=h*bd.y+Math.sin(x*0.0045*bd.f+t*(1.1+b*0.2))*bd.amp+Math.cos(x*0.009-t*0.8)*22;
+        ctx.lineTo(x,y);
+      }
+      ctx.lineTo(w,h); ctx.closePath();
+      var g=ctx.createLinearGradient(0,h*(bd.y-0.18),0,h*(bd.y+0.35));
+      g.addColorStop(0,bd.c1); g.addColorStop(1,bd.c2);
+      ctx.fillStyle=g; ctx.fill();
+    }
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

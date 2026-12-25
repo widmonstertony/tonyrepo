@@ -1,0 +1,12 @@
+{
+  "title": "Aurora Live (Built-in Demo)",
+  "type": "web",
+  "file": "index.html",
+  "description": "Built-in silky 60fps aurora & starfield interactive Web wallpaper for WallpaperMachine iOS.",
+  "general": {
+    "properties": {
+      "speed": { "value": 1.0 },
+      "stars": { "value": 90 }
+    }
+  }
+}
