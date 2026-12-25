@@ -1,0 +1,153 @@
+#!/var/jb/bin/sh
+set -eu
+PATH=/var/jb/usr/bin:/var/jb/bin:/usr/bin:/bin
+export PATH
+VERSION='version=3.9.3'
+CORE=/var/jb/usr/lib/thermallight/ThermalLightCore.dylib
+CTL=/var/jb/usr/bin/thermallightctl
+CACHE=/var/mobile/Library/Caches
+STAGED="$CACHE/com.tony.thermallight.core.staged"
+ATTEMPT="$CACHE/com.tony.thermallight.core.attempt"
+PROOF="$CACHE/com.tony.thermallight.core.proof"
+LAST_STATE="$CACHE/com.tony.thermallight.autoload.state"
+LOG=/var/mobile/Library/Logs/thermallight-autoload.log
+LOG_OLD=/var/mobile/Library/Logs/thermallight-autoload.log.1
+MAX_LOG_BYTES=65536
+
+rotate_log_if_needed() {
+    [ -f "$LOG" ] || return 0
+    size=$(wc -c <"$LOG" 2>/dev/null | tr -d '[:space:]') || size=0
+    case "$size" in ''|*[!0-9]*) size=0 ;; esac
+    if [ "$size" -ge "$MAX_LOG_BYTES" ]; then
+        mv -f "$LOG" "$LOG_OLD" 2>/dev/null || : >"$LOG"
+    fi
+}
+
+log_msg() {
+    rotate_log_if_needed
+    ts=$(/var/jb/usr/bin/date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || /var/jb/bin/echo 'unknown-time')
+    /var/jb/bin/echo "[$ts] $1" >>"$LOG"
+}
+
+log_state_once() {
+    state_key="$1"
+    message="$2"
+    prev=''
+    if [ -f "$LAST_STATE" ]; then
+        IFS= read -r prev <"$LAST_STATE" || true
+    fi
+    if [ "$prev" != "$state_key" ]; then
+        /var/jb/bin/echo "$state_key" >"$LAST_STATE"
+        log_msg "$message"
+    fi
+}
+
+# Both activation paths hold the same kernel file lock via thermallight-loader-lock.
+get_pid() {
+    /bin/ps -e | while IFS= read -r line; do
+        case "$line" in *"/usr/libexec/backboardd"*) set -- $line; echo "$1"; break ;; esac
+    done
+}
+
+pid="$(get_pid)"
+case "$pid" in ''|*[!0-9]*)
+    log_state_once 'missing_backboardd' 'autoload deferred: backboardd pid missing'
+    exit 20
+    ;;
+esac
+
+if [ ! -f "$CORE" ] || [ ! -x "$CTL" ] || [ ! -f "$STAGED" ]; then
+    log_state_once "missing_files:$pid" "autoload missing staged files pid=$pid"
+    exit 20
+fi
+
+stage_pid=''; stage_version=''
+IFS=' ' read -r stage_pid stage_version <"$STAGED" || exit 20
+if [ "$stage_version" != "$VERSION" ]; then
+    log_state_once "wrong_stage:$stage_version" "autoload skipped: stage version=$stage_version expected=$VERSION"
+    exit 0
+fi
+if [ "$stage_pid" = unknown ] || [ "$stage_pid" = "$pid" ]; then
+    log_state_once "deferred_install_pid:$pid" "autoload waiting for userspace reboot (install pid=$stage_pid)"
+    exit 0
+fi
+
+# Fast read-only check when already resident; writes 0 log bytes in steady state.
+if "$CTL" hookcheck >/dev/null 2>&1; then
+    log_state_once "active:$pid:$VERSION" "autoload active pid=$pid $VERSION"
+    exit 0
+fi
+
+attempt_pid=''; attempt_version=''; proof_pid=''; proof_version=''
+if [ -f "$ATTEMPT" ]; then IFS=' ' read -r attempt_pid attempt_version <"$ATTEMPT" || true; fi
+if [ -f "$PROOF" ]; then IFS=' ' read -r proof_pid proof_version <"$PROOF" || true; fi
+
+if [ "$proof_pid" = "$pid" ] && [ "$proof_version" != "$VERSION" ]; then
+    log_state_once "old_resident:$pid:$proof_version" "autoload skipped: older resident $proof_version in pid=$pid"
+    exit 0
+fi
+
+if [ -f "$ATTEMPT" ]; then
+    # Clear stale failure markers from older versions (e.g. legacy 3.7.1 on iPadOS 17)
+    # so an upgrade can recover cleanly, while preserving same-version crash protection.
+    if [ -n "$attempt_version" ] && [ "$attempt_version" != "$VERSION" ]; then
+        /var/jb/bin/rm -f "$ATTEMPT" "$PROOF"
+        attempt_pid=''; attempt_version=''; proof_pid=''; proof_version=''
+    elif [ -z "$attempt_pid" ] || [ -z "$attempt_version" ] ||
+         [ "$proof_pid" != "$attempt_pid" ] || [ "$proof_version" != "$attempt_version" ]; then
+        log_state_once "circuit_open:$attempt_pid:$attempt_version" \
+            "autoload safety circuit open (attempt=$attempt_pid $attempt_version); no retry"
+        exit 0
+    elif [ "$attempt_pid" = "$pid" ]; then
+        log_state_once "already_attempted:$pid" "autoload already attempted pid=$pid"
+        exit 0
+    fi
+fi
+
+# Brief settle window (3s) to confirm backboardd stability after userspace reboot.
+/var/jb/bin/sleep 3
+[ "$(get_pid)" = "$pid" ] || {
+    log_state_once "pid_changed_settle:$pid" "autoload aborted: backboardd pid changed during settle"
+    exit 20
+}
+check_pid=''; check_version=''
+IFS=' ' read -r check_pid check_version <"$STAGED" || exit 20
+[ "$check_pid" = "$stage_pid" ] && [ "$check_version" = "$VERSION" ] || exit 20
+[ "$pid" != "$check_pid" ] || exit 20
+
+# Write intent before injection; do not clear a failure marker automatically.
+/var/jb/bin/echo "$pid $VERSION" >"$ATTEMPT"
+log_msg "injecting $VERSION into backboardd pid=$pid"
+
+inject_out=$("/var/jb/usr/bin/opainject" "$pid" "$CORE" 2>&1) || {
+    log_msg "opainject failed pid=$pid: $inject_out"
+    exit 20
+}
+
+# Poll hookcheck quickly (up to 10s, usually succeeds in 1-2s).
+ready=0
+tries=0
+while [ "$tries" -lt 10 ]; do
+    /var/jb/bin/sleep 1
+    [ "$(get_pid)" = "$pid" ] || {
+        log_msg "backboardd exited after injection pid=$pid"
+        exit 20
+    }
+    if "$CTL" hookcheck >/dev/null 2>&1; then
+        ready=1
+        break
+    fi
+    tries=$((tries + 1))
+done
+
+if [ "$ready" -ne 1 ]; then
+    log_msg "hookcheck timed out after injection pid=$pid"
+    exit 20
+fi
+
+# Reset any brightness caps (DynSliderCap / thermal / weakcap) that took effect before load.
+"$CTL" reset >/dev/null 2>&1 || true
+
+/var/jb/bin/echo "$pid $VERSION" >"$PROOF"
+log_state_once "active:$pid:$VERSION" "hook loaded and caps reset pid=$pid $VERSION"
+exit 0
