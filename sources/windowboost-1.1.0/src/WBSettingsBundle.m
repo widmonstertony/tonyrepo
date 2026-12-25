@@ -53,6 +53,7 @@ static void WBSavePref(NSString *key, id val) {
     if ([d writeToFile:@WB_PREFS_PATH atomically:YES]) {
         chmod(WB_PREFS_PATH, 0644);
     }
+    unlink(WB_PREFS_JB_PATH);
     notify_post(WB_PREFS_CHANGED);
 }
 
@@ -69,36 +70,36 @@ static id WBSpecifiers(id selfObj, SEL _cmd) {
 
     NSMutableArray *list = [NSMutableArray array];
 
-    id grp1 = [psSpecCls groupSpecifierWithName:@"iPadOS 26/27 桌面窗口管理 · Window Boost 2.0"];
+    id grp1 = [psSpecCls groupSpecifierWithName:@"iPadOS 26/27 桌面窗口管理 · Window Boost 2.2"];
     NSString *modelStr = @(WBSettingsModel);
     NSString *footer1 = [NSString stringWithFormat:
-        @"机型 %@ · 16pt 细腻自由缩放（最低 260pt）、窗口原生红黄绿三色交通灯、始终保留左侧最近 App 缩略图栏，0 悬浮窗 100%% 保留原生窗口前后层级切换。",
+        @"机型 %@ · 8pt 实时重绘自由缩放（最低 240×220）、宽窗口常驻左侧最近 App 缩略图栏、原生干净窗口外观（红黄绿染色默认关闭），0 悬浮窗 100%% 保留原生前后层级。",
         modelStr];
     WBSpecSetProp(grp1, footer1, @"footerText");
     [list addObject:grp1];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost 2.0"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost"
                                                  target:selfObj
                                                     set:sel_registerName("setEnabledVal:specifier:")
                                                     get:sel_registerName("readEnabledVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"自由自定义窗口大小（16pt 细腻缩放）"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"自由缩放 + 实时内容重绘（8pt 细腻网格）"
                                                  target:selfObj
                                                     set:sel_registerName("setFreeGridVal:specifier:")
                                                     get:sel_registerName("readFreeGridVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"窗口顶部红黄绿三色交通灯"
-                                                 target:selfObj
-                                                    set:sel_registerName("setTrafficVal:specifier:")
-                                                    get:sel_registerName("readTrafficVal:")
-                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
-
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"始终保留左侧缩略图栏"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"始终保留左侧缩略图栏（宽窗口不自动隐藏）"
                                                  target:selfObj
                                                     set:sel_registerName("setStripVal:specifier:")
                                                     get:sel_registerName("readStripVal:")
+                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
+
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"顶部三点红黄绿染色（默认关闭，保持原版）"
+                                                 target:selfObj
+                                                    set:sel_registerName("setTrafficVal:specifier:")
+                                                    get:sel_registerName("readTrafficVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
     id grp2 = [psSpecCls groupSpecifierWithName:@"非 M 芯片台前调度解锁（A10X 等）"];
@@ -129,7 +130,7 @@ static id WBReadEnabledVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; retur
 static void WBSetEnabledVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"Enabled", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadFreeGridVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"FreeResizeGrid", YES); }
 static void WBSetFreeGridVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"FreeResizeGrid", @([v boolValue])); [s reloadSpecifiers]; }
-static id WBReadTrafficVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"TrafficLights", YES); }
+static id WBReadTrafficVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"TrafficLights", NO); }
 static void WBSetTrafficVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"TrafficLights", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadStripVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"KeepLeftStrip", YES); }
 static void WBSetStripVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"KeepLeftStrip", @([v boolValue])); [s reloadSpecifiers]; }
