@@ -11,30 +11,34 @@
   </style>
 </head>
 <body>
-  <h1>ChargeLimitControl 1.0.0</h1>
+  <h1>ChargeLimitControl 1.0.1</h1>
   <p>Universal <code>arm64 + arm64e</code> battery charge limiter for iPadOS / iOS 16–17 rootless
     jailbreaks. Supports both AppleSMC (<code>AppleSmartBattery</code>, e.g. M2 iPad Pro) and
     legacy PMU (<code>IOPMPowerSource</code> / <code>AppleARMPMUCharger</code>, e.g. A10X iPad Pro)
     devices.</p>
   <h2>How it works</h2>
-  <p>Uses Apple's native <code>PredictiveChargingInhibit</code> bypass-charging control by default
-    (pausing battery charging while keeping external AC power active), and automatically falls back
-    to <code>IsCharging = NO</code> if an older PMU ignores <code>PredictiveChargingInhibit</code>.
-    Default policy stops charging at <strong>80%</strong> and resumes at <strong>75%</strong>
-    (hysteresis), with a hard safety floor that always restores charging at ≤ 10%, on disable,
-    daemon exit, or package removal.</p>
+  <p>Targets <code>IOPMPowerSource</code> first (and all built-in battery services) with
+    <code>com.apple.private.iopmps.property-override</code> entitlements, suppresses iOS
+    <code>PowerUISmartChargeClient</code>, and automatically escalates across three hardware tiers:
+    <code>PredictiveChargingInhibit</code> (bypass) → <code>IsCharging = NO</code> →
+    <code>ExternalConnected = NO</code> (inflow cut). Default policy stops charging at
+    <strong>80%</strong> and resumes at <strong>75%</strong>, with a hard safety floor at ≤ 10%,
+    on disable, daemon exit, or package removal.</p>
   <p class="note"><strong>No restart needed:</strong> runs as a lightweight event-driven root
     LaunchDaemon with zero code injection into SpringBoard or backboardd. Installing or changing
     settings takes effect immediately without affecting VirtualMac.</p>
   <h2>Controls</h2>
   <p>Configure in <strong>Settings → Charge Limit / 充电上限</strong> or via CLI:
     <code>/var/jb/usr/bin/chargelimitctl status|probe|on|off|set &lt;50-95&gt; [hysteresis]|reset</code>.</p>
-  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.0.0">Source and packaging</a></p>
+  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.0.1">Source and packaging</a></p>
   <hr>
   <h2>中文说明</h2>
   <p>适用于 iPadOS / iOS 16–17 rootless 越狱的通用 <code>arm64 + arm64e</code> 电池充电上限插件，同时兼容
     M2（<code>AppleSmartBattery</code> / AppleSMC）和 A10X（<code>IOPMPowerSource</code> / 旧 PMU）设备。</p>
-  <p>默认上限 <strong>80% 停充、75% 回充</strong>，优先使用原生 <code>PredictiveChargingInhibit</code> 旁路直供电（停充后外接电源继续给整机供电，不消耗电池循环），旧 PMU 不支持时自动回退 <code>IsCharging</code>。电量 ≤ 10%、关闭开关、服务退出或卸载时强制恢复正常充电。</p>
+  <p>1.0.1 修复：改为优先匹配并写入 <code>IOPMPowerSource</code>（同时覆盖全部内置电源服务）、补齐
+    <code>com.apple.private.iopmps.property-override</code> 权限、关闭系统 PowerUI 优化充电抢占，并支持
+    <strong>三级自动升级停充</strong>（<code>PredictiveChargingInhibit</code> 旁路 → <code>IsCharging</code> →
+    <code>ExternalConnected</code> 硬件禁流）。默认 <strong>80% 停充、75% 回充</strong>；电量 ≤ 10%、关闭开关、退出或卸载时强制恢复正常充电。</p>
   <p>独立后台守护进程，<strong>不注入 SpringBoard 或 backboardd，安装与调参即刻生效，无需重启或关闭 VirtualMac</strong>。可在
     <strong>设置 → Charge Limit / 充电上限</strong> 调节，或在终端执行
     <code>sudo /var/jb/usr/bin/chargelimitctl probe</code> 进行 4 秒硬件旁路实测。</p>
