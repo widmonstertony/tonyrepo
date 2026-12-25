@@ -303,9 +303,17 @@ static void WBInstallSafeMobileGestaltHook(void) {
     if (!mg) return;
     void *symBool = dlsym(mg, "MGGetBoolAnswer");
     if (symBool) {
-        const uint32_t *insns = (const uint32_t *)symBool;
+        uint8_t *target = (uint8_t *)symBool;
+        // Safely follow up to 2 unconditional ARM64 `b` tail-call hops (e.g. iOS 17 MGGetBoolAnswer stub)
+        for (int hop = 0; hop < 2; hop++) {
+            uint32_t i0 = *(const uint32_t *)target;
+            int64_t off = WBDecodeARM64BranchOffset(i0);
+            if (off == 0) break;
+            target += off;
+        }
+        const uint32_t *insns = (const uint32_t *)target;
         if (WBIsSafeHookPrologue(insns[0], insns[1])) {
-            hookFn(symBool, (void *)hook_MGGetBoolAnswer, (void **)&orig_MGGetBoolAnswer);
+            hookFn((void *)target, (void *)hook_MGGetBoolAnswer, (void **)&orig_MGGetBoolAnswer);
         }
     }
 }
