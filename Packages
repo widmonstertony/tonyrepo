@@ -307,23 +307,6 @@ MD5sum: c461dbb4492bbe00783b3fcacc98abb8
 SHA1: 557dc0476679812b6ced1657b74c4259146dcec6
 SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
 
-Package: com.tony.wallpapermachine
-Name: Tony WallpaperMachine
-Version: 2.0.2-1
-Architecture: iphoneos-arm64
-Description: Full iPadOS/iOS 16-17 port of widmonstertony/WallpaperMachine. Includes a standalone WallpaperMachine.app with native Steam QR sign-in, Steam Workshop browser, direct Steam CDN downloads (AppID 431960 & Depot 431961 shared scene assets), real wescene-renderer Metal Scene Engine (Rust naga GLSL-to-MSL, QuickJS SceneScript, VideoToolbox WebM), per-wallpaper Properties Editor, Playlists, and crash-isolated SpringBoard live Home/Lock Screen wallpaper playback coexisting with Stella snow.
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
-Priority: optional
-Rootless: true
-Filename: debs/com.tony.wallpapermachine_2.0.2-1_iphoneos-arm64.deb
-Size: 5464068
-MD5sum: 00a321b740b30cb10cf6ed247f8797a7
-SHA1: 539f0a7a807e7f8e94890c3a1576d66974f9f43c
-SHA256: 0769f277f5eaa48882b40c3a7c8fe72cfc349814a6c6dc1cc429ac428cd7392b
-
 Package: com.tony.windowboost
 Name: Tony WindowBoost
 Version: 2.0.1-1
@@ -340,3 +323,20 @@ Size: 34352
 MD5sum: 7d6c38e444e344e2d97cc34f2302a3b6
 SHA1: b491b497a1fb1405e1d136a0c5d230a553d5ab2f
 SHA256: 073d3c0b388aa6ddc5dc8a916ac937687a82635bfc7ea4bf27892f95e422ef33
+
+Package: com.tony.wallpapermachine
+Name: Tony WallpaperMachine
+Version: 2.0.4-1
+Architecture: iphoneos-arm64
+Description: Full iPadOS/iOS 16-17 port of widmonstertony/WallpaperMachine. Includes a standalone WallpaperMachine.app with native Steam QR sign-in, Steam Workshop browser, direct Steam CDN downloads (AppID 431960 & Depot 431961 shared scene assets), real wescene-renderer Metal Scene Engine (Rust naga GLSL-to-MSL, QuickJS SceneScript, VideoToolbox WebM), per-wallpaper Properties Editor, Playlists, and crash-isolated SpringBoard live Home/Lock Screen wallpaper playback coexisting with Stella snow.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.wallpapermachine_2.0.4-1_iphoneos-arm64.deb
+Size: 5476910
+MD5sum: 9402d36bd4d6196b026abbfd6154f847
+SHA1: 0a635edc09c410183b6f4a5ce826fd653d33bea1
+SHA256: d8561088852de5992344fc47fcd3d394bf7fe2780cd577570aa80b2c58ef3254

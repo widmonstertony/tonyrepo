@@ -134,17 +134,34 @@ static NSString *gRemoteWallpaperPath = nil;
 - (void)teardown;
 @end
 
+static __weak WMLiveSurfaceView *gWallpaperSurface = nil;
 static __weak WMLiveSurfaceView *gHomeSurface = nil;
 static __weak WMLiveSurfaceView *gLockSurface = nil;
 static BOOL gScreenOn = YES;
 static BOOL gLastDaemonPaused = NO;
 static NSTimer *gReconcileTimer = nil;
 
+static void (*orig_wpViewDidLoad)(id, SEL) = NULL;
+static void (*orig_wpLayout)(id, SEL) = NULL;
 static void (*orig_homeViewDidLoad)(id, SEL) = NULL;
 static void (*orig_homeLayout)(id, SEL) = NULL;
 static void (*orig_lockViewDidLoad)(id, SEL) = NULL;
 static void (*orig_lockLayout)(id, SEL) = NULL;
 static void (*orig_setBacklight)(id, SEL, float, long long, BOOL, id) = NULL;
+static Class gWallpaperVCClass = Nil;
+
+// Safe subclass-only swizzle: NEVER modifies a superclass's Method!
+static void WMSwizzleMethod(Class cls, SEL sel, IMP newIMP, IMP *origOut) {
+    if (!cls || !sel || !newIMP || !origOut) return;
+    Method m = class_getInstanceMethod(cls, sel);
+    if (!m) return;
+    const char *types = method_getTypeEncoding(m);
+    IMP orig = method_getImplementation(m);
+    *origOut = orig;
+    if (!class_addMethod(cls, sel, newIMP, types)) {
+        method_setImplementation(m, newIMP);
+    }
+}
 
 static void WMReadRemoteState(void) {
     NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:kWMStatePath];
@@ -573,6 +590,11 @@ static void WMReconcilePlayback(void) {
     BOOL pauseHome = globalPause || locked || (gPrefs.pauseWhenAppOpen && fgApp) || !gPrefs.showHome;
     BOOL pauseLock = globalPause || !locked || !gPrefs.showLock;
 
+    if (gWallpaperSurface) {
+        BOOL wantVisible = gPrefs.enabled && (locked ? gPrefs.showLock : gPrefs.showHome);
+        gWallpaperSurface.hidden = !wantVisible;
+        [gWallpaperSurface setPlaybackPaused:(locked ? pauseLock : pauseHome)];
+    }
     if (gHomeSurface) [gHomeSurface setPlaybackPaused:pauseHome];
     if (gLockSurface) [gLockSurface setPlaybackPaused:pauseLock];
 
@@ -583,22 +605,93 @@ static void WMReconcilePlayback(void) {
     }
 }
 
+static CGRect WMFullScreenRectInView(UIView *view) {
+    if (!view) return CGRectZero;
+    if (view.window && view.window.bounds.size.width > 10 && view.window.bounds.size.height > 10) {
+        return [view convertRect:view.window.bounds fromView:view.window];
+    }
+    return view.bounds;
+}
+
+static void WMWriteDiag(NSString *msg) {
+    NSString *line = [NSString stringWithFormat:@"%@\n", msg];
+    NSString *path = @"/tmp/wm_springboard_diag.txt";
+    NSString *prev = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    if (prev.length > 8192) prev = [prev substringFromIndex:prev.length - 4096];
+    [[prev stringByAppendingString:line] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
+static void WMAttachWallpaperCanvasToVC(UIViewController *vc) {
+    if (!vc || !vc.view) return;
+    WMLiveSurfaceView *existing = gWallpaperSurface;
+    if (!existing || existing.superview != vc.view) {
+        WMLiveSurfaceView *surf = [[WMLiveSurfaceView alloc] initWithFrame:WMFullScreenRectInView(vc.view)];
+        surf.isLockScreen = NO;
+        // Mount inside PBUIWallpaperViewController.view ABOVE Apple's static poster view,
+        // so it renders full edge-to-edge screen behind ALL icons, Lock Screen clock,
+        // Stage Manager windows, and Stella snowflakes!
+        [vc.view addSubview:surf];
+        gWallpaperSurface = surf;
+        existing = surf;
+        WMWriteDiag([NSString stringWithFormat:@"Attached canvas to %@ view=%@ frame=%@ win=%@ active=%@",
+                     NSStringFromClass([vc class]),
+                     NSStringFromClass([vc.view class]),
+                     NSStringFromCGRect(existing.frame),
+                     vc.view.window ? NSStringFromCGRect(vc.view.window.bounds) : @"nil",
+                     gActivePath ?: @"(nil)"]);
+    }
+    CGRect target = WMFullScreenRectInView(vc.view);
+    if (!CGRectEqualToRect(existing.frame, target)) {
+        existing.frame = target;
+    }
+    if (vc.view.subviews.lastObject != existing) {
+        [vc.view bringSubviewToFront:existing];
+    }
+    [existing applyActiveWallpaper];
+    WMReconcilePlayback();
+}
+
 static void WMAttachSurfaceToVC(UIViewController *vc, BOOL isLock) {
     if (!vc || !vc.view) return;
+    // If PBUIWallpaperViewController canvas is already active, don't duplicate on RootFolder/LockScreen!
+    if (gWallpaperSurface && gWallpaperSurface.superview != nil) return;
     WMLiveSurfaceView *existing = isLock ? gLockSurface : gHomeSurface;
     if (!existing || existing.superview != vc.view) {
-        WMLiveSurfaceView *surf = [[WMLiveSurfaceView alloc] initWithFrame:vc.view.bounds];
+        WMLiveSurfaceView *surf = [[WMLiveSurfaceView alloc] initWithFrame:WMFullScreenRectInView(vc.view)];
         surf.isLockScreen = isLock;
+        vc.view.clipsToBounds = NO;
         [vc.view insertSubview:surf atIndex:0];
         if (isLock) gLockSurface = surf;
         else gHomeSurface = surf;
         existing = surf;
     }
-    existing.frame = vc.view.bounds;
+    existing.frame = WMFullScreenRectInView(vc.view);
     [existing applyActiveWallpaper];
     WMReconcilePlayback();
 }
 
+static void hook_wpViewDidLoad(id selfObj, SEL _cmd) {
+    if (orig_wpViewDidLoad) orig_wpViewDidLoad(selfObj, _cmd);
+    if (gWallpaperVCClass && [selfObj isKindOfClass:gWallpaperVCClass]) {
+        WMAttachWallpaperCanvasToVC((UIViewController *)selfObj);
+    }
+}
+static void hook_wpLayout(id selfObj, SEL _cmd) {
+    if (orig_wpLayout) orig_wpLayout(selfObj, _cmd);
+    if (!gWallpaperVCClass || ![selfObj isKindOfClass:gWallpaperVCClass]) return;
+    UIViewController *vc = (UIViewController *)selfObj;
+    if (!gWallpaperSurface || gWallpaperSurface.superview != vc.view) {
+        WMAttachWallpaperCanvasToVC(vc);
+    } else {
+        CGRect target = WMFullScreenRectInView(vc.view);
+        if (!CGRectEqualToRect(gWallpaperSurface.frame, target)) {
+            gWallpaperSurface.frame = target;
+        }
+        if (vc.view.subviews.lastObject != gWallpaperSurface) {
+            [vc.view bringSubviewToFront:gWallpaperSurface];
+        }
+    }
+}
 static void hook_homeViewDidLoad(id selfObj, SEL _cmd) {
     if (orig_homeViewDidLoad) orig_homeViewDidLoad(selfObj, _cmd);
     WMAttachSurfaceToVC((UIViewController *)selfObj, NO);
@@ -606,7 +699,10 @@ static void hook_homeViewDidLoad(id selfObj, SEL _cmd) {
 static void hook_homeLayout(id selfObj, SEL _cmd) {
     if (orig_homeLayout) orig_homeLayout(selfObj, _cmd);
     if (gHomeSurface && gHomeSurface.superview == ((UIViewController *)selfObj).view) {
-        gHomeSurface.frame = ((UIViewController *)selfObj).view.bounds;
+        CGRect target = WMFullScreenRectInView(((UIViewController *)selfObj).view);
+        if (!CGRectEqualToRect(gHomeSurface.frame, target)) {
+            gHomeSurface.frame = target;
+        }
     }
 }
 static void hook_lockViewDidLoad(id selfObj, SEL _cmd) {
@@ -616,7 +712,10 @@ static void hook_lockViewDidLoad(id selfObj, SEL _cmd) {
 static void hook_lockLayout(id selfObj, SEL _cmd) {
     if (orig_lockLayout) orig_lockLayout(selfObj, _cmd);
     if (gLockSurface && gLockSurface.superview == ((UIViewController *)selfObj).view) {
-        gLockSurface.frame = ((UIViewController *)selfObj).view.bounds;
+        CGRect target = WMFullScreenRectInView(((UIViewController *)selfObj).view);
+        if (!CGRectEqualToRect(gLockSurface.frame, target)) {
+            gLockSurface.frame = target;
+        }
     }
 }
 static void hook_setBacklight(id selfObj, SEL _cmd, float factor, long long source, BOOL animated, id comp) {
@@ -630,32 +729,38 @@ __attribute__((constructor)) static void WMInit(void) {
         if (![[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"com.apple.springboard"]) return;
         WMReloadPrefs();
 
+        // Primary full-screen wallpaper canvas on iOS 16 & 17 (edge-to-edge behind icons,
+        // Lock Screen clock, Stage Manager windows, and Stella snow!)
+        Class wpCls = objc_getClass("PBUIWallpaperViewController") ?: objc_getClass("SBWallpaperViewController");
+        gWallpaperVCClass = wpCls;
+        WMWriteDiag([NSString stringWithFormat:@"Init 2.0.4 wpCls=%@ active=%@", wpCls ? NSStringFromClass(wpCls) : @"NONE", gActivePath ?: @"(nil)"]);
+        if (wpCls) {
+            WMSwizzleMethod(wpCls, @selector(viewDidLoad), (IMP)hook_wpViewDidLoad, (IMP *)&orig_wpViewDidLoad);
+            WMSwizzleMethod(wpCls, @selector(viewWillLayoutSubviews), (IMP)hook_wpLayout, (IMP *)&orig_wpLayout);
+        }
+
         Class homeCls = objc_getClass("SBRootFolderController");
         if (homeCls) {
-            Method m1 = class_getInstanceMethod(homeCls, @selector(viewDidLoad));
-            if (m1) orig_homeViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_homeViewDidLoad);
-            Method m2 = class_getInstanceMethod(homeCls, @selector(viewWillLayoutSubviews));
-            if (m2) orig_homeLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_homeLayout);
+            WMSwizzleMethod(homeCls, @selector(viewDidLoad), (IMP)hook_homeViewDidLoad, (IMP *)&orig_homeViewDidLoad);
+            WMSwizzleMethod(homeCls, @selector(viewWillLayoutSubviews), (IMP)hook_homeLayout, (IMP *)&orig_homeLayout);
         }
 
         Class lockCls = objc_getClass("CSMainPageContentViewController");
         if (lockCls) {
-            Method m1 = class_getInstanceMethod(lockCls, @selector(viewDidLoad));
-            if (m1) orig_lockViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_lockViewDidLoad);
-            Method m2 = class_getInstanceMethod(lockCls, @selector(viewWillLayoutSubviews));
-            if (m2) orig_lockLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_lockLayout);
+            WMSwizzleMethod(lockCls, @selector(viewDidLoad), (IMP)hook_lockViewDidLoad, (IMP *)&orig_lockViewDidLoad);
+            WMSwizzleMethod(lockCls, @selector(viewWillLayoutSubviews), (IMP)hook_lockLayout, (IMP *)&orig_lockLayout);
         }
 
         Class blCls = objc_getClass("SBBacklightController");
         if (blCls) {
-            Method mBL = class_getInstanceMethod(blCls, sel_registerName("setBacklightFactor:source:animated:completion:"));
-            if (mBL) orig_setBacklight = (void (*)(id, SEL, float, long long, BOOL, id))method_setImplementation(mBL, (IMP)hook_setBacklight);
+            WMSwizzleMethod(blCls, sel_registerName("setBacklightFactor:source:animated:completion:"), (IMP)hook_setBacklight, (IMP *)&orig_setBacklight);
         }
 
         int t1 = -1, t2 = -1, t3 = -1;
         void (^reloadBlock)(int) = ^(int t) {
             (void)t;
             WMReloadPrefs();
+            if (gWallpaperSurface) [gWallpaperSurface applyActiveWallpaper];
             if (gHomeSurface) [gHomeSurface applyActiveWallpaper];
             if (gLockSurface) [gLockSurface applyActiveWallpaper];
             WMReconcilePlayback();
@@ -665,6 +770,7 @@ __attribute__((constructor)) static void WMInit(void) {
         notify_register_dispatch(kNotifContextReady, &t3, dispatch_get_main_queue(), ^(int t) {
             (void)t;
             WMReadRemoteState();
+            if (gWallpaperSurface) [gWallpaperSurface attachRemoteContextIfMatching];
             if (gHomeSurface) [gHomeSurface attachRemoteContextIfMatching];
             if (gLockSurface) [gLockSurface attachRemoteContextIfMatching];
         });
