@@ -152,26 +152,6 @@ MD5sum: f2f2abf60d5f4bdbfa94d626b5b93868
 SHA1: 55695612908e50e3e5c2a8690a480955ccf092b9
 SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
-Package: com.codex.clashstability
-Name: Clash Stability
-Version: 1.2.6
-Architecture: iphoneos-arm64
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Priority: optional
-Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
-Conflicts: com.codex.clashstability17, com.codex.clashid16refresh
-Replaces: com.codex.clashstability17, com.codex.clashid16refresh
-Description: Single installer for verified iPad14,6/16.1 and iPad7,2/17.7.11 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
-Rootless: true
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
-Filename: debs/com.codex.clashstability_1.2.6_iphoneos-arm64.deb
-Size: 325408
-MD5sum: fa0104d9b050f27f7abf3b32556c884b
-SHA1: a9479b34a5dbed48b1c21f96d06c29cd1a1c3f51
-SHA256: 5030b33bd5a82b412c2d153f274ea5548f5b95c9724cc26e29abf0d5903e93ee
-
 Package: com.tony.chargelimit
 Name: ChargeLimitControl
 Version: 1.0.4-1
@@ -207,3 +187,55 @@ Size: 137034
 MD5sum: c8e198f4b40b8c10ec2cb9815f37c7d2
 SHA1: 96ce06097c54905069474e4722d164ff6872c79e
 SHA256: aacbf2f9727396f5e2ede0ded1eccf3496946c79a8ba0ebca36c7767e0a01e71
+
+Package: com.tony.clashstability
+Name: Clash Stability
+Version: 1.2.7
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
+Description: Single installer for verified iPad14,6/16.1 and iPad7,2/17.7.11 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
+Rootless: true
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
+Filename: debs/com.tony.clashstability_1.2.7_iphoneos-arm64.deb
+Size: 325416
+MD5sum: 8cb1909ad21e94a2bd62e54a4846671e
+SHA1: b2bab134256aa6f9b107b1484320c43e31239595
+SHA256: 4934ca69428f22e68c57ede9c2442f80392d8f52de17eddf47fe75125988215f
+
+Package: com.tony.iosmcp-safevision
+Name: iOS MCP SafeVision
+Version: 1.0.1
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Utilities
+Priority: optional
+Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate
+Description: Out-of-process Vision OCR worker and SpringBoard SafeVision shim for ios-mcp on iPadOS 16 (arm64e). Prevents in-process Vision OCR crashes in SpringBoard.
+Rootless: true
+Filename: debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb
+Size: 20068
+MD5sum: 35a4b4dbacddbfa96252b77063687726
+SHA1: d0042487b46bb122c90efb4bb0ef9ffc0a3f4e94
+SHA256: e8b9fbfd66805f7d827236b6a870409acfe87cb520f905e111eb2f6f6387085d
+
+Package: com.tony.webcompat
+Name: Tony Web & Login Compat
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), firmware (<< 18.0), com.ps.polyfills
+Description: Unified lightweight Safari/WebKit compatibility pack for iPadOS 16-17 (requires Polyfills). Replaces legacy porsche-login-compat and sharedworker161-fix with hash-independent Constructable Stylesheets, attachInternals, SharedWorker (16.1), URL.canParse, AbortSignal.timeout, and ES2023+ shims.
+Rootless: true
+Filename: debs/com.tony.webcompat_1.0.0-1_iphoneos-arm64.deb
+Size: 3196
+MD5sum: 59cb0da325cc438168955d6e25bb2de0
+SHA1: 320f8256ad346e973ccca2b13ad5400c5b6198ea
+SHA256: 458277f4b8f6e14e8091e175ec6bd3fa9b4689f630c3e9ba364a8c4802d23ef2
