@@ -73,9 +73,7 @@ static id (*orig_gridAllHeights)(id, SEL, CGRect, long long, id, double, id) = N
 // ContinuousExpose strip & live reflow hooks
 static BOOL (*orig_dragExceedsWidthHideStrip)(id, SEL) = NULL;
 static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
-static double (*orig_dragStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
-static double (*orig_fsStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
 static double (*orig_modelWidthThreshold)(id, SEL) = NULL;
 static void (*orig_modelSetWidthThreshold)(id, SEL, double) = NULL;
@@ -102,9 +100,7 @@ static void (*orig_setMaxWidthForOverlap)(id, SEL, double) = NULL;
 static BOOL (*orig_chamoisHideStrips)(id, SEL) = NULL;
 static void (*orig_setChamoisHideStrips)(id, SEL, BOOL) = NULL;
 
-// Top-left Liquid Glass Traffic Lights hooks
-static void (*orig_dotsLayoutSubviews)(id, SEL) = NULL;
-static void (*orig_dotsDidMoveToWindow)(id, SEL) = NULL;
+// Top-left Liquid Glass Traffic Lights hooks (ONLY viewDidLoad + async attach; NEVER mutate ancestors in layoutSubviews!)
 static void (*orig_topAffordanceViewDidLoad)(id, SEL) = NULL;
 
 static BOOL WBClassOwnsSelector(Class cls, SEL sel) {
@@ -373,11 +369,6 @@ static BOOL hook_dragWantsSceneResize(id selfObj, SEL _cmd, id appLayout) {
     return orig_dragWantsSceneResize ? orig_dragWantsSceneResize(selfObj, _cmd, appLayout) : YES;
 }
 
-static double hook_dragStripProgress(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
-    return orig_dragStripProgress ? orig_dragStripProgress(selfObj, _cmd) : 1.0;
-}
-
 static BOOL hook_rasterizeScaledApps(id selfObj, SEL _cmd) {
     if (WBState.enabled && WBState.free_resize_grid) return NO;
     return orig_rasterizeScaledApps ? orig_rasterizeScaledApps(selfObj, _cmd) : NO;
@@ -388,11 +379,6 @@ static BOOL hook_fsExceedsWidthHideStrip(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatDragHideStrip, 1);
     if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
     return orig_fsExceedsWidthHideStrip ? orig_fsExceedsWidthHideStrip(selfObj, _cmd) : NO;
-}
-
-static double hook_fsStripProgress(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
-    return orig_fsStripProgress ? orig_fsStripProgress(selfObj, _cmd) : 1.0;
 }
 
 static BOOL hook_fsWantsHoverDismissStrip(id selfObj, SEL _cmd) {
@@ -745,17 +731,6 @@ static void WBInvokeAffordanceAction(id vc, const char *selName, id sender) {
 
 @end
 
-static UIViewController *WBFindAffordanceVCFromView(UIView *v) {
-    Class affCls = objc_getClass("SBTopAffordanceViewController");
-    if (!affCls) return nil;
-    UIResponder *r = v;
-    for (int i = 0; i < 8 && r; i++) {
-        if ([r isKindOfClass:affCls]) return (UIViewController *)r;
-        r = [r nextResponder];
-    }
-    return nil;
-}
-
 static void WBAttachLiquidGlassControls(UIViewController *vc, UIView *dotsView) {
     if (!vc || !vc.view) return;
     if (!WBState.enabled || !WBLiquidGlassControlsEnabled) {
@@ -766,98 +741,48 @@ static void WBAttachLiquidGlassControls(UIViewController *vc, UIView *dotsView) 
     }
 
     @try {
-        // Hide Apple's legacy top-center `...` dots cleanly!
         if (!dotsView && [vc respondsToSelector:sel_registerName("dotsView")]) {
             dotsView = ((id (*)(id, SEL))objc_msgSend)(vc, sel_registerName("dotsView"));
         }
-        if (!dotsView || !dotsView.superview) return;
-        dotsView.alpha = 0.0;
-        dotsView.userInteractionEnabled = NO;
-
-        // Mount our Liquid Glass capsule directly inside dotsView's visible container hierarchy
-        // so it is NEVER clipped outside the window frame!
-        // Walk up from dotsView.superview to find the window-width container (e.g. >= 240pt wide).
-        UIView *host = dotsView.superview;
-        UIView *cur = dotsView.superview;
-        for (int d = 0; d < 4 && cur; d++) {
-            if (cur.bounds.size.width >= 240.0 && ![cur isKindOfClass:[UIWindow class]]) {
-                host = cur;
-                break;
-            }
-            cur = cur.superview;
+        if (dotsView) {
+            dotsView.alpha = 0.0;
+            dotsView.userInteractionEnabled = NO;
         }
+
+        // Attach ONCE inside vc.view with high zPosition (ZERO ancestor mutation, ZERO layoutSubviews recursion!)
+        UIView *host = vc.view;
         if (!host) return;
-
-        // Compute the exact top-left of the visible window bar using dotsView's live Y coordinate!
-        CGRect dotsInHost = [dotsView.superview convertRect:dotsView.frame toView:host];
-        CGFloat pillW = 68.0;
-        CGFloat pillH = 24.0;
-        CGFloat pillY = MAX(6.0, round(CGRectGetMidY(dotsInHost) - pillH * 0.5));
-        // If host spans the window width (e.g. 300..1366), anchor at top-left (x = 14pt) of host!
-        // If host is narrower than 240pt (centered pill wrapper), anchor cleanly inside host at x = 0.
-        CGFloat pillX = (host.bounds.size.width >= 240.0) ? 14.0 : round((host.bounds.size.width - pillW) * 0.5);
-        if (host.bounds.size.width < 240.0) {
-            host.clipsToBounds = NO;
-        }
 
         WBLiquidTrafficPillView *pill = objc_getAssociatedObject(vc, kWBPillAssocKey);
         if (!pill) {
             pill = [[WBLiquidTrafficPillView alloc] initWithAffordanceVC:vc];
+            pill.layer.zPosition = 999.0;
             objc_setAssociatedObject(vc, kWBPillAssocKey, pill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             atomic_fetch_add(&gStatLiquidPills, 1);
         }
         if (pill.superview != host) {
-            [pill removeFromSuperview];
             [host addSubview:pill];
         }
-        CGRect targetFrame = CGRectMake(pillX, pillY, pillW, pillH);
-        if (!CGRectEqualToRect(pill.frame, targetFrame)) {
-            pill.frame = targetFrame;
+        // Position cleanly at top-left of vc.view (using safe inset below status bar)
+        CGFloat pillY = 10.0;
+        if (dotsView && dotsView.superview) {
+            CGRect dr = [dotsView.superview convertRect:dotsView.frame toView:host];
+            if (dr.size.height > 1.0 && dr.origin.y >= 0.0 && dr.origin.y < 120.0) {
+                pillY = MAX(6.0, round(CGRectGetMidY(dr) - 12.0));
+            }
         }
+        pill.frame = CGRectMake(14.0, pillY, 68.0, 24.0);
         pill.hidden = NO;
         pill.alpha = 1.0;
-        if (host.subviews.lastObject != pill) {
-            [host bringSubviewToFront:pill];
-        }
-
-        static BOOL loggedOnce = NO;
-        if (!loggedOnce && dotsView.window) {
-            loggedOnce = YES;
-            NSMutableString *diag = [NSMutableString stringWithFormat:
-                @"dotsView=%@ frame=%@ dotsInHost=%@ pillFrame=%@ hidden=%d\n",
-                NSStringFromClass([dotsView class]), NSStringFromCGRect(dotsView.frame),
-                NSStringFromCGRect(dotsInHost), NSStringFromCGRect(pill.frame), (int)pill.hidden];
-            UIView *walk = dotsView.superview;
-            for (int k = 0; k < 6 && walk; k++) {
-                [diag appendFormat:@"  anc[%d] %@ frame=%@ bounds=%@ clips=%d hidden=%d alpha=%.2f\n",
-                    k, NSStringFromClass([walk class]), NSStringFromCGRect(walk.frame),
-                    NSStringFromCGRect(walk.bounds), (int)walk.clipsToBounds, (int)walk.hidden, walk.alpha];
-                walk = walk.superview;
-            }
-            [diag writeToFile:@"/tmp/wb_affordance_diag.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        }
     } @catch (NSException *e) { (void)e; }
 }
 
 static void hook_topAffordanceViewDidLoad(id selfObj, SEL _cmd) {
     if (orig_topAffordanceViewDidLoad) orig_topAffordanceViewDidLoad(selfObj, _cmd);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        WBAttachLiquidGlassControls((UIViewController *)selfObj, nil);
+    __weak UIViewController *weakVC = (UIViewController *)selfObj;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (weakVC) WBAttachLiquidGlassControls(weakVC, nil);
     });
-}
-
-static void hook_dotsLayoutSubviews(id selfObj, SEL _cmd) {
-    if (orig_dotsLayoutSubviews) orig_dotsLayoutSubviews(selfObj, _cmd);
-    UIView *dotsView = (UIView *)selfObj;
-    UIViewController *vc = WBFindAffordanceVCFromView(dotsView);
-    if (vc) WBAttachLiquidGlassControls(vc, dotsView);
-}
-
-static void hook_dotsDidMoveToWindow(id selfObj, SEL _cmd) {
-    if (orig_dotsDidMoveToWindow) orig_dotsDidMoveToWindow(selfObj, _cmd);
-    UIView *dotsView = (UIView *)selfObj;
-    UIViewController *vc = WBFindAffordanceVCFromView(dotsView);
-    if (vc) WBAttachLiquidGlassControls(vc, dotsView);
 }
 
 static void WBHookMGSymbolSafely(WBHookFn hookFn, void *mg, const char *symName, void *replacement, void **origOut) {
@@ -973,15 +898,11 @@ static void WBInstallSpringBoardHooks(void) {
         if (mHS && method_getNumberOfArguments(mHS) == 2) orig_dragExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(mHS, (IMP)hook_dragExceedsWidthHideStrip);
         Method mWR = class_getInstanceMethod(dragMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"));
         if (mWR && method_getNumberOfArguments(mWR) == 3) orig_dragWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(mWR, (IMP)hook_dragWantsSceneResize);
-        Method mSP = class_getInstanceMethod(dragMod, sel_registerName("continuousExposeStripProgress"));
-        if (mSP && method_getNumberOfArguments(mSP) == 2) orig_dragStripProgress = (double (*)(id, SEL))method_setImplementation(mSP, (IMP)hook_dragStripProgress);
     }
     Class fsMod = objc_getClass("SBFullScreenContinuousExposeSwitcherModifier");
     if (fsMod) {
         Method m1 = class_getInstanceMethod(fsMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
         if (m1 && method_getNumberOfArguments(m1) == 2) orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
-        Method m2 = class_getInstanceMethod(fsMod, sel_registerName("continuousExposeStripProgress"));
-        if (m2 && method_getNumberOfArguments(m2) == 2) orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
         Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
         if (m3 && method_getNumberOfArguments(m3) == 2) orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
     }
@@ -1045,18 +966,11 @@ static void WBInstallSpringBoardHooks(void) {
         if (mH2) orig_setChamoisHideStrips = (void (*)(id, SEL, BOOL))method_setImplementation(mH2, (IMP)hook_setChamoisHideStrips);
     }
 
-    // 6. iPadOS 26/27 Top-LEFT Liquid Glass Traffic Light Capsule!
+    // 6. iPadOS 26/27 Top-LEFT Liquid Glass Traffic Light Capsule (viewDidLoad only, zero layoutSubviews recursion!)
     Class affCls = objc_getClass("SBTopAffordanceViewController");
     if (affCls && WBClassOwnsSelector(affCls, @selector(viewDidLoad))) {
         Method mV = class_getInstanceMethod(affCls, @selector(viewDidLoad));
         if (mV) orig_topAffordanceViewDidLoad = (void (*)(id, SEL))method_setImplementation(mV, (IMP)hook_topAffordanceViewDidLoad);
-    }
-    Class dotsCls = objc_getClass("SBTopAffordanceDotsView");
-    if (dotsCls) {
-        Method mL = class_getInstanceMethod(dotsCls, @selector(layoutSubviews));
-        if (mL) orig_dotsLayoutSubviews = (void (*)(id, SEL))method_setImplementation(mL, (IMP)hook_dotsLayoutSubviews);
-        Method mW = class_getInstanceMethod(dotsCls, @selector(didMoveToWindow));
-        if (mW) orig_dotsDidMoveToWindow = (void (*)(id, SEL))method_setImplementation(mW, (IMP)hook_dotsDidMoveToWindow);
     }
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
