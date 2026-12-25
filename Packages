@@ -189,3 +189,21 @@ Size: 275668
 MD5sum: 38d143d6a5b2b04c0de3d3a681d1ee6f
 SHA1: ab69f0ae21ea40515be73b3984f731e4f7ab7186
 SHA256: d8ace692e2736eb3225adfc927570aebd39cec3c898bb46fcab5052bb4134eae
+
+Package: com.codex.chargelimit
+Name: ChargeLimitControl
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Pauses charging at a configurable limit (default 80%, resume at 75%) using hardware bypass power (AppleSmartBattery / IOPMPowerSource) with auto-fallback and safety floors. No reboot or respring required.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Utilities
+Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
+Priority: optional
+Rootless: true
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
+Filename: debs/com.codex.chargelimit_1.0.0-1_iphoneos-arm64.deb
+Size: 42340
+MD5sum: 885353352587d34437a6f7e524763f6d
+SHA1: 2d386162cd35749361a78b3ec9ca90fd0d112179
+SHA256: 08f727f5cac4518bd2e02a7abbc922ee992f7772dd4dfbf6051a942c120a5808

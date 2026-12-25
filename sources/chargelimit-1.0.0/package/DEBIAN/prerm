@@ -1,0 +1,8 @@
+#!/var/jb/bin/sh
+case "${1:-remove}" in
+    remove|purge)
+        /var/jb/usr/bin/chargelimitctl reset >/dev/null 2>&1 || true
+        /var/jb/bin/launchctl bootout system/com.codex.chargelimitd >/dev/null 2>&1 || true
+        ;;
+esac
+exit 0
