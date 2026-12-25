@@ -296,7 +296,7 @@ static id CLReadChargeFlow(id selfObj, SEL _cmd, id spec) {
     if (box->daemonRunning && (box->dstate & CL_STATE_FULL_ONCE)) {
         return [NSString stringWithFormat:@"%d%% · 临时充至100%%", s->capacity];
     }
-    return [NSString stringWithFormat:@"%d%% · %s", s->capacity, CLPowerFlowName(flow)];
+    return [NSString stringWithFormat:@"%d%% · %@", s->capacity, @(CLPowerFlowName(flow))];
 }
 
 static id CLReadCurrentPower(id selfObj, SEL _cmd, id spec) {
@@ -325,7 +325,7 @@ static id CLReadDaemonState(id selfObj, SEL _cmd, id spec) {
     CLSettingsLiveBox *box = CLGetOrRefreshBox(selfObj, NO);
     if (!box->daemonRunning) return @"未运行";
     CLControlMethod active = (CLControlMethod)((box->dstate & CL_STATE_METHOD_MASK) >> CL_STATE_METHOD_SHIFT);
-    return [NSString stringWithFormat:@"运行中 %s · %s", CL_VERSION, CLMethodName(active)];
+    return [NSString stringWithFormat:@"运行中 %s · %@", CL_VERSION, @(CLMethodName(active))];
 }
 
 static id CLReadPolicySummary(id selfObj, SEL _cmd, id spec) {
