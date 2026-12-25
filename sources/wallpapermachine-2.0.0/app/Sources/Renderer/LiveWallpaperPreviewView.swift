@@ -318,7 +318,49 @@ struct VideoWallpaperPreviewRepresentable: UIViewRepresentable {
     static func dismantleUIView(_ uiView: WMVideoPlayerUIView, coordinator: ()) { uiView.teardown() }
 }
 
-// MARK: - 3. Web Wallpaper WKWebView Preview (with Wallpaper Engine Property API!)
+// MARK: - 3. Web Wallpaper WKWebView Preview (with wmfile:// scheme handler for iOS 16.1 sandbox + WE Property API!)
+
+final class WMPreviewSchemeHandler: NSObject, WKURLSchemeHandler {
+    var baseDir: URL?
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url, let baseDir else {
+            urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        var rel = url.path
+        while rel.hasPrefix("/") { rel.removeFirst() }
+        if rel.isEmpty { rel = "index.html" }
+        let baseStd = baseDir.standardizedFileURL.path
+        let target = baseDir.appendingPathComponent(rel).standardizedFileURL
+        guard target.path.hasPrefix(baseStd), let data = try? Data(contentsOf: target) else {
+            urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let mime: String = {
+            switch target.pathExtension.lowercased() {
+            case "html", "htm": return "text/html; charset=utf-8"
+            case "js", "mjs": return "application/javascript; charset=utf-8"
+            case "css": return "text/css; charset=utf-8"
+            case "json": return "application/json; charset=utf-8"
+            case "png": return "image/png"
+            case "jpg", "jpeg": return "image/jpeg"
+            case "gif": return "image/gif"
+            case "webp": return "image/webp"
+            case "svg": return "image/svg+xml"
+            case "mp4": return "video/mp4"
+            case "webm": return "video/webm"
+            default: return "application/octet-stream"
+            }
+        }()
+        let resp = URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: nil)
+        urlSchemeTask.didReceive(resp)
+        urlSchemeTask.didReceive(data)
+        urlSchemeTask.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {}
+}
 
 struct WebWallpaperPreviewRepresentable: UIViewRepresentable {
     let entry: WallpaperEntry
@@ -330,9 +372,12 @@ struct WebWallpaperPreviewRepresentable: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
+        context.coordinator.schemeHandler.baseDir = entry.folderURL
+        cfg.setURLSchemeHandler(context.coordinator.schemeHandler, forURLScheme: "wmfile")
         let webView = WKWebView(frame: .zero, configuration: cfg)
         webView.isOpaque = false
-        webView.backgroundColor = .black
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
         webView.scrollView.isScrollEnabled = false
         webView.navigationDelegate = context.coordinator
         return webView
@@ -340,15 +385,22 @@ struct WebWallpaperPreviewRepresentable: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.pendingOverridesJSON = propertyOverridesJSON
+        context.coordinator.schemeHandler.baseDir = entry.folderURL
         if context.coordinator.loadedURL != entry.entryFileURL {
             context.coordinator.loadedURL = entry.entryFileURL
-            webView.loadFileURL(entry.entryFileURL, allowingReadAccessTo: entry.folderURL)
+            let encoded = entry.entryFile.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "index.html"
+            if let url = URL(string: "wmfile://local/\(encoded)") {
+                webView.load(URLRequest(url: url))
+            } else {
+                webView.loadFileURL(entry.entryFileURL, allowingReadAccessTo: entry.folderURL)
+            }
         } else {
             context.coordinator.applyProperties(in: webView)
         }
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
+        let schemeHandler = WMPreviewSchemeHandler()
         var loadedURL: URL?
         var pendingOverridesJSON: String?
 

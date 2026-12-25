@@ -1,4 +1,4 @@
-// Native PreferenceBundle for Tony WindowBoost 1.2.0 (pure two-level dyld4-safe Mach-O).
+// Native PreferenceBundle for Tony WindowBoost 2.0.0 (pure two-level dyld4-safe Mach-O).
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
@@ -59,7 +59,7 @@ static void WBSavePref(NSString *key, id val) {
 static void WBViewDidLoad(id selfObj, SEL _cmd) {
     struct objc_super sup = { selfObj, class_getSuperclass(object_getClass(selfObj)) };
     ((void (*)(struct objc_super *, SEL))objc_msgSendSuper)(&sup, _cmd);
-    [(UIViewController *)selfObj setTitle:@"Window Boost / 台前调度"];
+    [(UIViewController *)selfObj setTitle:@"Window Boost / 27 窗口管理"];
 }
 
 static id WBSpecifiers(id selfObj, SEL _cmd) {
@@ -67,25 +67,42 @@ static id WBSpecifiers(id selfObj, SEL _cmd) {
     Class psSpecCls = objc_getClass("PSSpecifier");
     if (!psSpecCls) return @[];
 
-    BOOL legacy = WBIsLegacyNonMDevice(WBSettingsModel);
     NSMutableArray *list = [NSMutableArray array];
 
-    id grp1 = [psSpecCls groupSpecifierWithName:@"Window Boost 1.2.0"];
+    id grp1 = [psSpecCls groupSpecifierWithName:@"iPadOS 26/27 桌面窗口管理 · Window Boost 2.0"];
     NSString *modelStr = @(WBSettingsModel);
-    NSString *footer1 = legacy
-        ? [NSString stringWithFormat:@"机型 %@（非 M 芯片）· 已启用安全台前调度解锁，100%% 保留苹果原版窗口层级、焦点切换与外观，不创建悬浮窗、不破坏窗口前后置顶切换。", modelStr]
-        : [NSString stringWithFormat:@"机型 %@（M 系列原生支持台前调度）· 已移除所有干扰窗口层级/焦点的悬浮窗与网格篡改 Hook，100%% 保持苹果原版窗口前后切换体验。", modelStr];
+    NSString *footer1 = [NSString stringWithFormat:
+        @"机型 %@ · 16pt 细腻自由缩放（最低 260pt）、窗口原生红黄绿三色交通灯、始终保留左侧最近 App 缩略图栏，0 悬浮窗 100%% 保留原生窗口前后层级切换。",
+        modelStr];
     WBSpecSetProp(grp1, footer1, @"footerText");
     [list addObject:grp1];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"开启 Window Boost 2.0"
                                                  target:selfObj
                                                     set:sel_registerName("setEnabledVal:specifier:")
                                                     get:sel_registerName("readEnabledVal:")
                                                  detail:Nil cell:WBPSSwitchCell edit:Nil]];
 
-    id grp2 = [psSpecCls groupSpecifierWithName:@"非 M 芯片台前调度解锁（如 A10X）"];
-    WBSpecSetProp(grp2, @"修改解锁开关后手动重启 SpringBoard 生效。M2 iPad 原生已支持台前调度，默认关闭无需 Hook。", @"footerText");
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"自由自定义窗口大小（16pt 细腻缩放）"
+                                                 target:selfObj
+                                                    set:sel_registerName("setFreeGridVal:specifier:")
+                                                    get:sel_registerName("readFreeGridVal:")
+                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
+
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"窗口顶部红黄绿三色交通灯"
+                                                 target:selfObj
+                                                    set:sel_registerName("setTrafficVal:specifier:")
+                                                    get:sel_registerName("readTrafficVal:")
+                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
+
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"始终保留左侧缩略图栏"
+                                                 target:selfObj
+                                                    set:sel_registerName("setStripVal:specifier:")
+                                                    get:sel_registerName("readStripVal:")
+                                                 detail:Nil cell:WBPSSwitchCell edit:Nil]];
+
+    id grp2 = [psSpecCls groupSpecifierWithName:@"非 M 芯片台前调度解锁（A10X 等）"];
+    WBSpecSetProp(grp2, @"修改设置后手动重启 SpringBoard 生效。M2 iPad 原生已支持台前调度，默认关闭无需 Hook。", @"footerText");
     [list addObject:grp2];
 
     [list addObject:[psSpecCls preferenceSpecifierNamed:@"解锁非 M 芯片台前调度"
@@ -110,6 +127,12 @@ static id WBSpecifiers(id selfObj, SEL _cmd) {
 static id WBReadBool(NSString *k, BOOL def) { return WBReadPref(k, @(def)); }
 static id WBReadEnabledVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"Enabled", YES); }
 static void WBSetEnabledVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"Enabled", @([v boolValue])); [s reloadSpecifiers]; }
+static id WBReadFreeGridVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"FreeResizeGrid", YES); }
+static void WBSetFreeGridVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"FreeResizeGrid", @([v boolValue])); [s reloadSpecifiers]; }
+static id WBReadTrafficVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"TrafficLights", YES); }
+static void WBSetTrafficVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"TrafficLights", @([v boolValue])); [s reloadSpecifiers]; }
+static id WBReadStripVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"KeepLeftStrip", YES); }
+static void WBSetStripVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"KeepLeftStrip", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadUnlockSMVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"UnlockStageManager", WBIsLegacyNonMDevice(WBSettingsModel)); }
 static void WBSetUnlockSMVal(id s, SEL c, id v, id sp) { (void)c;(void)sp; WBSavePref(@"UnlockStageManager", @([v boolValue])); [s reloadSpecifiers]; }
 static id WBReadUnlockExtVal(id s, SEL c, id sp) { (void)s;(void)c;(void)sp; return WBReadBool(@"UnlockExternalDisplay", WBIsLegacyNonMDevice(WBSettingsModel)); }
@@ -132,6 +155,12 @@ __attribute__((constructor)) static void WBRegisterSettingsController(void) {
     class_addMethod(cls, sel_registerName("specifiers"), (IMP)WBSpecifiers, "@@:");
     class_addMethod(cls, sel_registerName("readEnabledVal:"), (IMP)WBReadEnabledVal, "@@:@");
     class_addMethod(cls, sel_registerName("setEnabledVal:specifier:"), (IMP)WBSetEnabledVal, "v@:@@");
+    class_addMethod(cls, sel_registerName("readFreeGridVal:"), (IMP)WBReadFreeGridVal, "@@:@");
+    class_addMethod(cls, sel_registerName("setFreeGridVal:specifier:"), (IMP)WBSetFreeGridVal, "v@:@@");
+    class_addMethod(cls, sel_registerName("readTrafficVal:"), (IMP)WBReadTrafficVal, "@@:@");
+    class_addMethod(cls, sel_registerName("setTrafficVal:specifier:"), (IMP)WBSetTrafficVal, "v@:@@");
+    class_addMethod(cls, sel_registerName("readStripVal:"), (IMP)WBReadStripVal, "@@:@");
+    class_addMethod(cls, sel_registerName("setStripVal:specifier:"), (IMP)WBSetStripVal, "v@:@@");
     class_addMethod(cls, sel_registerName("readUnlockSMVal:"), (IMP)WBReadUnlockSMVal, "@@:@");
     class_addMethod(cls, sel_registerName("setUnlockSMVal:specifier:"), (IMP)WBSetUnlockSMVal, "v@:@@");
     class_addMethod(cls, sel_registerName("readUnlockExtVal:"), (IMP)WBReadUnlockExtVal, "@@:@");

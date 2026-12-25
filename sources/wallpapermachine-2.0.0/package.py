@@ -22,7 +22,7 @@ WM_REF = Path('/Users/tonytan/Documents/GitHub/WallpaperMachine')
 DEMO_SRC = REPO / 'sources/wallpapermachine-1.0.0/demo/00_Aurora_Live'
 
 PACKAGE = 'com.tony.wallpapermachine'
-VERSION = '2.0.0-1'
+VERSION = '2.0.1-1'
 ARCHS = ('arm64', 'arm64e')
 
 
