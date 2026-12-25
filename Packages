@@ -306,3 +306,37 @@ Size: 40498
 MD5sum: 5be8667941bfeb7cd7bdf8c45970ea32
 SHA1: ece70bdacf2eaf963c29db6c3318688a433362b7
 SHA256: 04749a592b66c37e9b92509316be1d5a78738fa132a6779a20e05f09125bdcb3
+
+Package: com.tony.protools
+Name: Tony ProTools
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Description: Backports iPadOS 26/27 Background Tasks keep-alive (for downloaders/Filza/Sileo/terminals), per-app ProMotion 60/120Hz refresh rate control (auto-60Hz for video apps), Audio Input Picker mic lock, and iPadOS 27 snappy UI transitions (skipping VirtualMac, games, and video playback).
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.protools_1.0.0-1_iphoneos-arm64.deb
+Size: 31740
+MD5sum: c461dbb4492bbe00783b3fcacc98abb8
+SHA1: 557dc0476679812b6ced1657b74c4259146dcec6
+SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
+
+Package: com.tony.wallpapermachine
+Name: Tony WallpaperMachine iOS
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Description: Wallpaper Engine for iPadOS/iOS 16-17 rootless (arm64/arm64e), built for compatibility with widmonstertony/WallpaperMachine Steam Workshop folders. Plays Video (.mp4/.mov via hardware AVPlayer), interactive Web (.html with wallpaperPropertyListener bridge), and Scene (.pkg PKGV container) wallpapers behind Home Screen & Lock Screen icons, coexisting with Stella snowflakes and auto-pausing for apps, VirtualMac, and GameMode.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.wallpapermachine_1.0.0-1_iphoneos-arm64.deb
+Size: 52274
+MD5sum: e388a25daa52cfcc354e932c3ced415f
+SHA1: 52c2935c7cd13ac2cad0c4b4ab42379fcc4f64c6
+SHA256: 2456ae6717ce3ba0d0a50dd5d853a5cd1c86c3a9d945ac53343990a637ee3706

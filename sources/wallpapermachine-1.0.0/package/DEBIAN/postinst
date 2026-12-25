@@ -1,0 +1,10 @@
+#!/var/jb/bin/sh
+/var/jb/bin/mkdir -p /var/mobile/Media/WallpaperMachine/00_Aurora_Live >/dev/null 2>&1 || true
+if [ ! -f /var/mobile/Media/WallpaperMachine/00_Aurora_Live/index.html ]; then
+    /var/jb/bin/cp -f /var/jb/Library/Application\ Support/WallpaperMachine/00_Aurora_Live/* \
+        /var/mobile/Media/WallpaperMachine/00_Aurora_Live/ >/dev/null 2>&1 || true
+fi
+/var/jb/bin/chown -R mobile:mobile /var/mobile/Media/WallpaperMachine >/dev/null 2>&1 || true
+/var/jb/bin/chmod -R 755 /var/mobile/Media/WallpaperMachine >/dev/null 2>&1 || true
+echo "WallpaperMachine iOS 1.0.0 installed. Drop Mac WallpaperMachine folders into /var/mobile/Media/WallpaperMachine/ and manually respring when ready."
+exit 0
