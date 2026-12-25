@@ -58,13 +58,17 @@ static inline bool WBShouldHideOverlayForBundle(const char *bundle_id, bool prot
 
 static inline bool WBIsChamoisCapabilityKey(const char *key, bool unlock_ext) {
     if (!key || !key[0]) return false;
-    if (strcmp(key, "nVh/gwNpy7Jv1NOk00CMrw") == 0 ||
+    // Stage Manager / Enhanced Multitasking (iPadOS 16 & 17 real MobileGestalt keys!)
+    if (strcmp(key, "qeaj75wk3HF4DwQ8qbIi7g") == 0 ||
+        strcmp(key, "DeviceSupportsEnhancedMultitasking") == 0 ||
+        strcmp(key, "nVh/gwNpy7Jv1NOk00CMrw") == 0 ||
         strcmp(key, "DeviceSupportsChamois") == 0 ||
         strcmp(key, "j9Th5smJEsrQXNTllLPcuA") == 0 ||
         strcmp(key, "SupportsStageManager") == 0) {
         return true;
     }
     if (unlock_ext && (strcmp(key, "gI6iTAvSJCDNhROMoo0oRA") == 0 ||
+                       strcmp(key, "z5G/N9jcMdgPm8UegLwbKg") == 0 ||
                        strcmp(key, "DeviceSupportsExternalDisplay") == 0)) {
         return true;
     }

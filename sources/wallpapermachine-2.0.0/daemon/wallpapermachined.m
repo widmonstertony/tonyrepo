@@ -12,8 +12,19 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <signal.h>
+#import <sys/socket.h>
+#import <sys/stat.h>
+#import <sys/un.h>
 #import <unistd.h>
 #include "SceneWallpaperBindings.h"
+
+static const char *kWMCursorSockPath = "/tmp/wm_cursor.sock";
+
+typedef struct __attribute__((packed)) {
+    float nx;        // normalized [0..1] X
+    float ny;        // normalized [0..1] Y
+    int32_t action;  // 0 = move, 1 = down, 2 = up
+} WMCursorPacket;
 
 static NSString *const kWMPrefsPath       = @"/var/mobile/Library/Preferences/com.tony.wallpapermachine.plist";
 static NSString *const kWMStatePath       = @"/tmp/wallpapermachined.state.plist";
@@ -52,8 +63,11 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 @property (nonatomic, assign) float volume;
 @property (nonatomic, strong) NSTimer *playlistTimer;
 @property (nonatomic, assign) NSTimeInterval lastPlaylistRotateAt;
+@property (nonatomic, assign) int cursorSockFD;
+@property (nonatomic, strong) dispatch_source_t cursorSource;
 - (void)reloadFromPrefs:(BOOL)force;
 - (void)setScenePaused:(BOOL)paused;
+- (void)startCursorListener;
 - (void)teardown;
 @end
 
@@ -67,10 +81,67 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         _fillMode = 2;
         _muted = YES;
         _volume = 0.0f;
+        _cursorSockFD = -1;
         _lastPlaylistRotateAt = [[NSDate date] timeIntervalSince1970];
         [self startPlaylistTimer];
+        [self startCursorListener];
     }
     return self;
+}
+
+- (void)startCursorListener {
+    unlink(kWMCursorSockPath);
+    int fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+    if (fd < 0) return;
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags >= 0) fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, kWMCursorSockPath, sizeof(addr.sun_path) - 1);
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        close(fd);
+        return;
+    }
+    chmod(kWMCursorSockPath, 0666);
+    self.cursorSockFD = fd;
+
+    __weak typeof(self) weakSelf = self;
+    dispatch_source_t src = dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, (uintptr_t)fd, 0, dispatch_get_main_queue());
+    dispatch_source_set_event_handler(src, ^{
+        WMSceneDaemonController *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        WMCursorPacket pkt;
+        ssize_t n;
+        WMCursorPacket lastMove = {0};
+        BOOL hasMove = NO;
+        while ((n = recv(fd, &pkt, sizeof(pkt), 0)) == (ssize_t)sizeof(pkt)) {
+            if (!strongSelf.scene || strongSelf.paused) continue;
+            double x = fmax(0.0, fmin(1.0, (double)pkt.nx));
+            double y = fmax(0.0, fmin(1.0, (double)pkt.ny));
+            if (pkt.action == 1) {
+                owe_scene_wallpaper_mouse_enter(strongSelf.scene, true);
+                owe_scene_wallpaper_mouse_input(strongSelf.scene, x, y);
+                owe_scene_wallpaper_mouse_button(strongSelf.scene, 0, true);
+                hasMove = NO;
+            } else if (pkt.action == 2) {
+                owe_scene_wallpaper_mouse_input(strongSelf.scene, x, y);
+                owe_scene_wallpaper_mouse_button(strongSelf.scene, 0, false);
+                hasMove = NO;
+            } else {
+                lastMove = pkt;
+                hasMove = YES;
+            }
+        }
+        if (hasMove && strongSelf.scene && !strongSelf.paused) {
+            double x = fmax(0.0, fmin(1.0, (double)lastMove.nx));
+            double y = fmax(0.0, fmin(1.0, (double)lastMove.ny));
+            owe_scene_wallpaper_mouse_enter(strongSelf.scene, true);
+            owe_scene_wallpaper_mouse_input(strongSelf.scene, x, y);
+        }
+    });
+    dispatch_resume(src);
+    self.cursorSource = src;
 }
 
 - (void)startPlaylistTimer {
@@ -309,6 +380,21 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 
     owe_scene_wallpaper_set_property_int32(handle, "fillmode", fillInt);
     owe_scene_wallpaper_set_property_float(handle, "render_scale", (float)renderScale);
+
+    // Enable interactive mouse parallax & cursor physics for Wallpaper Engine scenes!
+    owe_user_options uopts;
+    memset(&uopts, 0, sizeof(uopts));
+    uopts.color_enabled = false;
+    uopts.brightness = 50.0f;
+    uopts.contrast = 50.0f;
+    uopts.saturation = 50.0f;
+    uopts.hue = 50.0f;
+    uopts.lut = NULL;
+    uopts.lut_strength = 100.0f;
+    uopts.flip_horizontal = false;
+    uopts.mouse_parallax = true;
+    uopts.playback_rate = 100.0f;
+    owe_scene_wallpaper_set_user_options(handle, &uopts);
 
     int rc = owe_scene_wallpaper_apply_config(
         handle,
