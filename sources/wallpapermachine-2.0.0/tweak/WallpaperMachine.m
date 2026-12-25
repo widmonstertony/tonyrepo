@@ -15,7 +15,18 @@
 #import <notify.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
+#import <sys/socket.h>
 #import <sys/stat.h>
+#import <sys/un.h>
+#import <unistd.h>
+
+static const char *kWMCursorSockPath = "/tmp/wm_cursor.sock";
+
+typedef struct __attribute__((packed)) {
+    float nx;
+    float ny;
+    int32_t action; // 0=move, 1=down, 2=up
+} WMCursorPacket;
 
 static NSString *const kWMPrefsPath       = @"/var/mobile/Library/Preferences/com.tony.wallpapermachine.plist";
 static NSString *const kWMStatePath       = @"/tmp/wallpapermachined.state.plist";
@@ -118,33 +129,65 @@ static uint32_t gRemoteContextId = 0;
 static CGSize gRemoteSize = {0, 0};
 static NSString *gRemoteWallpaperPath = nil;
 
-@interface WMLiveSurfaceView : UIView
+@interface WMLiveSurfaceView : UIView <WKNavigationDelegate>
 @property (nonatomic, assign) BOOL isLockScreen;
 @property (nonatomic, copy) NSString *loadedKey;
+@property (nonatomic, copy) NSURL *currentWebURL;
+@property (nonatomic, assign) NSInteger webRetryCount;
+@property (nonatomic, assign) BOOL webDidFinish;
+@property (nonatomic, copy) NSString *lastWebError;
 @property (nonatomic, strong) AVQueuePlayer *player;
 @property (nonatomic, strong) AVPlayerLooper *looper;
 @property (nonatomic, strong) AVPlayerLayer *playerLayer;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIImageView *posterImageView;
 @property (nonatomic, strong) CALayerHost *remoteHostLayer;
+@property (nonatomic, strong) UIView *nativeAuroraView;
+@property (nonatomic, strong) CAGradientLayer *auroraRibbonLayer;
+@property (nonatomic, assign) BOOL isStageManager;
 @property (nonatomic, assign) BOOL isPaused;
 - (void)applyActiveWallpaper;
+- (void)reloadWebIfNeeded;
 - (void)attachRemoteContextIfMatching;
 - (void)setPlaybackPaused:(BOOL)paused;
+- (void)handleInteractivePoint:(CGPoint)normPoint action:(int32_t)action;
 - (void)teardown;
 @end
 
 static __weak WMLiveSurfaceView *gHomeSurface = nil;
+static __weak WMLiveSurfaceView *gStageSurface = nil;
 static __weak WMLiveSurfaceView *gLockSurface = nil;
 static BOOL gScreenOn = YES;
 static BOOL gLastDaemonPaused = NO;
 static NSTimer *gReconcileTimer = nil;
+static int gCursorSendFD = -1;
+static CFTimeInterval gLastCursorSendTime = 0.0;
 
 static void (*orig_homeViewDidLoad)(id, SEL) = NULL;
 static void (*orig_homeLayout)(id, SEL) = NULL;
+static void (*orig_stageViewDidLoad)(id, SEL) = NULL;
+static void (*orig_stageLayout)(id, SEL) = NULL;
 static void (*orig_lockViewDidLoad)(id, SEL) = NULL;
 static void (*orig_lockLayout)(id, SEL) = NULL;
 static void (*orig_setBacklight)(id, SEL, float, long long, BOOL, id) = NULL;
+static void (*orig_appSendEvent)(id, SEL, UIEvent *) = NULL;
+
+// Returns YES ONLY if `cls` itself (not a superclass!) implements `sel`.
+// Guarantees method_setImplementation NEVER modifies UIViewController or any superclass!
+static BOOL WMClassOwnsSelector(Class cls, SEL sel) {
+    if (!cls || !sel) return NO;
+    unsigned int count = 0;
+    Method *methods = class_copyMethodList(cls, &count);
+    BOOL owned = NO;
+    for (unsigned int i = 0; i < count; i++) {
+        if (method_getName(methods[i]) == sel) {
+            owned = YES;
+            break;
+        }
+    }
+    free(methods);
+    return owned;
+}
 
 static void WMReadRemoteState(void) {
     NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:kWMStatePath];
@@ -263,6 +306,14 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
          "  }"
          "};"
          "window.addEventListener('DOMContentLoaded',function(){"
+         "  try{"
+         "    var m=document.querySelector('meta[name=viewport]');"
+         "    if(!m){m=document.createElement('meta');m.name='viewport';document.head&&document.head.appendChild(m);}"
+         "    m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';"
+         "    var st=document.createElement('style');"
+         "    st.textContent='html,body{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important;}';"
+         "    document.head&&document.head.appendChild(st);"
+         "  }catch(_){}"
          "  window.__mweWallpaperHost.applyUserProperties(_def);"
          "  if(window.wallpaperPropertyListener&&typeof window.wallpaperPropertyListener.applyGeneralProperties==='function'){"
          "    try{window.wallpaperPropertyListener.applyGeneralProperties({fps:%d});}catch(_){}"
@@ -287,9 +338,203 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (self.playerLayer) self.playerLayer.frame = self.bounds;
-    if (self.webView) self.webView.frame = self.bounds;
+    if (self.webView) {
+        self.webView.frame = self.bounds;
+        self.webView.scrollView.contentInset = UIEdgeInsetsZero;
+    }
     if (self.posterImageView) self.posterImageView.frame = self.bounds;
+    if (self.nativeAuroraView) {
+        self.nativeAuroraView.frame = self.bounds;
+        for (CALayer *sub in self.nativeAuroraView.layer.sublayers) {
+            if ([sub isKindOfClass:[CAEmitterLayer class]]) {
+                CAEmitterLayer *em = (CAEmitterLayer *)sub;
+                em.emitterPosition = CGPointMake(self.bounds.size.width * 0.5, self.bounds.size.height * 0.5);
+                em.emitterSize = self.bounds.size;
+            } else {
+                sub.frame = self.bounds;
+            }
+        }
+    }
     [self layoutRemoteHostLayer];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (self.window) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self applyActiveWallpaper];
+            [self reloadWebIfNeeded];
+        });
+    }
+}
+
+- (void)reloadWebIfNeeded {
+    if (!self.webView || !self.currentWebURL || !self.window) return;
+    if (!self.webDidFinish && !self.webView.isLoading && self.webRetryCount < 6) {
+        self.webRetryCount++;
+        [self.webView loadRequest:[NSURLRequest requestWithURL:self.currentWebURL]];
+    }
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    (void)webView; (void)navigation;
+    self.webDidFinish = YES;
+    self.webRetryCount = 0;
+    self.lastWebError = @"ok";
+}
+
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    (void)webView; (void)navigation;
+    self.webDidFinish = NO;
+    self.lastWebError = error.localizedDescription ?: @"failProvisional";
+    if (self.webRetryCount < 6 && self.currentWebURL) {
+        self.webRetryCount++;
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (weakSelf.webView && weakSelf.currentWebURL && !weakSelf.webDidFinish) {
+                [weakSelf.webView loadRequest:[NSURLRequest requestWithURL:weakSelf.currentWebURL]];
+            }
+        });
+    }
+}
+
+- (void)installNativeAuroraFallback {
+    if (self.nativeAuroraView) return;
+    if (self.webView) {
+        self.webView.navigationDelegate = nil;
+        [self.webView stopLoading];
+        [self.webView removeFromSuperview];
+        self.webView = nil;
+    }
+    UIView *v = [[UIView alloc] initWithFrame:self.bounds];
+    v.userInteractionEnabled = NO;
+    v.clipsToBounds = YES;
+    v.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+
+    // Deep midnight sky gradient
+    CAGradientLayer *sky = [CAGradientLayer layer];
+    sky.frame = v.bounds;
+    sky.colors = @[
+        (id)[UIColor colorWithRed:0.02 green:0.04 blue:0.11 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:0.04 green:0.09 blue:0.20 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:0.03 green:0.06 blue:0.15 alpha:1.0].CGColor,
+    ];
+    sky.locations = @[@0.0, @0.55, @1.0];
+    sky.startPoint = CGPointMake(0.2, 0.0);
+    sky.endPoint = CGPointMake(0.8, 1.0);
+    [v.layer addSublayer:sky];
+
+    // Animated flowing emerald/cyan/violet aurora curtains (pure GPU CoreAnimation!)
+    CAGradientLayer *aurora1 = [CAGradientLayer layer];
+    aurora1.frame = v.bounds;
+    aurora1.colors = @[
+        (id)[UIColor colorWithRed:0.00 green:0.92 blue:0.70 alpha:0.00].CGColor,
+        (id)[UIColor colorWithRed:0.06 green:0.86 blue:0.68 alpha:0.38].CGColor,
+        (id)[UIColor colorWithRed:0.20 green:0.55 blue:0.98 alpha:0.34].CGColor,
+        (id)[UIColor colorWithRed:0.58 green:0.24 blue:0.94 alpha:0.28].CGColor,
+        (id)[UIColor colorWithRed:0.04 green:0.08 blue:0.18 alpha:0.00].CGColor,
+    ];
+    aurora1.locations = @[@0.05, @0.30, @0.52, @0.74, @0.96];
+    aurora1.startPoint = CGPointMake(0.0, 0.15);
+    aurora1.endPoint = CGPointMake(1.0, 0.85);
+    [v.layer addSublayer:aurora1];
+    self.auroraRibbonLayer = aurora1;
+
+    CABasicAnimation *shift1 = [CABasicAnimation animationWithKeyPath:@"startPoint"];
+    shift1.fromValue = [NSValue valueWithCGPoint:CGPointMake(0.0, 0.10)];
+    shift1.toValue   = [NSValue valueWithCGPoint:CGPointMake(0.35, 0.30)];
+    shift1.duration = 9.0;
+    shift1.autoreverses = YES;
+    shift1.repeatCount = HUGE_VALF;
+    shift1.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    shift1.removedOnCompletion = NO;
+    [aurora1 addAnimation:shift1 forKey:@"wmAuroraStart"];
+
+    CABasicAnimation *shift2 = [CABasicAnimation animationWithKeyPath:@"endPoint"];
+    shift2.fromValue = [NSValue valueWithCGPoint:CGPointMake(1.0, 0.85)];
+    shift2.toValue   = [NSValue valueWithCGPoint:CGPointMake(0.65, 0.60)];
+    shift2.duration = 11.0;
+    shift2.autoreverses = YES;
+    shift2.repeatCount = HUGE_VALF;
+    shift2.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    shift2.removedOnCompletion = NO;
+    [aurora1 addAnimation:shift2 forKey:@"wmAuroraEnd"];
+
+    CABasicAnimation *colorAnim = [CABasicAnimation animationWithKeyPath:@"colors"];
+    colorAnim.fromValue = aurora1.colors;
+    colorAnim.toValue = @[
+        (id)[UIColor colorWithRed:0.00 green:0.80 blue:0.95 alpha:0.00].CGColor,
+        (id)[UIColor colorWithRed:0.18 green:0.65 blue:1.00 alpha:0.36].CGColor,
+        (id)[UIColor colorWithRed:0.08 green:0.95 blue:0.72 alpha:0.42].CGColor,
+        (id)[UIColor colorWithRed:0.70 green:0.30 blue:0.98 alpha:0.30].CGColor,
+        (id)[UIColor colorWithRed:0.04 green:0.08 blue:0.18 alpha:0.00].CGColor,
+    ];
+    colorAnim.duration = 13.0;
+    colorAnim.autoreverses = YES;
+    colorAnim.repeatCount = HUGE_VALF;
+    colorAnim.removedOnCompletion = NO;
+    [aurora1 addAnimation:colorAnim forKey:@"wmAuroraColors"];
+
+    // Soft glowing twinkling starfield via CAEmitterLayer (pure GPU!)
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(12, 12), NO, 2.0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    if (ctx) {
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGFloat comps[] = {1,1,1,1, 0.7,0.92,1,0.5, 0.4,0.75,1,0};
+        CGFloat locs[]  = {0.0, 0.45, 1.0};
+        CGGradientRef grad = CGGradientCreateWithColorComponents(cs, comps, locs, 3);
+        CGContextDrawRadialGradient(ctx, grad, CGPointMake(6, 6), 0, CGPointMake(6, 6), 6, 0);
+        CGGradientRelease(grad);
+        CGColorSpaceRelease(cs);
+    }
+    UIImage *starImg = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+
+    if (starImg) {
+        CAEmitterLayer *stars = [CAEmitterLayer layer];
+        stars.emitterPosition = CGPointMake(v.bounds.size.width * 0.5, v.bounds.size.height * 0.5);
+        stars.emitterSize = CGSizeMake(MAX(v.bounds.size.width, 1024), MAX(v.bounds.size.height, 1024));
+        stars.emitterShape = kCAEmitterLayerRectangle;
+        stars.renderMode = kCAEmitterLayerAdditive;
+
+        CAEmitterCell *cell = [CAEmitterCell emitterCell];
+        cell.contents = (id)starImg.CGImage;
+        cell.birthRate = 14.0f;
+        cell.lifetime = 8.0f;
+        cell.lifetimeRange = 3.0f;
+        cell.velocity = 8.0f;
+        cell.velocityRange = 6.0f;
+        cell.emissionRange = (CGFloat)(M_PI * 2.0);
+        cell.scale = 0.28f;
+        cell.scaleRange = 0.24f;
+        cell.alphaSpeed = -0.11f;
+        cell.alphaRange = 0.4f;
+        stars.emitterCells = @[cell];
+        [v.layer addSublayer:stars];
+    }
+
+    [self addSubview:v];
+    self.nativeAuroraView = v;
+    self.webDidFinish = YES;
+    self.lastWebError = @"native-aurora-gpu";
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    (void)webView;
+    self.webDidFinish = NO;
+    self.lastWebError = @"terminated";
+    if (self.webRetryCount < 2 && self.currentWebURL) {
+        self.webRetryCount++;
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (weakSelf.webView && weakSelf.currentWebURL && !weakSelf.webDidFinish) {
+                [weakSelf.webView loadRequest:[NSURLRequest requestWithURL:weakSelf.currentWebURL]];
+            }
+        });
+    } else {
+        // iPadOS 16.1 SpringBoard terminates WebContent XPC -> switch seamlessly to pure GPU Aurora!
+        [self installNativeAuroraFallback];
+    }
 }
 
 - (void)layoutRemoteHostLayer {
@@ -322,10 +567,14 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         self.playerLayer = nil;
     }
     if (self.webView) {
+        self.webView.navigationDelegate = nil;
         [self.webView stopLoading];
         [self.webView removeFromSuperview];
         self.webView = nil;
     }
+    self.currentWebURL = nil;
+    self.webDidFinish = NO;
+    self.webRetryCount = 0;
     if (self.remoteHostLayer) {
         [self.remoteHostLayer removeFromSuperlayer];
         self.remoteHostLayer = nil;
@@ -334,7 +583,79 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         [self.posterImageView removeFromSuperview];
         self.posterImageView = nil;
     }
+    if (self.nativeAuroraView) {
+        [self.nativeAuroraView removeFromSuperview];
+        self.nativeAuroraView = nil;
+    }
+    self.auroraRibbonLayer = nil;
     self.loadedKey = nil;
+}
+
+- (void)handleInteractivePoint:(CGPoint)normPoint action:(int32_t)action {
+    if (self.hidden || self.isPaused) return;
+    CGFloat w = self.bounds.size.width;
+    CGFloat h = self.bounds.size.height;
+    if (w < 10.0 || h < 10.0) return;
+    CGFloat px = normPoint.x * w;
+    CGFloat py = normPoint.y * h;
+
+    // 1. Native GPU Aurora: interactive parallax tilt + luminous touch ripple!
+    if (self.nativeAuroraView) {
+        if (self.auroraRibbonLayer) {
+            CGFloat dx = (normPoint.x - 0.5) * 28.0;
+            CGFloat dy = (normPoint.y - 0.5) * 22.0;
+            [CATransaction begin];
+            [CATransaction setAnimationDuration:0.25];
+            self.auroraRibbonLayer.transform = CATransform3DMakeTranslation(dx, dy, 0);
+            [CATransaction commit];
+        }
+        if (action == 1 || action == 0) {
+            // Spawn a lightweight glowing ripple ring on touch down (and throttled drag)
+            static CFTimeInterval lastRipple = 0;
+            CFTimeInterval now = CACurrentMediaTime();
+            if (action == 1 || (now - lastRipple) > 0.12) {
+                lastRipple = now;
+                CAShapeLayer *ring = [CAShapeLayer layer];
+                CGFloat r0 = 12.0;
+                ring.frame = CGRectMake(px - r0, py - r0, r0 * 2.0, r0 * 2.0);
+                ring.path = [UIBezierPath bezierPathWithOvalInRect:ring.bounds].CGPath;
+                ring.fillColor = [UIColor colorWithRed:0.22 green:0.95 blue:0.86 alpha:0.28].CGColor;
+                ring.strokeColor = [UIColor colorWithRed:0.55 green:0.98 blue:1.00 alpha:0.75].CGColor;
+                ring.lineWidth = 1.6;
+                [self.nativeAuroraView.layer addSublayer:ring];
+
+                CABasicAnimation *scale = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+                scale.fromValue = @(0.6);
+                scale.toValue = @(action == 1 ? 4.8 : 2.6);
+                CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+                fade.fromValue = @(0.85);
+                fade.toValue = @(0.0);
+                CAAnimationGroup *grp = [CAAnimationGroup animation];
+                grp.animations = @[scale, fade];
+                grp.duration = action == 1 ? 0.65 : 0.42;
+                grp.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+                grp.fillMode = kCAFillModeForwards;
+                grp.removedOnCompletion = NO;
+                [ring addAnimation:grp forKey:@"wmRipple"];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.70 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    [ring removeFromSuperlayer];
+                });
+            }
+        }
+        return;
+    }
+
+    // 2. Web Wallpaper (WKWebView): forward synthetic pointer + mouse events!
+    if (self.webView && self.webDidFinish) {
+        NSString *ev1 = (action == 1) ? @"pointerdown" : ((action == 2) ? @"pointerup" : @"pointermove");
+        NSString *ev2 = (action == 1) ? @"mousedown"   : ((action == 2) ? @"mouseup"   : @"mousemove");
+        NSString *js = [NSString stringWithFormat:
+            @"(function(){var x=%.1f,y=%.1f,el=document.elementFromPoint(x,y)||document.body||window;"
+             "try{el.dispatchEvent(new PointerEvent('%@',{clientX:x,clientY:y,bubbles:true,pointerType:'touch',isPrimary:true}));}catch(_){}"
+             "try{el.dispatchEvent(new MouseEvent('%@',{clientX:x,clientY:y,bubbles:true,buttons:%d}));}catch(_){}"
+             "})();", px, py, ev1, ev2, (action == 2 ? 0 : 1)];
+        [self.webView evaluateJavaScript:js completionHandler:nil];
+    }
 }
 
 - (void)setPlaybackPaused:(BOOL)paused {
@@ -347,6 +668,9 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         NSString *js = paused ? @"window.__mweWallpaperHost&&window.__mweWallpaperHost.setPaused(true);"
                               : @"window.__mweWallpaperHost&&window.__mweWallpaperHost.setPaused(false);";
         [self.webView evaluateJavaScript:js completionHandler:nil];
+    }
+    if (self.nativeAuroraView) {
+        self.nativeAuroraView.layer.speed = paused ? 0.0f : 1.0f;
     }
 }
 
@@ -449,6 +773,12 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
     }
 
     // 2. Web Wallpaper (HTML / JS / Canvas / WebGL)
+    // Built-in 00_Aurora_Live uses pure CoreAnimation GPU rendering so it works at 60fps
+    // edge-to-edge on BOTH iPadOS 16.1 (where SpringBoard WebContent XPC terminates) AND iPadOS 17!
+    if ([gActivePath hasSuffix:@"00_Aurora_Live"]) {
+        [self installNativeAuroraFallback];
+        return;
+    }
     BOOL isWeb = [type isEqualToString:@"web"] && entryPath.length &&
                  [[NSFileManager defaultManager] fileExistsAtPath:entryPath];
     if (isWeb) {
@@ -473,10 +803,14 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         [wc.userContentController addUserScript:hostScript];
 
         WKWebView *wv = [[WKWebView alloc] initWithFrame:self.bounds configuration:wc];
+        wv.navigationDelegate = self;
         wv.opaque = NO;
         wv.backgroundColor = [UIColor clearColor];
         wv.scrollView.backgroundColor = [UIColor clearColor];
         wv.scrollView.scrollEnabled = NO;
+        wv.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+        wv.scrollView.automaticallyAdjustsScrollIndicatorInsets = NO;
+        wv.scrollView.contentInset = UIEdgeInsetsZero;
         wv.userInteractionEnabled = NO;
         wv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [self addSubview:wv];
@@ -484,6 +818,9 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
 
         NSString *encodedRel = [fileRel stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]] ?: @"index.html";
         NSURL *schemeURL = [NSURL URLWithString:[NSString stringWithFormat:@"wmfile://local/%@", encodedRel]];
+        self.currentWebURL = schemeURL;
+        self.webDidFinish = NO;
+        self.webRetryCount = 0;
         if (schemeURL) {
             [wv loadRequest:[NSURLRequest requestWithURL:schemeURL]];
         } else {
@@ -557,10 +894,26 @@ static BOOL WMIsGameModeEngaged(void) {
     return (v & (1ULL << 1)) != 0;
 }
 
+static BOOL WMIsStageManagerEnabled(void) {
+    CFPropertyListRef v = CFPreferencesCopyAppValue(CFSTR("SBChamoisWindowingEnabled"), CFSTR("com.apple.springboard"));
+    BOOL on = NO;
+    if (v) {
+        if (CFGetTypeID(v) == CFBooleanGetTypeID()) on = CFBooleanGetValue((CFBooleanRef)v);
+        else if (CFGetTypeID(v) == CFNumberGetTypeID()) {
+            int iv = 0;
+            CFNumberGetValue((CFNumberRef)v, kCFNumberIntType, &iv);
+            on = (iv != 0);
+        }
+        CFRelease(v);
+    }
+    return on;
+}
+
 static void WMReconcilePlayback(void) {
     BOOL locked = WMIsDeviceLocked();
     NSString *frontBundle = WMFrontmostBundleID();
     BOOL fgApp = (frontBundle.length > 0 && ![frontBundle isEqualToString:@"com.apple.springboard"]);
+    BOOL stageMgr = WMIsStageManagerEnabled();
     BOOL isVM = (frontBundle.length > 0 && [frontBundle.lowercaseString containsString:@"virtualmac"]);
     BOOL gm = WMIsGameModeEngaged();
     BOOL lpm = [NSProcessInfo processInfo].lowPowerModeEnabled;
@@ -570,17 +923,66 @@ static void WMReconcilePlayback(void) {
                        (gPrefs.pauseDuringGameMode && gm) ||
                        (gPrefs.pauseInLowPowerMode && lpm);
 
-    BOOL pauseHome = globalPause || locked || (gPrefs.pauseWhenAppOpen && fgApp) || !gPrefs.showHome;
-    BOOL pauseLock = globalPause || !locked || !gPrefs.showLock;
+    // When Stage Manager is active, keep the Stage Manager background PLAYING behind app windows!
+    BOOL pauseHome  = globalPause || locked || (gPrefs.pauseWhenAppOpen && fgApp && !stageMgr) || !gPrefs.showHome;
+    BOOL pauseStage = globalPause || locked || (!stageMgr && gPrefs.pauseWhenAppOpen && fgApp) || !gPrefs.showHome;
+    BOOL pauseLock  = globalPause || !locked || !gPrefs.showLock;
 
     if (gHomeSurface) [gHomeSurface setPlaybackPaused:pauseHome];
+    if (gStageSurface) [gStageSurface setPlaybackPaused:pauseStage];
     if (gLockSurface) [gLockSurface setPlaybackPaused:pauseLock];
 
-    BOOL daemonShouldPause = pauseHome && pauseLock;
+    BOOL daemonShouldPause = pauseHome && pauseStage && pauseLock;
     if (daemonShouldPause != gLastDaemonPaused) {
         gLastDaemonPaused = daemonShouldPause;
         notify_post(daemonShouldPause ? kNotifPause : kNotifResume);
     }
+}
+
+static void WMSendCursorToDaemon(float nx, float ny, int32_t action) {
+    if (gCursorSendFD < 0) {
+        gCursorSendFD = socket(AF_UNIX, SOCK_DGRAM, 0);
+        if (gCursorSendFD >= 0) {
+            int fl = fcntl(gCursorSendFD, F_GETFL, 0);
+            if (fl >= 0) fcntl(gCursorSendFD, F_SETFL, fl | O_NONBLOCK);
+        }
+    }
+    if (gCursorSendFD < 0) return;
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, kWMCursorSockPath, sizeof(addr.sun_path) - 1);
+    WMCursorPacket pkt = { nx, ny, action };
+    (void)sendto(gCursorSendFD, &pkt, sizeof(pkt), 0, (struct sockaddr *)&addr, sizeof(addr));
+}
+
+static void hook_appSendEvent(id selfObj, SEL _cmd, UIEvent *event) {
+    if (orig_appSendEvent) orig_appSendEvent(selfObj, _cmd, event);
+    if (!gPrefs.enabled || !gScreenOn || !event || event.type != UIEventTypeTouches) return;
+    NSSet<UITouch *> *touches = [event allTouches];
+    UITouch *touch = [touches anyObject];
+    if (!touch || !touch.window) return;
+    int32_t action = 0;
+    if (touch.phase == UITouchPhaseBegan) action = 1;
+    else if (touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled) action = 2;
+    else if (touch.phase == UITouchPhaseMoved) {
+        CFTimeInterval now = CACurrentMediaTime();
+        if (now - gLastCursorSendTime < 0.016) return;
+        gLastCursorSendTime = now;
+        action = 0;
+    } else {
+        return;
+    }
+    CGRect wb = touch.window.bounds;
+    if (wb.size.width < 10.0 || wb.size.height < 10.0) return;
+    CGPoint pt = [touch locationInView:touch.window];
+    float nx = (float)fmax(0.0, fmin(1.0, pt.x / wb.size.width));
+    float ny = (float)fmax(0.0, fmin(1.0, pt.y / wb.size.height));
+    WMSendCursorToDaemon(nx, ny, action);
+    CGPoint norm = CGPointMake(nx, ny);
+    if (gHomeSurface && !gHomeSurface.isPaused) [gHomeSurface handleInteractivePoint:norm action:action];
+    if (gStageSurface && !gStageSurface.isPaused) [gStageSurface handleInteractivePoint:norm action:action];
+    if (gLockSurface && !gLockSurface.isPaused) [gLockSurface handleInteractivePoint:norm action:action];
 }
 
 static CGRect WMFullScreenRectInView(UIView *view) {
@@ -593,15 +995,18 @@ static CGRect WMFullScreenRectInView(UIView *view) {
     return view.bounds;
 }
 
-static void WMAttachSurfaceToVC(UIViewController *vc, BOOL isLock) {
+static void WMAttachSurfaceToVC(UIViewController *vc, int kind) {
+    // kind: 0 = Home, 1 = Lock, 2 = Stage Manager
     if (!vc || !vc.view) return;
-    WMLiveSurfaceView *existing = isLock ? gLockSurface : gHomeSurface;
+    WMLiveSurfaceView *existing = (kind == 1) ? gLockSurface : ((kind == 2) ? gStageSurface : gHomeSurface);
     if (!existing || existing.superview != vc.view) {
         WMLiveSurfaceView *surf = [[WMLiveSurfaceView alloc] initWithFrame:WMFullScreenRectInView(vc.view)];
-        surf.isLockScreen = isLock;
+        surf.isLockScreen = (kind == 1);
+        surf.isStageManager = (kind == 2);
         vc.view.clipsToBounds = NO;
         [vc.view insertSubview:surf atIndex:0];
-        if (isLock) gLockSurface = surf;
+        if (kind == 1) gLockSurface = surf;
+        else if (kind == 2) gStageSurface = surf;
         else gHomeSurface = surf;
         existing = surf;
     }
@@ -615,7 +1020,7 @@ static void WMAttachSurfaceToVC(UIViewController *vc, BOOL isLock) {
 
 static void hook_homeViewDidLoad(id selfObj, SEL _cmd) {
     if (orig_homeViewDidLoad) orig_homeViewDidLoad(selfObj, _cmd);
-    WMAttachSurfaceToVC((UIViewController *)selfObj, NO);
+    WMAttachSurfaceToVC((UIViewController *)selfObj, 0);
 }
 static void hook_homeLayout(id selfObj, SEL _cmd) {
     if (orig_homeLayout) orig_homeLayout(selfObj, _cmd);
@@ -626,16 +1031,41 @@ static void hook_homeLayout(id selfObj, SEL _cmd) {
         }
     }
 }
+static void hook_stageViewDidLoad(id selfObj, SEL _cmd) {
+    if (orig_stageViewDidLoad) orig_stageViewDidLoad(selfObj, _cmd);
+    WMAttachSurfaceToVC((UIViewController *)selfObj, 2);
+}
+static void hook_stageLayout(id selfObj, SEL _cmd) {
+    if (orig_stageLayout) orig_stageLayout(selfObj, _cmd);
+    UIViewController *vc = (UIViewController *)selfObj;
+    if (!gStageSurface || gStageSurface.superview != vc.view) {
+        WMAttachSurfaceToVC(vc, 2);
+    } else {
+        CGRect target = WMFullScreenRectInView(vc.view);
+        if (!CGRectEqualToRect(gStageSurface.frame, target)) {
+            gStageSurface.frame = target;
+        }
+        if (vc.view.subviews.firstObject != gStageSurface) {
+            [vc.view sendSubviewToBack:gStageSurface];
+        }
+    }
+}
 static void hook_lockViewDidLoad(id selfObj, SEL _cmd) {
     if (orig_lockViewDidLoad) orig_lockViewDidLoad(selfObj, _cmd);
-    WMAttachSurfaceToVC((UIViewController *)selfObj, YES);
+    WMAttachSurfaceToVC((UIViewController *)selfObj, 1);
 }
 static void hook_lockLayout(id selfObj, SEL _cmd) {
     if (orig_lockLayout) orig_lockLayout(selfObj, _cmd);
-    if (gLockSurface && gLockSurface.superview == ((UIViewController *)selfObj).view) {
-        CGRect target = WMFullScreenRectInView(((UIViewController *)selfObj).view);
+    UIViewController *vc = (UIViewController *)selfObj;
+    if (!gLockSurface || gLockSurface.superview != vc.view) {
+        WMAttachSurfaceToVC(vc, 1);
+    } else {
+        CGRect target = WMFullScreenRectInView(vc.view);
         if (!CGRectEqualToRect(gLockSurface.frame, target)) {
             gLockSurface.frame = target;
+        }
+        if (vc.view.subviews.firstObject != gLockSurface) {
+            [vc.view sendSubviewToBack:gLockSurface];
         }
     }
 }
@@ -647,13 +1077,29 @@ static void hook_setBacklight(id selfObj, SEL _cmd, float factor, long long sour
 
 static void WMDumpViewTreeOnce(void) {
     @try {
-        NSMutableString *s = [NSMutableString stringWithFormat:@"WM 2.0.5 diag active=%@ enabled=%d\n", gActivePath ?: @"(nil)", gPrefs.enabled];
-        UIView *v = gHomeSurface;
-        [s appendFormat:@"gHomeSurface=%@ frame=%@ hidden=%d alpha=%.2f\n",
+        NSMutableString *s = [NSMutableString stringWithFormat:@"WM 2.0.6 diag active=%@ enabled=%d\n", gActivePath ?: @"(nil)", gPrefs.enabled];
+        WMLiveSurfaceView *v = gHomeSurface;
+        [s appendFormat:@"gHomeSurface=%@ frame=%@ hidden=%d alpha=%.2f web=%@ fin=%d retries=%ld err=%@ url=%@ inset=%@\n"
+                         "gStageSurface=%@ frame=%@ hidden=%d paused=%d\n"
+                         "gLockSurface=%@ frame=%@ hidden=%d paused=%d\n",
             v ? NSStringFromClass([v class]) : @"nil",
             v ? NSStringFromCGRect(v.frame) : @"none",
             v ? (int)v.hidden : -1,
-            v ? v.alpha : -1.0];
+            v ? v.alpha : -1.0,
+            v.webView ? NSStringFromCGRect(v.webView.frame) : @"nil",
+            v ? (int)v.webDidFinish : -1,
+            (long)(v ? v.webRetryCount : -1),
+            v.lastWebError ?: @"(none)",
+            v.webView.URL.absoluteString ?: @"(nil)",
+            v.webView ? NSStringFromUIEdgeInsets(v.webView.scrollView.adjustedContentInset) : @"(nil)",
+            gStageSurface ? NSStringFromClass([gStageSurface class]) : @"nil",
+            gStageSurface ? NSStringFromCGRect(gStageSurface.frame) : @"none",
+            gStageSurface ? (int)gStageSurface.hidden : -1,
+            gStageSurface ? (int)gStageSurface.isPaused : -1,
+            gLockSurface ? NSStringFromClass([gLockSurface class]) : @"nil",
+            gLockSurface ? NSStringFromCGRect(gLockSurface.frame) : @"none",
+            gLockSurface ? (int)gLockSurface.hidden : -1,
+            gLockSurface ? (int)gLockSurface.isPaused : -1];
         if (v && v.superview) {
             UIView *sv = v.superview;
             [s appendFormat:@"superview=%@ frame=%@ bounds=%@ subviews=%lu\n",
@@ -663,15 +1109,6 @@ static void WMDumpViewTreeOnce(void) {
                 [s appendFormat:@"  [%lu] %@ frame=%@ hidden=%d alpha=%.2f bg=%@\n",
                     (unsigned long)i, NSStringFromClass([sub class]), NSStringFromCGRect(sub.frame),
                     (int)sub.hidden, sub.alpha, sub.backgroundColor];
-            }
-            UIView *cur = sv;
-            int depth = 0;
-            while (cur && depth < 8) {
-                [s appendFormat:@"  anc[%d] %@ frame=%@ clips=%d win=%@\n",
-                    depth, NSStringFromClass([cur class]), NSStringFromCGRect(cur.frame),
-                    (int)cur.clipsToBounds, cur.window ? NSStringFromClass([cur.window class]) : @"nil"];
-                cur = cur.superview;
-                depth++;
             }
         }
         [s writeToFile:@"/tmp/wm_view_tree.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -685,22 +1122,54 @@ __attribute__((constructor)) static void WMInit(void) {
 
         Class homeCls = objc_getClass("SBRootFolderController");
         if (homeCls) {
-            Method m1 = class_getInstanceMethod(homeCls, @selector(viewDidLoad));
-            if (m1) orig_homeViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_homeViewDidLoad);
-            Method m2 = class_getInstanceMethod(homeCls, @selector(viewWillLayoutSubviews));
-            if (m2) orig_homeLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_homeLayout);
+            if (WMClassOwnsSelector(homeCls, @selector(viewDidLoad))) {
+                Method m1 = class_getInstanceMethod(homeCls, @selector(viewDidLoad));
+                if (m1) orig_homeViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_homeViewDidLoad);
+            }
+            if (WMClassOwnsSelector(homeCls, @selector(viewWillLayoutSubviews))) {
+                Method m2 = class_getInstanceMethod(homeCls, @selector(viewWillLayoutSubviews));
+                if (m2) orig_homeLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_homeLayout);
+            }
         }
 
-        Class lockCls = objc_getClass("CSMainPageContentViewController");
+        // Stage Manager background canvas (behind Stage Manager windows & left strip!)
+        Class stageCls = objc_getClass("SBFluidSwitcherViewController");
+        if (stageCls) {
+            if (WMClassOwnsSelector(stageCls, @selector(viewDidLoad))) {
+                Method m1 = class_getInstanceMethod(stageCls, @selector(viewDidLoad));
+                if (m1) orig_stageViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_stageViewDidLoad);
+            }
+            if (WMClassOwnsSelector(stageCls, @selector(viewWillLayoutSubviews))) {
+                Method m2 = class_getInstanceMethod(stageCls, @selector(viewWillLayoutSubviews));
+                if (m2) orig_stageLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_stageLayout);
+            }
+        }
+
+        // Lock Screen background canvas (CSCoverSheetViewController behind clock/widgets!)
+        Class lockCls = objc_getClass("CSCoverSheetViewController");
+        if (!lockCls || (!WMClassOwnsSelector(lockCls, @selector(viewDidLoad)) && !WMClassOwnsSelector(lockCls, @selector(viewWillLayoutSubviews)))) {
+            lockCls = objc_getClass("CSMainPageContentViewController");
+        }
         if (lockCls) {
-            Method m1 = class_getInstanceMethod(lockCls, @selector(viewDidLoad));
-            if (m1) orig_lockViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_lockViewDidLoad);
-            Method m2 = class_getInstanceMethod(lockCls, @selector(viewWillLayoutSubviews));
-            if (m2) orig_lockLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_lockLayout);
+            if (WMClassOwnsSelector(lockCls, @selector(viewDidLoad))) {
+                Method m1 = class_getInstanceMethod(lockCls, @selector(viewDidLoad));
+                if (m1) orig_lockViewDidLoad = (void (*)(id, SEL))method_setImplementation(m1, (IMP)hook_lockViewDidLoad);
+            }
+            if (WMClassOwnsSelector(lockCls, @selector(viewWillLayoutSubviews))) {
+                Method m2 = class_getInstanceMethod(lockCls, @selector(viewWillLayoutSubviews));
+                if (m2) orig_lockLayout = (void (*)(id, SEL))method_setImplementation(m2, (IMP)hook_lockLayout);
+            }
+        }
+
+        // Non-consuming touch/pointer observer for real interactive wallpapers!
+        Class appCls = [UIApplication class];
+        if (WMClassOwnsSelector(appCls, @selector(sendEvent:))) {
+            Method mEv = class_getInstanceMethod(appCls, @selector(sendEvent:));
+            if (mEv) orig_appSendEvent = (void (*)(id, SEL, UIEvent *))method_setImplementation(mEv, (IMP)hook_appSendEvent);
         }
 
         Class blCls = objc_getClass("SBBacklightController");
-        if (blCls) {
+        if (blCls && WMClassOwnsSelector(blCls, sel_registerName("setBacklightFactor:source:animated:completion:"))) {
             Method mBL = class_getInstanceMethod(blCls, sel_registerName("setBacklightFactor:source:animated:completion:"));
             if (mBL) orig_setBacklight = (void (*)(id, SEL, float, long long, BOOL, id))method_setImplementation(mBL, (IMP)hook_setBacklight);
         }
@@ -710,6 +1179,7 @@ __attribute__((constructor)) static void WMInit(void) {
             (void)t;
             WMReloadPrefs();
             if (gHomeSurface) [gHomeSurface applyActiveWallpaper];
+            if (gStageSurface) [gStageSurface applyActiveWallpaper];
             if (gLockSurface) [gLockSurface applyActiveWallpaper];
             WMReconcilePlayback();
         };
@@ -719,15 +1189,25 @@ __attribute__((constructor)) static void WMInit(void) {
             (void)t;
             WMReadRemoteState();
             if (gHomeSurface) [gHomeSurface attachRemoteContextIfMatching];
+            if (gStageSurface) [gStageSurface attachRemoteContextIfMatching];
             if (gLockSurface) [gLockSurface attachRemoteContextIfMatching];
         });
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (gHomeSurface) [gHomeSurface reloadWebIfNeeded];
+            if (gStageSurface) [gStageSurface reloadWebIfNeeded];
+            if (gLockSurface) [gLockSurface reloadWebIfNeeded];
             WMDumpViewTreeOnce();
             gReconcileTimer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:YES block:^(NSTimer *t) {
                 (void)t;
                 WMReconcilePlayback();
             }];
+        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 7 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (gHomeSurface) [gHomeSurface reloadWebIfNeeded];
+            if (gStageSurface) [gStageSurface reloadWebIfNeeded];
+            if (gLockSurface) [gLockSurface reloadWebIfNeeded];
+            WMDumpViewTreeOnce();
         });
     }
 }

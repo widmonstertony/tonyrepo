@@ -22,7 +22,7 @@ WM_REF = Path('/Users/tonytan/Documents/GitHub/WallpaperMachine')
 DEMO_SRC = REPO / 'sources/wallpapermachine-1.0.0/demo/00_Aurora_Live'
 
 PACKAGE = 'com.tony.wallpapermachine'
-VERSION = '2.0.5-1'
+VERSION = '2.1.0-1'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -124,10 +124,27 @@ def compile_tweak_and_prefs(sdk):
     subprocess.run(['strip', '-x', str(fat_prefs)], check=True)
 
 
+    # 3. wallpapermachined (arm64, links libWallpaperMachineEngine.dylib + cursor socket!)
+    subprocess.run([
+        clang, '-arch', 'arm64', '-isysroot', sdk,
+        '-miphoneos-version-min=16.0', '-O2', '-fobjc-arc',
+        '-Wall', '-Wextra',
+        '-I', str(SOURCE / 'app/Sources/Bridge'),
+        '-L', str(OUT), '-lWallpaperMachineEngine',
+        '-Wl,-rpath,/var/jb/usr/lib',
+        '-framework', 'Foundation', '-framework', 'UIKit',
+        '-framework', 'QuartzCore', '-framework', 'Metal',
+        str(SOURCE / 'daemon/wallpapermachined.m'),
+        '-o', str(OUT / 'wallpapermachined'),
+    ], check=True)
+
+
 def make_icons():
     icon_dir = OUT / 'icons'
     icon_dir.mkdir(exist_ok=True)
-    src = WM_REF / 'App/Resources/Assets.xcassets/AppIconDay.imageset/day.png'
+    src = SOURCE / 'app/AppIcon1024.png'
+    if not src.exists():
+        src = WM_REF / 'App/Resources/Assets.xcassets/AppIconDay.imageset/day.png'
     icons = {}
     if src.exists():
         for name, px in [('AppIcon60x60@2x.png', 120), ('AppIcon60x60@3x.png', 180),
