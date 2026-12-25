@@ -339,10 +339,10 @@ final class WMPreviewSchemeHandler: NSObject, WKURLSchemeHandler {
         }
         let mime: String = {
             switch target.pathExtension.lowercased() {
-            case "html", "htm": return "text/html; charset=utf-8"
-            case "js", "mjs": return "application/javascript; charset=utf-8"
-            case "css": return "text/css; charset=utf-8"
-            case "json": return "application/json; charset=utf-8"
+            case "html", "htm": return "text/html"
+            case "js", "mjs": return "application/javascript"
+            case "css": return "text/css"
+            case "json": return "application/json"
             case "png": return "image/png"
             case "jpg", "jpeg": return "image/jpeg"
             case "gif": return "image/gif"
@@ -353,7 +353,14 @@ final class WMPreviewSchemeHandler: NSObject, WKURLSchemeHandler {
             default: return "application/octet-stream"
             }
         }()
-        let resp = URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: nil)
+        let isText = mime.hasPrefix("text/") || mime == "application/javascript" || mime == "application/json"
+        let headers: [String: String] = [
+            "Content-Type": isText ? "\(mime); charset=utf-8" : mime,
+            "Content-Length": "\(data.count)",
+            "Access-Control-Allow-Origin": "*",
+        ]
+        let resp: URLResponse = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)
+            ?? URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: isText ? "utf-8" : nil)
         urlSchemeTask.didReceive(resp)
         urlSchemeTask.didReceive(data)
         urlSchemeTask.didFinish()
