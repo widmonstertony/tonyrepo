@@ -1,7 +1,7 @@
 #ifndef WB_RELEASE_H
 #define WB_RELEASE_H
 
-#define WB_VERSION "3.0.0"
+#define WB_VERSION "3.0.1"
 #define WB_DOMAIN CFSTR("com.tony.windowboost")
 #define WB_MOBILE_USER CFSTR("mobile")
 #define WB_PREFS_PATH "/var/mobile/Library/Preferences/com.tony.windowboost.plist"
