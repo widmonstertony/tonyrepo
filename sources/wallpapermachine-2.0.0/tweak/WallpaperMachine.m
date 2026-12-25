@@ -42,10 +42,10 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 @implementation WMFileSchemeHandler
 + (NSString *)mimeTypeForPath:(NSString *)path {
     NSString *ext = path.pathExtension.lowercaseString;
-    if ([ext isEqualToString:@"html"] || [ext isEqualToString:@"htm"]) return @"text/html; charset=utf-8";
-    if ([ext isEqualToString:@"js"] || [ext isEqualToString:@"mjs"]) return @"application/javascript; charset=utf-8";
-    if ([ext isEqualToString:@"css"]) return @"text/css; charset=utf-8";
-    if ([ext isEqualToString:@"json"]) return @"application/json; charset=utf-8";
+    if ([ext isEqualToString:@"html"] || [ext isEqualToString:@"htm"]) return @"text/html";
+    if ([ext isEqualToString:@"js"] || [ext isEqualToString:@"mjs"]) return @"application/javascript";
+    if ([ext isEqualToString:@"css"]) return @"text/css";
+    if ([ext isEqualToString:@"json"]) return @"application/json";
     if ([ext isEqualToString:@"png"]) return @"image/png";
     if ([ext isEqualToString:@"jpg"] || [ext isEqualToString:@"jpeg"]) return @"image/jpeg";
     if ([ext isEqualToString:@"gif"]) return @"image/gif";
@@ -78,7 +78,14 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         return;
     }
     NSString *mime = [WMFileSchemeHandler mimeTypeForPath:full];
-    NSURLResponse *resp = [[NSURLResponse alloc] initWithURL:url MIMEType:mime expectedContentLength:(NSInteger)data.length textEncodingName:nil];
+    BOOL isText = [mime hasPrefix:@"text/"] || [mime isEqualToString:@"application/javascript"] || [mime isEqualToString:@"application/json"];
+    NSString *ct = isText ? [mime stringByAppendingString:@"; charset=utf-8"] : mime;
+    NSDictionary *headers = @{
+        @"Content-Type": ct,
+        @"Content-Length": [NSString stringWithFormat:@"%lu", (unsigned long)data.length],
+        @"Access-Control-Allow-Origin": @"*",
+    };
+    NSHTTPURLResponse *resp = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:headers];
     [urlSchemeTask didReceiveResponse:resp];
     [urlSchemeTask didReceiveData:data];
     [urlSchemeTask didFinish];
