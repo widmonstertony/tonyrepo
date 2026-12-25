@@ -1,0 +1,41 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-configure}" in
+    configure) ;;
+    *) exit 0 ;;
+esac
+PATH=/var/jb/usr/bin:/var/jb/bin:/usr/bin:/bin
+export PATH
+
+model=$(/var/jb/usr/sbin/sysctl -n hw.machine) || model=unknown
+build=$(/var/jb/usr/sbin/sysctl -n kern.osversion) || build=unknown
+
+# Clean up obsolete profile symlink and legacy daemon plists from earlier versions.
+/var/jb/bin/rm -f /var/jb/usr/share/thermallight/current
+/var/jb/bin/rmdir /var/jb/usr/share/thermallight >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootout system/com.codex.thermalcontrol >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootout system/com.codex.thermallight.activate >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootout system/com.codex.thermallightd >/dev/null 2>&1 || true
+/var/jb/bin/rm -f /var/jb/Library/LaunchDaemons/com.codex.thermallightd.plist \
+                  /var/jb/usr/libexec/thermallightd \
+                  /var/mobile/Library/Caches/com.codex.thermallight.core.runtime.pid \
+                  /var/mobile/Library/Caches/com.codex.thermallight.core.repaired
+
+# Clean up oversized legacy autoload logs (>= 64 KB) on both iPadOS 16 and 17.
+log=/var/mobile/Library/Logs/thermallight-autoload.log
+if [ -f "$log" ]; then
+    size=$(wc -c <"$log" 2>/dev/null | tr -d '[:space:]') || size=0
+    case "$size" in ''|*[!0-9]*) size=0 ;; esac
+    if [ "$size" -ge 65536 ]; then
+        /var/jb/bin/rm -f "$log" "$log.1"
+    fi
+fi
+/var/jb/bin/rm -f /var/mobile/Library/Caches/com.codex.thermallight.autoload.state
+
+# Register validator; staged PID guard prevents touching the current backboardd.
+/var/jb/bin/launchctl bootstrap system /var/jb/Library/LaunchDaemons/com.codex.thermallight.autoload.plist >/dev/null 2>&1 || true
+
+echo "ThermalLightControl 3.9.2 staged ($model / $build); nothing has been restarted."
+echo '安装完成。先保存并关闭虚拟机（如有），再自行在 Dopamine 里重启用户空间（Reboot Userspace）。'
+echo 'Save and shut down VirtualMac if running, then manually reboot userspace in Dopamine.'
+exit 0

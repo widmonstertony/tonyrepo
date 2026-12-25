@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>entry</key>
+    <dict>
+        <key>cell</key>
+        <string>PSLinkCell</string>
+        <key>isController</key>
+        <true/>
+        <key>label</key>
+        <string>Charge Limit / 充电上限</string>
+    </dict>
+    <key>title</key>
+    <string>Charge Limit / 充电上限</string>
+    <key>items</key>
+    <array>
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>Charging Control / 充电控制</string>
+            <key>footerText</key>
+            <string>达到上限后自动暂停充电（自动按 旁路 → IsCharging → 硬件禁流 三级升级），电量回落至「上限 − 回充差值」再恢复。旁路停充时状态栏闪电图标仍会保留（实际电流≈0 mA），若希望闪电图标也消失，可在下方选 Tier 3 硬件禁流。电量 ≤ 10% 时强制恢复充电。</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>label</key>
+            <string>Enable Charge Limit / 开启充电上限</string>
+            <key>defaults</key>
+            <string>com.codex.chargelimit</string>
+            <key>key</key>
+            <string>Enabled</string>
+            <key>default</key>
+            <true/>
+            <key>PostNotification</key>
+            <string>com.codex.chargelimit/preferences.changed</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>label</key>
+            <string>Charge Limit / 停充上限</string>
+            <key>defaults</key>
+            <string>com.codex.chargelimit</string>
+            <key>key</key>
+            <string>LimitPercent</string>
+            <key>default</key>
+            <integer>80</integer>
+            <key>validValues</key>
+            <array>
+                <integer>60</integer>
+                <integer>65</integer>
+                <integer>70</integer>
+                <integer>75</integer>
+                <integer>80</integer>
+                <integer>85</integer>
+                <integer>90</integer>
+                <integer>95</integer>
+            </array>
+            <key>validTitles</key>
+            <array>
+                <string>60%</string>
+                <string>65%</string>
+                <string>70%</string>
+                <string>75%</string>
+                <string>80%（默认 / Default）</string>
+                <string>85%</string>
+                <string>90%</string>
+                <string>95%</string>
+            </array>
+            <key>PostNotification</key>
+            <string>com.codex.chargelimit/preferences.changed</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>label</key>
+            <string>Resume Drop / 回充差值</string>
+            <key>defaults</key>
+            <string>com.codex.chargelimit</string>
+            <key>key</key>
+            <string>Hysteresis</string>
+            <key>default</key>
+            <integer>5</integer>
+            <key>validValues</key>
+            <array>
+                <integer>3</integer>
+                <integer>5</integer>
+                <integer>10</integer>
+            </array>
+            <key>validTitles</key>
+            <array>
+                <string>3%（例：80% 停 / 77% 充）</string>
+                <string>5%（例：80% 停 / 75% 充，默认）</string>
+                <string>10%（例：80% 停 / 70% 充）</string>
+            </array>
+            <key>PostNotification</key>
+            <string>com.codex.chargelimit/preferences.changed</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>Hardware Mode / 硬件停充方式</string>
+            <key>footerText</key>
+            <string>自动模式会依次尝试 PredictiveChargingInhibit（旁路）→ IsCharging → ExternalConnected（禁流/隐藏闪电图标）。终端可用 /var/jb/usr/bin/chargelimitctl status 查看实时电流与日志。</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSLinkListCell</string>
+            <key>detail</key>
+            <string>PSListItemsController</string>
+            <key>label</key>
+            <string>Control Method / 停充方式</string>
+            <key>defaults</key>
+            <string>com.codex.chargelimit</string>
+            <key>key</key>
+            <string>Method</string>
+            <key>default</key>
+            <integer>0</integer>
+            <key>validValues</key>
+            <array>
+                <integer>0</integer>
+                <integer>1</integer>
+                <integer>2</integer>
+                <integer>3</integer>
+            </array>
+            <key>validTitles</key>
+            <array>
+                <string>Auto / 三级自动升级（推荐）</string>
+                <string>Tier 1: PredictiveChargingInhibit（旁路，保留闪电图标）</string>
+                <string>Tier 2: IsCharging（旧 PMU）</string>
+                <string>Tier 3: ExternalConnected（硬件禁流，熄灭闪电图标）</string>
+            </array>
+            <key>PostNotification</key>
+            <string>com.codex.chargelimit/preferences.changed</string>
+        </dict>
+    </array>
+</dict>
+</plist>

@@ -1,0 +1,22 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-configure}" in
+    configure) ;;
+    *) exit 0 ;;
+esac
+plist=/var/jb/Library/LaunchDaemons/com.codex.chargelimitd.plist
+mkdir -p /var/mobile/Library/Logs >/dev/null 2>&1 || true
+chown 0:0 "$plist" /var/jb/usr/libexec/chargelimitd /var/jb/usr/bin/chargelimitctl >/dev/null 2>&1 || true
+chmod 644 "$plist" >/dev/null 2>&1 || true
+chmod 755 /var/jb/usr/libexec/chargelimitd /var/jb/usr/bin/chargelimitctl >/dev/null 2>&1 || true
+
+/var/jb/bin/launchctl bootout system/com.codex.chargelimitd >/dev/null 2>&1 || true
+/var/jb/bin/launchctl unload "$plist" >/dev/null 2>&1 || true
+/var/jb/bin/sleep 1 2>/dev/null || sleep 1 || true
+if ! /var/jb/bin/launchctl bootstrap system "$plist" 2>&1; then
+    /var/jb/bin/launchctl load -w "$plist" 2>&1 || true
+fi
+/var/jb/bin/sleep 2 2>/dev/null || sleep 2 || true
+echo 'ChargeLimitControl 1.0.3 已启动（无需重启用户空间或 SpringBoard）。'
+/var/jb/usr/bin/chargelimitctl status || true
+exit 0
