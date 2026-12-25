@@ -84,4 +84,12 @@ static inline bool WBIsSafeHookPrologue(uint32_t insn0, uint32_t insn1) {
     return true;
 }
 
+// Decode ARM64 unconditional relative branch (`B imm26`, opcode 000101): returns signed byte offset or 0.
+static inline int64_t WBDecodeARM64BranchOffset(uint32_t insn) {
+    if ((insn & 0xFC000000U) != 0x14000000U) return 0;
+    int32_t imm26 = (int32_t)(insn & 0x03FFFFFFU);
+    if (imm26 & 0x02000000) imm26 |= (int32_t)0xFC000000U;
+    return (int64_t)imm26 * 4;
+}
+
 #endif
