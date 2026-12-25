@@ -33,6 +33,61 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 @property (nonatomic, assign) BOOL rendersAsynchronously;
 @end
 
+// In-process WKURLSchemeHandler (`wmfile://local/...`) so sandboxed iPadOS 16.1 WebContent
+// processes can ALWAYS load local Web wallpapers from /var/mobile/Media or /private/preboot!
+@interface WMFileSchemeHandler : NSObject <WKURLSchemeHandler>
+@property (nonatomic, copy) NSString *baseDir;
+@end
+
+@implementation WMFileSchemeHandler
++ (NSString *)mimeTypeForPath:(NSString *)path {
+    NSString *ext = path.pathExtension.lowercaseString;
+    if ([ext isEqualToString:@"html"] || [ext isEqualToString:@"htm"]) return @"text/html; charset=utf-8";
+    if ([ext isEqualToString:@"js"] || [ext isEqualToString:@"mjs"]) return @"application/javascript; charset=utf-8";
+    if ([ext isEqualToString:@"css"]) return @"text/css; charset=utf-8";
+    if ([ext isEqualToString:@"json"]) return @"application/json; charset=utf-8";
+    if ([ext isEqualToString:@"png"]) return @"image/png";
+    if ([ext isEqualToString:@"jpg"] || [ext isEqualToString:@"jpeg"]) return @"image/jpeg";
+    if ([ext isEqualToString:@"gif"]) return @"image/gif";
+    if ([ext isEqualToString:@"webp"]) return @"image/webp";
+    if ([ext isEqualToString:@"svg"]) return @"image/svg+xml";
+    if ([ext isEqualToString:@"mp4"]) return @"video/mp4";
+    if ([ext isEqualToString:@"webm"]) return @"video/webm";
+    if ([ext isEqualToString:@"mp3"]) return @"audio/mpeg";
+    if ([ext isEqualToString:@"ogg"]) return @"audio/ogg";
+    if ([ext isEqualToString:@"woff2"]) return @"font/woff2";
+    if ([ext isEqualToString:@"woff"]) return @"font/woff";
+    if ([ext isEqualToString:@"ttf"]) return @"font/ttf";
+    return @"application/octet-stream";
+}
+- (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)urlSchemeTask {
+    (void)webView;
+    NSURL *url = urlSchemeTask.request.URL;
+    NSString *rel = url.path;
+    while ([rel hasPrefix:@"/"]) rel = [rel substringFromIndex:1];
+    if (!rel.length) rel = @"index.html";
+    NSString *baseStd = self.baseDir.stringByStandardizingPath;
+    NSString *full = [[baseStd stringByAppendingPathComponent:rel] stringByStandardizingPath];
+    if (![full hasPrefix:baseStd]) {
+        [urlSchemeTask didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNoPermissionsToReadFile userInfo:nil]];
+        return;
+    }
+    NSData *data = [NSData dataWithContentsOfFile:full];
+    if (!data) {
+        [urlSchemeTask didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorFileDoesNotExist userInfo:nil]];
+        return;
+    }
+    NSString *mime = [WMFileSchemeHandler mimeTypeForPath:full];
+    NSURLResponse *resp = [[NSURLResponse alloc] initWithURL:url MIMEType:mime expectedContentLength:(NSInteger)data.length textEncodingName:nil];
+    [urlSchemeTask didReceiveResponse:resp];
+    [urlSchemeTask didReceiveData:data];
+    [urlSchemeTask didFinish];
+}
+- (void)webView:(WKWebView *)webView stopURLSchemeTask:(id<WKURLSchemeTask>)urlSchemeTask {
+    (void)webView; (void)urlSchemeTask;
+}
+@end
+
 typedef struct {
     BOOL enabled;
     BOOL showHome;
@@ -402,6 +457,9 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         WKWebViewConfiguration *wc = [WKWebViewConfiguration new];
         wc.allowsInlineMediaPlayback = YES;
         wc.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
+        WMFileSchemeHandler *schemeHandler = [WMFileSchemeHandler new];
+        schemeHandler.baseDir = gActivePath;
+        [wc setURLSchemeHandler:schemeHandler forURLScheme:@"wmfile"];
         WKUserScript *hostScript = [[WKUserScript alloc] initWithSource:WMBuildWebHostScript(defProps, ovJSON)
                                                           injectionTime:WKUserScriptInjectionTimeAtDocumentStart
                                                        forMainFrameOnly:YES];
@@ -409,15 +467,22 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
 
         WKWebView *wv = [[WKWebView alloc] initWithFrame:self.bounds configuration:wc];
         wv.opaque = NO;
-        wv.backgroundColor = [UIColor blackColor];
+        wv.backgroundColor = [UIColor clearColor];
+        wv.scrollView.backgroundColor = [UIColor clearColor];
         wv.scrollView.scrollEnabled = NO;
         wv.userInteractionEnabled = NO;
         wv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [self addSubview:wv];
         self.webView = wv;
 
-        [wv loadFileURL:[NSURL fileURLWithPath:entryPath]
-allowingReadAccessToURL:[NSURL fileURLWithPath:gActivePath]];
+        NSString *encodedRel = [fileRel stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]] ?: @"index.html";
+        NSURL *schemeURL = [NSURL URLWithString:[NSString stringWithFormat:@"wmfile://local/%@", encodedRel]];
+        if (schemeURL) {
+            [wv loadRequest:[NSURLRequest requestWithURL:schemeURL]];
+        } else {
+            NSString *html = [NSString stringWithContentsOfFile:entryPath encoding:NSUTF8StringEncoding error:nil];
+            if (html) [wv loadHTMLString:html baseURL:[NSURL fileURLWithPath:gActivePath isDirectory:YES]];
+        }
         return;
     }
 
