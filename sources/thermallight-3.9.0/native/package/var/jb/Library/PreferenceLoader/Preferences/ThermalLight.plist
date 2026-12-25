@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>entry</key><dict>
+<key>cell</key><string>PSSwitchCell</string>
+<key>label</key><string>Prevent Thermal Dimming / 阻止温控降亮度</string>
+<key>defaults</key><string>com.codex.thermallight</string>
+<key>key</key><string>Enabled</string>
+<key>default</key><true/>
+<key>PostNotification</key><string>com.codex.thermallight/preferences.changed</string>
+</dict></dict></plist>

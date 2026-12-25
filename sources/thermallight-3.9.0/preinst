@@ -1,0 +1,21 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-install}" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+@profile@
+select_thermal_profile
+if [ ! -x /var/jb/usr/bin/opainject ]; then
+    echo 'Dopamine opainject is required. 请先安装 Dopamine BaseBin Link。' >&2
+    exit 1
+fi
+
+case "$profile" in
+    native)
+@native@
+        ;;
+    universal)
+@universal@
+        ;;
+esac

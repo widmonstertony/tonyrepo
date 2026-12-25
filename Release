@@ -6,16 +6,16 @@ Codename: tonyrepo
 Architectures: iphoneos-arm64 all
 Components: main
 Description: Original jailbreak hacks, fixes, tools, and experiments by tony
-Date: Thu, 24 Dec 2026 01:39:24 GMT
+Date: Fri, 25 Dec 2026 03:18:47 GMT
 MD5Sum:
- 1590fddca25703e6c41c4c8bfdf771ff 9330 Packages
- 6ceefd8da06dc51c822105301d389780 3120 Packages.gz
- 5fc3bde0abd50ae510551483bd9790cc 3249 Packages.bz2
+ 6f0f5499d48aafbe1caa266fc279d9c1 9378 Packages
+ 17a3f10ad7b488b8e26a3f826c84399b 3148 Packages.gz
+ 2fe5afb20c9fea92a16be42e4420cdcb 3294 Packages.bz2
 SHA1:
- 965383274a9ecf8c646797b20b411eafd5852611 9330 Packages
- 01552210ee50601dff2ec04d70361d813b8de346 3120 Packages.gz
- 37f8d0c7231414c47018240c37a2dbfa3bb4394d 3249 Packages.bz2
+ 482f1f3e4bbaaf9cf7d30e26916556a2fb16da4d 9378 Packages
+ dc27ec24f157fdec08b780847a4152348778acec 3148 Packages.gz
+ 08fe686b0f1eb3f0b5d5a7a54d775f4b8d60d1aa 3294 Packages.bz2
 SHA256:
- 0d151b2f3c8889816080bd4d43018f6bfc2ab28f678feebb22612d47a7f19bd3 9330 Packages
- e3116e807259202ecfd60f13f2725779d2193c34ff2022260658eb4be7a316c0 3120 Packages.gz
- 160d93840bbcd6e8c3f382d6b94ea0be81b12c0d262d8c8509733aab78d053d5 3249 Packages.bz2
+ f7d8b5d58e9efee2b9650898d5ca0ab61ed69aa278e0c330ce0330fd6c62f7f8 9378 Packages
+ ff5dcef048028d69caacced4dcfc31d33d891dc12457333cbd973974bc212879 3148 Packages.gz
+ a836c2dbb004f3ebc18fa00d7f855c1057f169423795f82905357104216bfc12 3294 Packages.bz2

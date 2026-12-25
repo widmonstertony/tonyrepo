@@ -1,0 +1,11 @@
+#!/var/jb/bin/sh
+case "${1:-remove}" in
+    remove|purge)
+        /var/jb/bin/launchctl bootout user/501/com.codex.thermallight.autoload >/dev/null 2>&1 || true
+        /var/jb/bin/launchctl bootout system/com.codex.thermallight.autoload >/dev/null 2>&1 || true
+        /var/jb/bin/rm -f /var/mobile/Library/Caches/com.codex.thermallight.core.staged
+        /var/jb/bin/rm -f /var/mobile/Library/Caches/com.codex.thermallight.autoload.state
+        ;;
+esac
+# A resident image cannot be safely unloaded. User chooses when to reboot userspace.
+exit 0
