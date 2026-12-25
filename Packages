@@ -307,23 +307,6 @@ MD5sum: c461dbb4492bbe00783b3fcacc98abb8
 SHA1: 557dc0476679812b6ced1657b74c4259146dcec6
 SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
 
-Package: com.tony.windowboost
-Name: Tony WindowBoost
-Version: 1.2.0-1
-Architecture: iphoneos-arm64
-Description: Pure native-look iPadOS 26/27 windowing enhancement and non-M Stage Manager unlocker (arm64/arm64e). Fixes iPadOS 17 arm64 MGCopyAnswer SafeMode crash with prologue-verified hooks, removes floating menu pill in favor of 100% native Apple window chrome (optional borderless status label, OFF by default), unlocks >4 simultaneous windows and finer resize grid with VirtualMac safety.
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
-Priority: optional
-Rootless: true
-Filename: debs/com.tony.windowboost_1.2.0-1_iphoneos-arm64.deb
-Size: 25328
-MD5sum: 9fdf75af687b7e8759fbb89f802f540a
-SHA1: c1f8f0b46cec90d1c2924e3d87cbefa8f9303d65
-SHA256: 46ed862b78519fdaab30dab32e6d736254d34a7933e8185df8c92984e904638c
-
 Package: com.tony.wallpapermachine
 Name: Tony WallpaperMachine
 Version: 2.0.0-1
@@ -340,3 +323,20 @@ Size: 5453320
 MD5sum: d5438196551b54957307027d8b436d41
 SHA1: d7f68798dda3af69e1b652e17d9967821c5c3a60
 SHA256: 3cd7b6c77ee4b9cec59ca383284cbf2615b3d20b23552c4da2881e14ed36c13c
+
+Package: com.tony.windowboost
+Name: Tony WindowBoost
+Version: 1.2.0-2
+Architecture: iphoneos-arm64
+Description: Pure native-look iPadOS 26/27 windowing enhancement and non-M Stage Manager unlocker (arm64/arm64e). Fixes iPadOS 17 arm64 MGCopyAnswer SafeMode crash with prologue-verified hooks, removes floating menu pill in favor of 100% native Apple window chrome (optional borderless status label, OFF by default), unlocks >4 simultaneous windows and finer resize grid with VirtualMac safety.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.windowboost_1.2.0-2_iphoneos-arm64.deb
+Size: 22616
+MD5sum: 416b773f4c448212e011facd25427902
+SHA1: 96dbcf279e9b390428f1695a6b6393b80bded054
+SHA256: 9cc2764ff11db9a51edb4ac8946aa54c15feb5b84d853a7337813c244d9e06f2
