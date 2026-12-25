@@ -326,7 +326,7 @@ SHA256: 073d3c0b388aa6ddc5dc8a916ac937687a82635bfc7ea4bf27892f95e422ef33
 
 Package: com.tony.wallpapermachine
 Name: Tony WallpaperMachine
-Version: 2.0.4-1
+Version: 2.0.5-1
 Architecture: iphoneos-arm64
 Description: Full iPadOS/iOS 16-17 port of widmonstertony/WallpaperMachine. Includes a standalone WallpaperMachine.app with native Steam QR sign-in, Steam Workshop browser, direct Steam CDN downloads (AppID 431960 & Depot 431961 shared scene assets), real wescene-renderer Metal Scene Engine (Rust naga GLSL-to-MSL, QuickJS SceneScript, VideoToolbox WebM), per-wallpaper Properties Editor, Playlists, and crash-isolated SpringBoard live Home/Lock Screen wallpaper playback coexisting with Stella snow.
 Maintainer: widmonstertony
@@ -335,8 +335,8 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.wallpapermachine_2.0.4-1_iphoneos-arm64.deb
-Size: 5476910
-MD5sum: 9402d36bd4d6196b026abbfd6154f847
-SHA1: 0a635edc09c410183b6f4a5ce826fd653d33bea1
-SHA256: d8561088852de5992344fc47fcd3d394bf7fe2780cd577570aa80b2c58ef3254
+Filename: debs/com.tony.wallpapermachine_2.0.5-1_iphoneos-arm64.deb
+Size: 5475848
+MD5sum: 3ffdadf7e2e478a22e59e22d2cbf0f89
+SHA1: 74ca613ed77247e73bc00abe94954eda84d0c119
+SHA256: 130d7587f2d88ab0c3b6b80465551fc4076f4c752f3dbf2a785e089bdf867b39
