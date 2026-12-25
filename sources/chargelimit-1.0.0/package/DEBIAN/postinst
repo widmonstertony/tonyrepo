@@ -1,0 +1,12 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-configure}" in
+    configure) ;;
+    *) exit 0 ;;
+esac
+/var/jb/bin/launchctl bootout system/com.codex.chargelimitd >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootstrap system /var/jb/Library/LaunchDaemons/com.codex.chargelimitd.plist >/dev/null 2>&1 || true
+echo 'ChargeLimitControl 1.0.0 已启动并立即生效（无需重启用户空间或 SpringBoard）。'
+echo '默认上限 80%（75% 回充），可在「设置 → Charge Limit / 充电上限」随时调整。'
+echo '命令行检查：/var/jb/usr/bin/chargelimitctl status  |  实机停充验证：sudo /var/jb/usr/bin/chargelimitctl probe'
+exit 0

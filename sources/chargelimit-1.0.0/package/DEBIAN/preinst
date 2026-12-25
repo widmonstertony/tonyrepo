@@ -1,0 +1,9 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-install}" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+# Stop only our own daemon before replacing binary. Never touch system daemons.
+/var/jb/bin/launchctl bootout system/com.codex.chargelimitd >/dev/null 2>&1 || true
+exit 0
