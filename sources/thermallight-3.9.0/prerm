@@ -1,0 +1,16 @@
+#!/var/jb/bin/sh
+case "${1:-remove}" in
+    remove|purge) ;;
+    *) exit 0 ;;
+esac
+current=/var/jb/usr/share/thermallight/current
+selected=$(/var/jb/usr/bin/readlink "$current") || selected=universal
+/var/jb/bin/rm -f "$current"
+case "$selected" in
+    native)
+@native@
+        ;;
+    *)
+@universal@
+        ;;
+esac

@@ -1,0 +1,20 @@
+#!/var/jb/bin/sh
+set -eu
+PATH=/var/jb/usr/bin:/var/jb/bin:/usr/bin:/bin
+export PATH
+# Clean up oversized legacy autoload log (> 64 KB) from earlier versions.
+log=/var/mobile/Library/Logs/thermallight-autoload.log
+if [ -f "$log" ]; then
+    size=$(wc -c <"$log" 2>/dev/null | tr -d '[:space:]') || size=0
+    case "$size" in ''|*[!0-9]*) size=0 ;; esac
+    if [ "$size" -ge 65536 ]; then
+        /var/jb/bin/rm -f "$log" "$log.1"
+    fi
+fi
+/var/jb/bin/rm -f /var/mobile/Library/Caches/com.codex.thermallight.autoload.state
+# Installing stages the image. The job cannot touch the install-time PID.
+/var/jb/bin/launchctl bootstrap system /var/jb/Library/LaunchDaemons/com.codex.thermallight.autoload.plist >/dev/null 2>&1 || true
+echo 'ThermalLight 3.9.0 staged; nothing has been restarted.'
+echo '先保存并关闭虚拟 Mac。安装完成后由你手动执行一次用户空间重启；仅 SpringBoard Respring 不足以加载核心。'
+echo 'Before activation: save and shut down VirtualMac, then manually reboot userspace. No automatic restart.'
+exit 0

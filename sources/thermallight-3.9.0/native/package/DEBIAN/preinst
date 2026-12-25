@@ -1,0 +1,19 @@
+#!/var/jb/bin/sh
+set -eu
+# Stop only this package's validator. Never restart a system daemon.
+/var/jb/bin/launchctl bootout user/501/com.codex.thermallight.autoload >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootout system/com.codex.thermallight.autoload >/dev/null 2>&1 || true
+stage_pid=""
+while IFS= read -r line; do
+    case "$line" in
+        *"/usr/libexec/backboardd"*) set -- $line; stage_pid="$1"; break ;;
+    esac
+done <<EOF
+$(/bin/ps -e)
+EOF
+case "$stage_pid" in ''|*[!0-9]*) stage_pid=unknown ;; esac
+cache=/var/mobile/Library/Caches
+/var/jb/bin/echo "$stage_pid version=3.9.0" >"$cache/com.codex.thermallight.core.staged"
+# Keep any existing failed-attempt marker intact across upgrades.
+/var/jb/bin/rm -f /var/jb/usr/lib/TweakInject/ThermalLightCore.plist /var/jb/usr/lib/TweakInject/ThermalLightCore.dylib
+exit 0
