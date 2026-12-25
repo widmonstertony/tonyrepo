@@ -154,7 +154,7 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.tony.chargelimit
 Name: ChargeLimitControl
-Version: 1.1.0-1
+Version: 1.1.0-2
 Architecture: iphoneos-arm64
 Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) and one-tap Charge to 100% Once directly into Settings, with 3-tier bypass/stop-charge/inflow control.
 Maintainer: widmonstertony
@@ -164,11 +164,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.tony.chargelimit_1.1.0-1_iphoneos-arm64.deb
-Size: 90202
-MD5sum: 12362234327a2744a67cebbc4d6d8e5e
-SHA1: 50efa6d93c8b2ac7d776a9dcc733c3ff1c03fbe2
-SHA256: 61953604f5e6ef185fdbf0e0417745af847aa20129b003cb71a0d3e521a7767a
+Filename: debs/com.tony.chargelimit_1.1.0-2_iphoneos-arm64.deb
+Size: 90306
+MD5sum: 4c49ecc8421c02a48b88b0a9a1d11f59
+SHA1: b76d8f8244ff485bb773c5dbc50b5dc2f274899e
+SHA256: 0b91023d48de7d3c706d3799356f059a01d2448bcd1100e10573b39cf9bac692
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
@@ -256,23 +256,6 @@ MD5sum: df7607080deb926ef96279fd3e85f62a
 SHA1: 8efb7478c4bcc46054ea929a005d8ae172bc4bbb
 SHA256: 898353b356a1b12d3271d2b37ae0e99405239c32a5338f04a2eed7b0605044c7
 
-Package: com.tony.gamemode
-Name: Tony GameMode
-Version: 1.0.0-1
-Architecture: iphoneos-arm64
-Description: Backports iPadOS 18/26 Game Mode to iPadOS 16-17 rootless (arm64/arm64e). Automatically deprioritizes noisy background daemons (suggestd, duetexpertd, spotlightknowledged, photoanalysisd, cloudd) while gaming and boosts foreground game CPU scheduling without injecting into SpringBoard or touching VirtualMac. Includes native Settings panel and gamemodectl CLI.
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Utilities
-Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
-Priority: optional
-Rootless: true
-Filename: debs/com.tony.gamemode_1.0.0-1_iphoneos-arm64.deb
-Size: 54574
-MD5sum: 7499c6ca56654c27b1cbdf71c45698f9
-SHA1: 1a96dd63630ed8817d0bb2554dab81d8a8cb14a1
-SHA256: 8a5b7440bfd30c1d1e82889523fff355f4777054abe07e6c20ed7e844df9815b
-
 Package: com.tony.macpointer
 Name: Tony MacPointer
 Version: 1.0.0-1
@@ -289,3 +272,20 @@ Size: 28436
 MD5sum: ac9275598bd6fda82fb05e4012d5d2f7
 SHA1: 700c70292470d328bd1078f6fa44c839c0994e23
 SHA256: c8f11f519160b8ebb479dcd60fdc43572f2698a8c0f4ef4c0986b6027647bf90
+
+Package: com.tony.gamemode
+Name: Tony GameMode
+Version: 1.0.0-2
+Architecture: iphoneos-arm64
+Description: Backports iPadOS 18/26 Game Mode to iPadOS 16-17 rootless (arm64/arm64e). Automatically deprioritizes noisy background daemons (suggestd, duetexpertd, spotlightknowledged, photoanalysisd, cloudd) while gaming and boosts foreground game CPU scheduling without injecting into SpringBoard or touching VirtualMac. Includes native Settings panel and gamemodectl CLI.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Utilities
+Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.gamemode_1.0.0-2_iphoneos-arm64.deb
+Size: 54616
+MD5sum: be2c05c7d8537594b912098238cde662
+SHA1: cfa54a29bf04d40fdece0d29ba9552a9b13a695d
+SHA256: 3618e9c8827b731df806625f814cb1abf9680cb56b78eb36c8a7aabcb04dd237

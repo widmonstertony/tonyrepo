@@ -195,7 +195,7 @@ static id GMReadStatusText(id selfObj, SEL _cmd, id spec) {
         }
         return @"已激活";
     }
-    return [NSString stringWithFormat:@"待机 · %s", GMModeName(box->cfg.mode)];
+    return [NSString stringWithFormat:@"待机 · %@", @(GMModeName(box->cfg.mode))];
 }
 
 static id GMReadThrottledText(id selfObj, SEL _cmd, id spec) {

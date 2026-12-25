@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parent.parent
 OUT = SOURCE / 'build'
 PACKAGE = 'com.tony.chargelimit'
-VERSION = '1.1.0-1'
+VERSION = '1.1.0-2'
 ARCHS = ('arm64', 'arm64e')
 
 
