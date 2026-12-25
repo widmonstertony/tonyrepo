@@ -239,3 +239,19 @@ Size: 3196
 MD5sum: 59cb0da325cc438168955d6e25bb2de0
 SHA1: 320f8256ad346e973ccca2b13ad5400c5b6198ea
 SHA256: 458277f4b8f6e14e8091e175ec6bd3fa9b4689f630c3e9ba364a8c4802d23ef2
+
+Package: com.tony.shadowcompatpin
+Name: Shadow 3 Compatibility Pin
+Version: 2.0.1
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: System
+Priority: optional
+Description: Pins HookKit 3.0.5-1 via APT preferences so Shadow 3.7.6 stays compatible on rootless iOS/iPadOS.
+Rootless: true
+Filename: debs/com.tony.shadowcompatpin_2.0.1_iphoneos-arm64.deb
+Size: 760
+MD5sum: 0288579de4a6016ff65dd224f0eadbfd
+SHA1: 5b8c091f4e4e5f4eb8f7cb734792a73bdaa0c760
+SHA256: ef251d89c6e2fcf13fa3ee51fc55d35e803cdfbfc8fe607704ac02ba7fb1ef62
