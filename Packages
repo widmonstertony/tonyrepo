@@ -172,9 +172,9 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.codex.chargelimit
 Name: ChargeLimitControl
-Version: 1.0.1-1
+Version: 1.0.2-1
 Architecture: iphoneos-arm64
-Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Targets IOPMPowerSource first with full 3-tier auto-escalation (PredictiveChargingInhibit -> IsCharging -> ExternalConnected inflow cut), PowerUI SmartCharge suppression, iopmps.property-override entitlements, and instant live status on install. No reboot required.
+Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Fixes IOKit write dictionary pollution (clean PredictiveChargingInhibit/IsCharging writes and separate ExternalConnected inflow cut), eliminates Tier 3 self-reset loop, adds singular IORegistryEntrySetCFProperty fallback, dual-path preference loading, and live log diagnostics.
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Utilities
@@ -182,11 +182,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.codex.chargelimit_1.0.1-1_iphoneos-arm64.deb
-Size: 49034
-MD5sum: edc951d3e557ac2e00517b87fa124a7c
-SHA1: a9109d950c31025dffa473044aebd9c27c0cdf1a
-SHA256: 3be80ab4b19a8c36b14061cf66bc780d5083c96962fe6405d8ba17972e0e266c
+Filename: debs/com.codex.chargelimit_1.0.2-1_iphoneos-arm64.deb
+Size: 60180
+MD5sum: 5135bda349d11d13ec4a800558897eb2
+SHA1: 288db93b78f4fec03e6ef094e943b2bb60b564c2
+SHA256: 6eddebf3c7a14f41cbee407bbac290610ceddb90964f4f27c81dbf96966350d9
 
 Package: com.codex.clashstability
 Name: Clash Stability
