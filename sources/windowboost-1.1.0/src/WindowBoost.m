@@ -76,10 +76,7 @@ static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
 static double (*orig_dragStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
 static double (*orig_fsStripProgress)(id, SEL) = NULL;
-static double (*orig_fsStripRevealProgress)(id, SEL) = NULL;
-static BOOL (*orig_fsIsStripRevealed)(id, SEL) = NULL;
 static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
-static double (*orig_stripOriginX)(id, SEL) = NULL;
 static double (*orig_modelWidthThreshold)(id, SEL) = NULL;
 static void (*orig_modelSetWidthThreshold)(id, SEL, double) = NULL;
 static double (*orig_ctrlWidthThreshold)(id, SEL, id, id, CGRect) = NULL;
@@ -396,43 +393,6 @@ static BOOL hook_fsExceedsWidthHideStrip(id selfObj, SEL _cmd) {
 static double hook_fsStripProgress(id selfObj, SEL _cmd) {
     if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
     return orig_fsStripProgress ? orig_fsStripProgress(selfObj, _cmd) : 1.0;
-}
-
-static double hook_fsStripRevealProgress(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
-    return orig_fsStripRevealProgress ? orig_fsStripRevealProgress(selfObj, _cmd) : 1.0;
-}
-
-static BOOL hook_fsIsStripRevealed(id selfObj, SEL _cmd) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) return YES;
-    return orig_fsIsStripRevealed ? orig_fsIsStripRevealed(selfObj, _cmd) : YES;
-}
-
-static double hook_stripOriginX(id selfObj, SEL _cmd) {
-    double orig = orig_stripOriginX ? orig_stripOriginX(selfObj, _cmd) : 16.0;
-    static BOOL loggedStrip = NO;
-    if (!loggedStrip) {
-        loggedStrip = YES;
-        @try {
-            CGRect sf = CGRectZero;
-            if ([selfObj respondsToSelector:sel_registerName("_stripFrame")]) {
-                sf = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, sel_registerName("_stripFrame"));
-            }
-            NSUInteger cnt = 0;
-            if ([selfObj respondsToSelector:sel_registerName("_orderedVisibleAppLayoutsIgnoringProgress:")]) {
-                id arr = ((id (*)(id, SEL, BOOL))objc_msgSend)(selfObj, sel_registerName("_orderedVisibleAppLayoutsIgnoringProgress:"), YES);
-                if ([arr isKindOfClass:[NSArray class]]) cnt = [(NSArray *)arr count];
-            }
-            NSString *msg = [NSString stringWithFormat:@"StripModifier originX=%.1f stripFrame=%@ visibleCount=%lu\n",
-                             orig, NSStringFromCGRect(sf), (unsigned long)cnt];
-            [msg writeToFile:@"/tmp/wb_strip_diag.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        } @catch (NSException *e) { (void)e; }
-    }
-    // If Apple tries to slide the left strip off-screen (negative originX), clamp it on-screen!
-    if (WBState.enabled && WBKeepLeftStripEnabled && orig < 0.0) {
-        return 12.0;
-    }
-    return orig;
 }
 
 static BOOL hook_fsWantsHoverDismissStrip(id selfObj, SEL _cmd) {
@@ -1022,17 +982,8 @@ static void WBInstallSpringBoardHooks(void) {
         if (m1 && method_getNumberOfArguments(m1) == 2) orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
         Method m2 = class_getInstanceMethod(fsMod, sel_registerName("continuousExposeStripProgress"));
         if (m2 && method_getNumberOfArguments(m2) == 2) orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
-        Method m2b = class_getInstanceMethod(fsMod, sel_registerName("_continuousExposeStripRevealProgress"));
-        if (m2b && method_getNumberOfArguments(m2b) == 2) orig_fsStripRevealProgress = (double (*)(id, SEL))method_setImplementation(m2b, (IMP)hook_fsStripRevealProgress);
-        Method m2c = class_getInstanceMethod(fsMod, sel_registerName("_isStripRevealedFromHidden"));
-        if (m2c && method_getNumberOfArguments(m2c) == 2) orig_fsIsStripRevealed = (BOOL (*)(id, SEL))method_setImplementation(m2c, (IMP)hook_fsIsStripRevealed);
         Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
         if (m3 && method_getNumberOfArguments(m3) == 2) orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
-    }
-    Class stripMod = objc_getClass("SBStripContinuousExposeSwitcherModifier");
-    if (stripMod) {
-        Method mOX = class_getInstanceMethod(stripMod, sel_registerName("_appStripOriginX"));
-        if (mOX && method_getNumberOfArguments(mOX) == 2) orig_stripOriginX = (double (*)(id, SEL))method_setImplementation(mOX, (IMP)hook_stripOriginX);
     }
     Class ovModel = objc_getClass("SBChamoisOverlappingModel");
     if (ovModel) {
