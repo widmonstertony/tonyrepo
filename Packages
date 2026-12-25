@@ -170,26 +170,6 @@ MD5sum: f2f2abf60d5f4bdbfa94d626b5b93868
 SHA1: 55695612908e50e3e5c2a8690a480955ccf092b9
 SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
-Package: com.codex.clashstability
-Name: Clash Stability
-Version: 1.2.5
-Architecture: iphoneos-arm64
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Priority: optional
-Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
-Conflicts: com.codex.clashstability17, com.codex.clashid16refresh
-Replaces: com.codex.clashstability17, com.codex.clashid16refresh
-Description: Single installer for verified iPad14,6/16.1 (Dopamine 3.0.13 fingerprint-gated CoC & Dopamine 3.0.11) and iPad7,2/17.7.11 profiles. Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
-Rootless: true
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
-Filename: debs/com.codex.clashstability_1.2.5_iphoneos-arm64.deb
-Size: 275668
-MD5sum: 38d143d6a5b2b04c0de3d3a681d1ee6f
-SHA1: ab69f0ae21ea40515be73b3984f731e4f7ab7186
-SHA256: d8ace692e2736eb3225adfc927570aebd39cec3c898bb46fcab5052bb4134eae
-
 Package: com.codex.chargelimit
 Name: ChargeLimitControl
 Version: 1.0.1-1
@@ -207,3 +187,23 @@ Size: 49034
 MD5sum: edc951d3e557ac2e00517b87fa124a7c
 SHA1: a9109d950c31025dffa473044aebd9c27c0cdf1a
 SHA256: 3be80ab4b19a8c36b14061cf66bc780d5083c96962fe6405d8ba17972e0e266c
+
+Package: com.codex.clashstability
+Name: Clash Stability
+Version: 1.2.6
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
+Conflicts: com.codex.clashstability17, com.codex.clashid16refresh
+Replaces: com.codex.clashstability17, com.codex.clashid16refresh
+Description: Single installer for verified iPad14,6/16.1 and iPad7,2/17.7.11 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
+Rootless: true
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
+Filename: debs/com.codex.clashstability_1.2.6_iphoneos-arm64.deb
+Size: 325408
+MD5sum: fa0104d9b050f27f7abf3b32556c884b
+SHA1: a9479b34a5dbed48b1c21f96d06c29cd1a1c3f51
+SHA256: 5030b33bd5a82b412c2d153f274ea5548f5b95c9724cc26e29abf0d5903e93ee
