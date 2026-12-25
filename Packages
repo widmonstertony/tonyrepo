@@ -154,9 +154,9 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.tony.chargelimit
 Name: ChargeLimitControl
-Version: 1.0.4-1
+Version: 1.1.0-1
 Architecture: iphoneos-arm64
-Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Fixes IOKit write dictionary pollution (clean PredictiveChargingInhibit/IsCharging writes and separate ExternalConnected inflow cut), eliminates Tier 3 self-reset loop, adds singular IORegistryEntrySetCFProperty fallback, dual-path preference loading, and live log diagnostics.
+Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) and one-tap Charge to 100% Once directly into Settings, with 3-tier bypass/stop-charge/inflow control.
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Utilities
@@ -164,11 +164,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.tony.chargelimit_1.0.4-1_iphoneos-arm64.deb
-Size: 60292
-MD5sum: df1f3a589a20261d30b3511cd1b73120
-SHA1: 9aa8b4c0b91f515338d791091fc5e13189904ef4
-SHA256: e8c2503c1e9fd2fe9ace2a4a118cbfb9f5428b028c75d35c3869f685c72c8c55
+Filename: debs/com.tony.chargelimit_1.1.0-1_iphoneos-arm64.deb
+Size: 90202
+MD5sum: 12362234327a2744a67cebbc4d6d8e5e
+SHA1: 50efa6d93c8b2ac7d776a9dcc733c3ff1c03fbe2
+SHA256: 61953604f5e6ef185fdbf0e0417745af847aa20129b003cb71a0d3e521a7767a
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
@@ -223,23 +223,6 @@ MD5sum: 35a4b4dbacddbfa96252b77063687726
 SHA1: d0042487b46bb122c90efb4bb0ef9ffc0a3f4e94
 SHA256: e8b9fbfd66805f7d827236b6a870409acfe87cb520f905e111eb2f6f6387085d
 
-Package: com.tony.webcompat
-Name: Tony Web & Login Compat
-Version: 1.0.0-1
-Architecture: iphoneos-arm64
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Priority: optional
-Depends: firmware (>= 16.0), firmware (<< 18.0), com.ps.polyfills
-Description: Unified lightweight Safari/WebKit compatibility pack for iPadOS 16-17 (requires Polyfills). Replaces legacy porsche-login-compat and sharedworker161-fix with hash-independent Constructable Stylesheets, attachInternals, SharedWorker (16.1), URL.canParse, AbortSignal.timeout, and ES2023+ shims.
-Rootless: true
-Filename: debs/com.tony.webcompat_1.0.0-1_iphoneos-arm64.deb
-Size: 3196
-MD5sum: 59cb0da325cc438168955d6e25bb2de0
-SHA1: 320f8256ad346e973ccca2b13ad5400c5b6198ea
-SHA256: 458277f4b8f6e14e8091e175ec6bd3fa9b4689f630c3e9ba364a8c4802d23ef2
-
 Package: com.tony.shadowcompatpin
 Name: Shadow 3 Compatibility Pin
 Version: 2.0.1
@@ -255,3 +238,54 @@ Size: 760
 MD5sum: 0288579de4a6016ff65dd224f0eadbfd
 SHA1: 5b8c091f4e4e5f4eb8f7cb734792a73bdaa0c760
 SHA256: ef251d89c6e2fcf13fa3ee51fc55d35e803cdfbfc8fe607704ac02ba7fb1ef62
+
+Package: com.tony.webcompat
+Name: Tony Web & Login Compat
+Version: 1.1.0-1
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Priority: optional
+Depends: firmware (>= 16.0), firmware (<< 18.0), com.ps.polyfills
+Description: Unified lightweight Safari/WebKit compatibility pack for iPadOS 16-17 (requires Polyfills). Backports Safari 16.4/17/18/26 APIs: Constructable Stylesheets, attachInternals, SharedWorker (16.1), Popover, checkVisibility, URL.parse/canParse, AbortSignal.any/timeout, requestIdleCallback, Promise.withResolvers/try, Object/Map.groupBy, Set methods, RegExp.escape, and ES2023 Array shims.
+Rootless: true
+Filename: debs/com.tony.webcompat_1.1.0-1_iphoneos-arm64.deb
+Size: 5096
+MD5sum: df7607080deb926ef96279fd3e85f62a
+SHA1: 8efb7478c4bcc46054ea929a005d8ae172bc4bbb
+SHA256: 898353b356a1b12d3271d2b37ae0e99405239c32a5338f04a2eed7b0605044c7
+
+Package: com.tony.gamemode
+Name: Tony GameMode
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Description: Backports iPadOS 18/26 Game Mode to iPadOS 16-17 rootless (arm64/arm64e). Automatically deprioritizes noisy background daemons (suggestd, duetexpertd, spotlightknowledged, photoanalysisd, cloudd) while gaming and boosts foreground game CPU scheduling without injecting into SpringBoard or touching VirtualMac. Includes native Settings panel and gamemodectl CLI.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Utilities
+Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.gamemode_1.0.0-1_iphoneos-arm64.deb
+Size: 54574
+MD5sum: 7499c6ca56654c27b1cbdf71c45698f9
+SHA1: 1a96dd63630ed8817d0bb2554dab81d8a8cb14a1
+SHA256: 8a5b7440bfd30c1d1e82889523fff355f4777054abe07e6c20ed7e844df9815b
+
+Package: com.tony.macpointer
+Name: Tony MacPointer
+Version: 1.0.0-1
+Architecture: iphoneos-arm64
+Description: Backports iPadOS 26 macOS-style crisp arrow mouse pointer to iPadOS 16-17 rootless (arm64/arm64e). Injects ONLY into pointeruid (never SpringBoard or VirtualMac), preserves native I-beam, magnetic button hover morphing, app-icon lift, and auto-hide, with Settings toggle, color style (black/white), and size scale.
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.macpointer_1.0.0-1_iphoneos-arm64.deb
+Size: 28436
+MD5sum: ac9275598bd6fda82fb05e4012d5d2f7
+SHA1: 700c70292470d328bd1078f6fa44c839c0994e23
+SHA256: c8f11f519160b8ebb479dcd60fdc43572f2698a8c0f4ef4c0986b6027647bf90

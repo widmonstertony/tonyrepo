@@ -1,0 +1,3 @@
+#!/var/jb/bin/sh
+/var/jb/bin/launchctl bootout system/com.tony.gamemoded >/dev/null 2>&1 || true
+exit 0

@@ -1,0 +1,5 @@
+#!/var/jb/bin/sh
+/var/jb/bin/launchctl bootout system/com.tony.gamemoded >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootstrap system /var/jb/Library/LaunchDaemons/com.tony.gamemoded.plist >/dev/null 2>&1 || true
+echo "Tony GameMode 1.0.0 installed. Open Settings -> Game Mode to configure."
+exit 0

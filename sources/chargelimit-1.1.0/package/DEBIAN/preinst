@@ -1,0 +1,9 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-install}" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+/var/jb/bin/launchctl bootout system/com.tony.chargelimitd >/dev/null 2>&1 || true
+/var/jb/bin/launchctl unload /var/jb/Library/LaunchDaemons/com.tony.chargelimitd.plist >/dev/null 2>&1 || true
+exit 0
