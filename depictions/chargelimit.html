@@ -11,7 +11,7 @@
   </style>
 </head>
 <body>
-  <h1>ChargeLimitControl 1.0.3</h1>
+  <h1>ChargeLimitControl 1.0.4</h1>
   <p>Universal <code>arm64 + arm64e</code> battery charge limiter for iPadOS / iOS 16–17 rootless
     jailbreaks. Supports both AppleSMC (<code>AppleSmartBattery</code>, e.g. M2 iPad Pro) and
     legacy PMU (<code>IOPMPowerSource</code> / <code>AppleARMPMUCharger</code>, e.g. A10X iPad Pro)
@@ -30,12 +30,12 @@
   <h2>Controls</h2>
   <p>Configure in <strong>Settings → Charge Limit / 充电上限</strong> or via CLI:
     <code>/var/jb/usr/bin/chargelimitctl status|probe|on|off|set &lt;50-95&gt; [hysteresis]|reset</code>.</p>
-  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.0.3">Source and packaging</a></p>
+  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.0.4">Source and packaging</a></p>
   <hr>
   <h2>中文说明</h2>
   <p>适用于 iPadOS / iOS 16–17 rootless 越狱的通用 <code>arm64 + arm64e</code> 电池充电上限插件，同时兼容
     M2（<code>AppleSmartBattery</code> / AppleSMC）和 A10X（<code>IOPMPowerSource</code> / 旧 PMU）设备。</p>
-  <p>1.0.3 修复：修复 <code>chargelimitd.log</code> 日志中 UTF-8 中文状态乱码；已在实机 <code>iPad7,2</code>（17.7.11，<code>AppleARMPMUCharger</code>，0 mA 旁路停充）与 <code>iPad14,6</code>（16.1，<code>AppleSmartBattery</code>）完成验证。默认 <strong>80% 停充、75% 回充</strong>；电量 ≤ 10%、关闭开关、退出或卸载时强制恢复正常充电。</p>
+  <p>1.0.4 更新：包标识与后台服务统一改为 <code>com.tony.chargelimit</code>，修复 <code>chargelimitd.log</code> 日志中 UTF-8 中文乱码；已在实机 <code>iPad7,2</code>（17.7.11，<code>AppleARMPMUCharger</code>，0 mA 旁路停充）与 <code>iPad14,6</code>（16.1，<code>AppleSmartBattery</code>）完成验证。默认 <strong>80% 停充、75% 回充</strong>；电量 ≤ 10%、关闭开关、退出或卸载时强制恢复正常充电。</p>
   <p>提示：旁路停充（Tier 1/2）生效时，电池电流会降至 ≈0 mA 但右上角闪电图标仍会保留；如需同时熄灭闪电图标，可在
     <strong>设置 → Charge Limit / 充电上限 → 停充方式</strong> 中选择 <strong>Tier 3: ExternalConnected（硬件禁流）</strong>。</p>
   <p>独立后台守护进程，<strong>不注入 SpringBoard 或 backboardd，安装与调参即刻生效，无需重启或关闭 VirtualMac</strong>。可在

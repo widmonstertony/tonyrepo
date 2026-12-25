@@ -1,0 +1,56 @@
+#!/var/jb/bin/sh
+set -eu
+case "${1:-install}" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+
+model=$(/var/jb/usr/sbin/sysctl -n hw.machine) || exit 1
+build=$(/var/jb/usr/sbin/sysctl -n kern.osversion) || exit 1
+case "$model:$build" in
+    iPad[0-9]*:20[[:upper:]][0-9]*|iPad[0-9]*:21[[:upper:]][0-9]*) ;;
+    *)
+        echo 'ThermalLightControl supports iPadOS 16–17 on iPad. 不支持此机型或系统构建。' >&2
+        exit 1
+        ;;
+esac
+
+if [ ! -x /var/jb/usr/bin/opainject ]; then
+    echo 'Dopamine opainject is required. 请先安装 Dopamine BaseBin Link。' >&2
+    exit 1
+fi
+
+# Stop only this package's validator. Never restart a system daemon.
+/var/jb/bin/launchctl bootout user/501/com.tony.thermallight.autoload >/dev/null 2>&1 || true
+/var/jb/bin/launchctl bootout system/com.tony.thermallight.autoload >/dev/null 2>&1 || true
+
+stage_pid=""
+while IFS= read -r line; do
+    case "$line" in
+        *"/usr/libexec/backboardd"*) set -- $line; stage_pid="$1"; break ;;
+    esac
+done <<EOF
+$(/bin/ps -e)
+EOF
+case "$stage_pid" in ''|*[!0-9]*) stage_pid=unknown ;; esac
+
+cache=/var/mobile/Library/Caches
+/var/jb/bin/echo "$stage_pid version=3.9.3" >"$cache/com.tony.thermallight.core.staged"
+
+# Clear stale failed-attempt barrier left by OLDER versions (e.g. legacy 3.7.1 on iPadOS 17),
+# while keeping any failed-attempt barrier from this exact version 3.9.3 intact.
+attempt_file="$cache/com.tony.thermallight.core.attempt"
+if [ -f "$attempt_file" ]; then
+    old_pid=''; old_ver=''
+    IFS=' ' read -r old_pid old_ver <"$attempt_file" || true
+    if [ "$old_ver" != 'version=3.9.3' ]; then
+        /var/jb/bin/rm -f "$attempt_file" \
+                          "$cache/com.tony.thermallight.core.proof" \
+                          "$cache/com.tony.thermallight.runtime.pid"
+    fi
+fi
+/var/jb/bin/rm -f /var/jb/usr/lib/TweakInject/ThermalLightCore.plist \
+                  /var/jb/usr/lib/TweakInject/ThermalLightCore.dylib \
+                  /var/jb/usr/lib/TweakInject/ThermalLightCore.plist.disabled \
+                  /var/jb/usr/lib/TweakInject/ThermalLightCore.dylib.disabled
+exit 0
