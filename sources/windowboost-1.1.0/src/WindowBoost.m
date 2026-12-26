@@ -74,11 +74,15 @@ static id (*orig_gridAllHeights)(id, SEL, CGRect, long long, id, double, id) = N
 static BOOL (*orig_dragExceedsWidthHideStrip)(id, SEL) = NULL;
 static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
 static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
+static double (*orig_fsStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
 static double (*orig_modelWidthThreshold)(id, SEL) = NULL;
 static void (*orig_modelSetWidthThreshold)(id, SEL, double) = NULL;
 static double (*orig_ctrlWidthThreshold)(id, SEL, id, id, CGRect) = NULL;
+static CGRect (*orig_ctrlStageArea)(id, SEL, id, id, double, CGRect, BOOL, BOOL, double) = NULL;
 static double (*orig_destWidthThreshold)(id, SEL) = NULL;
+static atomic_int gStatFsStripProg = 0;
+static atomic_int gStatStageArea = 0;
 
 // SBSwitcherChamoisLayoutAttributes hooks
 static void (*orig_setGridWidths)(id, SEL, id) = NULL;
@@ -155,11 +159,12 @@ static void WBWriteStatsFile(void) {
     NSString *s = [NSString stringWithFormat:
         @"WindowBoost %s model=%s enabled=%d unlockSM=%d freeResize=%d keepStrip=%d liquidGlass=%d\n"
          "mgBool=%d mgInt=%d mgCopyErr=%d\n"
-         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d liquidPills=%d\n",
+         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d fsStripProg=%d stageArea=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d liquidPills=%d\n",
         WB_VERSION, WBModel, WBState.enabled, WBState.unlock_stage_manager,
         WBState.free_resize_grid, WBKeepLeftStripEnabled, WBLiquidGlassControlsEnabled,
         atomic_load(&gStatMGBool), atomic_load(&gStatMGInt), atomic_load(&gStatMGCopyErr),
         atomic_load(&gStatNearestSize), atomic_load(&gStatLayoutGridNearest), atomic_load(&gStatDragHideStrip),
+        atomic_load(&gStatFsStripProg), atomic_load(&gStatStageArea),
         atomic_load(&gStatGridW), atomic_load(&gStatGridH),
         atomic_load(&gStatLayoutAttrs), atomic_load(&gStatStripPref), atomic_load(&gStatStripOverlap),
         atomic_load(&gStatLiquidPills)];
@@ -381,6 +386,29 @@ static BOOL hook_fsExceedsWidthHideStrip(id selfObj, SEL _cmd) {
     return orig_fsExceedsWidthHideStrip ? orig_fsExceedsWidthHideStrip(selfObj, _cmd) : NO;
 }
 
+static double hook_fsStripProgress(id selfObj, SEL _cmd) {
+    atomic_fetch_add(&gStatFsStripProg, 1);
+    if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
+    return orig_fsStripProgress ? orig_fsStripProgress(selfObj, _cmd) : 1.0;
+}
+
+static CGRect hook_ctrlStageArea(
+    id selfObj, SEL _cmd,
+    id model, id attrs,
+    double dockHeight, CGRect bounds,
+    BOOL prefersStripHidden, BOOL prefersDockHidden,
+    double widthThreshold
+) {
+    atomic_fetch_add(&gStatStageArea, 1);
+    if (WBState.enabled && WBKeepLeftStripEnabled) {
+        prefersStripHidden = NO;
+        widthThreshold = 9999.0;
+    }
+    return orig_ctrlStageArea
+        ? orig_ctrlStageArea(selfObj, _cmd, model, attrs, dockHeight, bounds, prefersStripHidden, prefersDockHidden, widthThreshold)
+        : bounds;
+}
+
 static BOOL hook_fsWantsHoverDismissStrip(id selfObj, SEL _cmd) {
     if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
     return orig_fsWantsHoverDismissStrip ? orig_fsWantsHoverDismissStrip(selfObj, _cmd) : NO;
@@ -478,14 +506,12 @@ static void hook_setPrefersStripHidden(id selfObj, SEL _cmd, BOOL hidden) {
 
 static BOOL hook_usesStripOverlap(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatStripOverlap, 1);
-    // Return NO when KeepLeftStrip is ON so Stage Manager RESERVES the left 170pt strip area
-    // and shifts windows right of the strip instead of letting windows cover & hide it!
-    if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
+    if (WBState.enabled && WBKeepLeftStripEnabled) return YES;
     return orig_usesStripOverlap ? orig_usesStripOverlap(selfObj, _cmd) : NO;
 }
 
 static void hook_setUsesStripOverlap(id selfObj, SEL _cmd, BOOL overlap) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) overlap = NO;
+    if (WBState.enabled && WBKeepLeftStripEnabled) overlap = YES;
     if (orig_setUsesStripOverlap) orig_setUsesStripOverlap(selfObj, _cmd, overlap);
 }
 
@@ -527,7 +553,7 @@ static id hook_layoutAttrsForBounds(
                     ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setPrefersStripHidden:), NO);
                 }
                 if ([attrs respondsToSelector:@selector(setUsesStripAreaForOverlapping:)]) {
-                    ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setUsesStripAreaForOverlapping:), NO);
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setUsesStripAreaForOverlapping:), YES);
                 }
                 if ([attrs respondsToSelector:@selector(setMaximumWindowWidthForOverlapping:)]) {
                     ((void (*)(id, SEL, double))objc_msgSend)(attrs, @selector(setMaximumWindowWidthForOverlapping:), 9999.0);
@@ -905,6 +931,8 @@ static void WBInstallSpringBoardHooks(void) {
     if (fsMod) {
         Method m1 = class_getInstanceMethod(fsMod, sel_registerName("_anyItemExceedsWidthThresholdToHideStrip"));
         if (m1 && method_getNumberOfArguments(m1) == 2) orig_fsExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(m1, (IMP)hook_fsExceedsWidthHideStrip);
+        Method m2 = class_getInstanceMethod(fsMod, sel_registerName("continuousExposeStripProgress"));
+        if (m2 && method_getNumberOfArguments(m2) == 2) orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
         Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
         if (m3 && method_getNumberOfArguments(m3) == 2) orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
     }
@@ -919,6 +947,14 @@ static void WBInstallSpringBoardHooks(void) {
     if (ovCtrl) {
         Method mC = class_getInstanceMethod(ovCtrl, sel_registerName("_widthThresholdToHideContinuousExposeStripForModel:chamoisLayoutAttributes:bounds:"));
         if (mC && method_getNumberOfArguments(mC) == 5) orig_ctrlWidthThreshold = (double (*)(id, SEL, id, id, CGRect))method_setImplementation(mC, (IMP)hook_ctrlWidthThreshold);
+        Method mSA = class_getInstanceMethod(ovCtrl, sel_registerName("_stageAreaForModel:chamoisLayoutAttributes:floatingDockHeight:bounds:prefersStripHidden:prefersDockHidden:widthThresholdToHideContinuousExposeStrip:"));
+        if (mSA && method_getNumberOfArguments(mSA) == 9) {
+            char ret[48] = {0};
+            method_getReturnType(mSA, ret, sizeof(ret));
+            if (strstr(ret, "CGRect")) {
+                orig_ctrlStageArea = (CGRect (*)(id, SEL, id, id, double, CGRect, BOOL, BOOL, double))method_setImplementation(mSA, (IMP)hook_ctrlStageArea);
+            }
+        }
     }
     Class destMod = objc_getClass("SBContinuousExposeWindowDragDestinationSwitcherModifier");
     if (destMod) {
