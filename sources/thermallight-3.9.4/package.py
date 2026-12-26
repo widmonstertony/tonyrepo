@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parent.parent
 OUT = SOURCE / 'build'
 PACKAGE = 'com.tony.thermalcontrol'
-VERSION = '3.9.6-1'
+VERSION = '3.9.6-2'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -181,7 +181,7 @@ def make_package():
         'Name: ThermalLightControl\n'
         f'Version: {VERSION}\n'
         'Architecture: iphoneos-arm64\n'
-        'Description: iOS/iPadOS 16–17 · 自动识别设备。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。\n'
+        'Description: iOS/iPadOS 16–17 · 自动识别设备。支持 AppleARMBacklight 面板驱动上限。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。\n'
         'Provides: com.codex.thermalcontrol (= 3.9.6-1)\n'
         'Conflicts: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)\n'
         'Replaces: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)\n'

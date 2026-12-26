@@ -114,9 +114,9 @@ SHA256: 63129f979ab8a696744027b58aa712c3cbd9e19b36a51dbadf5e43eab5c1f8ac
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
-Version: 3.9.6-1
+Version: 3.9.6-2
 Architecture: iphoneos-arm64
-Description: iOS/iPadOS 16–17 · 自动识别设备。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。
+Description: iOS/iPadOS 16–17 · 自动识别设备。支持 AppleARMBacklight 面板驱动上限。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。
 Provides: com.codex.thermalcontrol (= 3.9.6-1)
 Conflicts: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)
 Replaces: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)
@@ -127,11 +127,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloa
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Filename: debs/com.tony.thermalcontrol_3.9.6-1_iphoneos-arm64.deb
-Size: 147400
-MD5sum: a8883b0cf03743fd9b5925d689d9b2e6
-SHA1: 5341dc04ece917f5349e0e0c76e991d728f933d8
-SHA256: 640548fb5f564f347f46ba811d74b183be6cef4ed93c63f4e0c69f5f8054ca93
+Filename: debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb
+Size: 150566
+MD5sum: e62d9c6a6289c4481dfa61d2dbcceeea
+SHA1: 00ddba248ed2eb81a8145ac0958ee8a2b4c9a8dd
+SHA256: ed72d79ed962a15c40fd742d391ec8a85b0ee5cc07a0d8633ea0e9c532f1c60c
 
 Package: com.tony.clashstability
 Name: Clash Stability

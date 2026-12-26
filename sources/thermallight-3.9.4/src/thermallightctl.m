@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
         TLCollectLiveSnapshot(&snap);
 
         printf("ThermalLightControl %s (%s / %s)：核心%s\n",
-               TL_VERSION, snap.model, snap.build, snap.core_loaded ? "已加载" : "未确认加载");
+               TL_VERSION, snap.model, snap.build, !strncmp(snap.model,"iPhone",6) ? "使用手机温度模式" : (snap.core_loaded ? "已加载" : "未确认加载"));
 
         if (snap.full_blood_max_nits > 0.0) {
             printf("最高满血亮度：%.1f nit（%s）", snap.full_blood_max_nits, snap.full_blood_source);
@@ -113,6 +113,6 @@ int main(int argc, char **argv) {
                        e->class_name, e->label, e->bl_cap_raw, e->bl_cap_nits);
             }
         }
-        return snap.core_loaded ? 0 : 5;
+        return (snap.core_loaded || (!strncmp(snap.model,"iPhone",6) && snap.full_blood_max_nits>0)) ? 0 : 5;
     }
 }

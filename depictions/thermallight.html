@@ -15,6 +15,7 @@
   <p>iPhone 和 iPad 使用同一个 <code>com.tony.thermalcontrol</code> 包，适用于 iOS / iPadOS 16–17 的 Dopamine rootless 环境。需要 ElleKit 1.2 以上、PreferenceLoader 和 dopamine-basebin-link。</p>
   <p>在 Sileo 刷新 Tony Repo，选择 ThermalLightControl。原 com.tony.thermalcontrol 用户点“更新”。原 com.codex.thermalcontrol 或临时 com.tony.thermalcontrol.phone 用户可直接点“获取”，Sileo 会把旧标识和新版放进同一队列。无需提前卸载。升级后仅保留一个设置入口。</p>
   <h2>iPhone</h2>
+  <p>3.9.6-2 增加 AppleARMBacklight 面板上限读取。面板校准上限和当前实际亮度分开显示，校准上限不代表当前可持续亮度。</p>
   <p>重载 SpringBoard 后打开设置 → ThermalLightControl / 温度与亮度。显示设备热状态、电池温度、屏幕亮度和可读取的亮度上限。可开启“降温后恢复亮度”。系统温度恢复正常时才尝试一次恢复亮度，熄屏或进入低电量模式会取消本次恢复。保留系统过热保护。</p>
   <h2>iPad</h2>
   <p>Universal <code>arm64 + arm64e</code> build for iPadOS 16–17 rootless jailbreaks. Prevents
@@ -22,7 +23,7 @@
     throttling, temperature monitoring, thermal warnings, watchdog, and emergency shutdown.</p>
   <h2>Installation and compatibility</h2>
   <p>Refresh <a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Tony Repo in Sileo</a>
-    and update ThermalLightControl to 3.9.6-1 (<code>com.tony.thermalcontrol</code>). Adds a native Settings panel
+    and update ThermalLightControl to 3.9.6-2 (<code>com.tony.thermalcontrol</code>). Adds a native Settings panel
     (<strong>Settings → ThermalLightControl / 温度与亮度</strong>) showing the live maximum full-blood nit
     (<code>BLNitsCap</code> / panel SDR &amp; HDR ceiling), current actual nit, CoreBrightness caps,
     core hook status, and one-tap Refresh / Reset Caps actions; also fixes legacy 3.7.x autoload
@@ -42,7 +43,7 @@
   <h2>中文说明</h2>
   <p>iPadOS 16–17 通用 <code>arm64 + arm64e</code> 版本，统一阻止温控、CPMS 功耗预算及室内动态滑块上限压低屏幕亮度，同时保留
     CPU/GPU 降频、温度监控、过热提示、watchdog 和紧急关机保护。</p>
-  <p>在 Sileo 刷新 Tony Repo 后更新到 3.9.6-1（包名统一改为 <code>com.tony.thermalcontrol</code>）。新增原生设置面板（<strong>设置 → ThermalLightControl / 温度与亮度</strong>），
+  <p>在 Sileo 刷新 Tony Repo 后更新到 3.9.6-2（包名统一改为 <code>com.tony.thermalcontrol</code>）。新增原生设置面板（<strong>设置 → ThermalLightControl / 温度与亮度</strong>），
     可在插件页面直接查看<strong>当前最高满血上限（nit）</strong>、面板 SDR / 峰值上限、当前屏幕实测亮度、核心状态与拦截计数，
     并支持一键「刷新实时满血亮度」与「立即重置亮度上限」；同时修复 iPadOS 17（如 <code>iPad7,2 / 17.7.11</code>）上被历史
     <code>3.7.x</code> 失败熔断记录拦截导致新版本无法加载的问题。安装后先保存并关闭虚拟机（如有），再自行在 Dopamine 重启用户空间。安装器不会自动重启。</p>

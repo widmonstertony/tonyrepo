@@ -100,15 +100,18 @@ static id TLSpecifiers(id selfObj, SEL _cmd) {
     NSString *liveFooter = [NSString stringWithFormat:
         @"机型 %s (%s) · 每次进入页面自动刷新，拉动亮度条后点下方「刷新实时亮度」可立即查看最新 nit。",
         s->model, s->build];
+    if (phone && s->panel_max_nits>0) {
+        liveFooter = [NSString stringWithFormat:@"面板驱动上限 %.1f nit，当前亮度 %.1f nit。点刷新可重新读取。",s->panel_max_nits,s->current_actual_nits];
+    }
     TLSpecSetProp(liveGroup, liveFooter, @"footerText");
     [list addObject:liveGroup];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"当前最高满血上限"
+    [list addObject:[psSpecCls preferenceSpecifierNamed:(phone ? @"最高亮度（驱动上限）" : @"当前最高满血上限")
                                                  target:selfObj set:NULL
                                                     get:sel_registerName("readMaxFullNit:")
                                                  detail:Nil cell:TLPSTitleValueCell edit:Nil]];
 
-    [list addObject:[psSpecCls preferenceSpecifierNamed:@"面板 SDR / 峰值上限"
+    if (!phone) [list addObject:[psSpecCls preferenceSpecifierNamed:@"面板 SDR / 峰值上限"
                                                  target:selfObj set:NULL
                                                     get:sel_registerName("readPanelCeiling:")
                                                  detail:Nil cell:TLPSTitleValueCell edit:Nil]];
@@ -214,6 +217,7 @@ static id TLReadPanelCeiling(id selfObj, SEL _cmd, id spec) {
 static id TLReadCurrentNit(id selfObj, SEL _cmd, id spec) {
     (void)_cmd; (void)spec;
     const TLLiveSnapshot *s = &TLGetOrRefreshSnap(selfObj, NO)->snap;
+    if (s->current_actual_nits <= 0) return @"无读数";
     if (s->has_cb) {
         return [NSString stringWithFormat:@"%.1f nit (%.0f%%)",
                 s->current_actual_nits, s->cb_brightness * 100.0];
@@ -229,7 +233,7 @@ static id TLReadCoreBrightnessCap(id selfObj, SEL _cmd, id spec) {
         return [NSString stringWithFormat:@"Cap %.1f / Dyn %.1f",
                 s->cb_nits_cap, s->cb_dyn_slider_cap];
     }
-    return @"无室内压暗限制";
+    return @"系统未报告限制";
 }
 
 static id TLReadCoreStatus(id selfObj, SEL _cmd, id spec) {

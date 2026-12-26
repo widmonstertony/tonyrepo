@@ -13,6 +13,7 @@
 #import <string.h>
 #import <sys/sysctl.h>
 #import "Release.h"
+#import "PanelReading.h"
 
 @interface NSObject (TLTelemetryCBClient)
 - (id)copyPropertyForKey:(id)key;
@@ -62,6 +63,8 @@ typedef struct {
     int driver_count;
     bool has_primary_bl_cap;
     double primary_bl_cap_nits;
+    double panel_max_nits;
+    double backlight_nits;
     bool has_primary_level;
     double primary_level_nits;
 
@@ -103,6 +106,23 @@ static inline BOOL TLPerformHandshake(void) {
     return result == 0 && (TLReadNotifyState(TL_STATE) & TL_STATE_LOADED) != 0;
 }
 
+static inline double TLPanelNumber(id value) {
+    return [value isKindOfClass:NSNumber.class] && CFGetTypeID((__bridge CFTypeRef)value)==CFNumberGetTypeID()
+        ? [value doubleValue] : 0.;
+}
+static inline void TLReadPanelLimits(io_service_t service,TLLiveSnapshot *out) {
+    id params=CFBridgingRelease(IORegistryEntryCreateCFProperty(service,CFSTR("IODisplayParameters"),kCFAllocatorDefault,0));
+    id levels=[params isKindOfClass:NSDictionary.class] ? params[@"BrightnessMilliNits"] : nil;
+    if (![levels isKindOfClass:NSDictionary.class]) levels=nil;
+    double milli=TLPanelNumber(levels[@"max"]);
+    double current=TLPanelNumber(levels[@"value"])/1000.;
+    id cal=CFBridgingRelease(IORegistryEntryCreateCFProperty(service,CFSTR("backlight-calibration-parameters"),kCFAllocatorDefault,0));
+    double fixed=[cal isKindOfClass:NSDictionary.class] ? TLPanelNumber(cal[@"lMaxPanel"]) : 0.;
+    double maximum=TLPanelNits(milli,fixed);
+    if (maximum>0 && !out->panel_max_nits) out->panel_max_nits=maximum;
+    if (isfinite(current) && current>0 && current<=10000 && !out->backlight_nits) out->backlight_nits=current;
+}
+
 static inline void TLScanDisplayClass(const char *className, TLLiveSnapshot *out) {
     io_iterator_t it = 0;
     if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(className), &it) != KERN_SUCCESS)
@@ -119,6 +139,7 @@ static inline void TLScanDisplayClass(const char *className, TLLiveSnapshot *out
         strlcpy(entry.label, label.UTF8String ?: className, sizeof(entry.label));
         entry.is_primary = ([label rangeOfString:@"dispext"].location == NSNotFound);
 
+        if (entry.is_primary && !strcmp(className,"AppleARMBacklight")) TLReadPanelLimits(service,out);
         CFTypeRef lv = IORegistryEntryCreateCFProperty(service, CFSTR("IOMFBBrightnessLevel"), kCFAllocatorDefault, 0);
         if (lv) {
             if (CFGetTypeID(lv) == CFNumberGetTypeID()) {
@@ -216,6 +237,9 @@ static inline void TLCollectLiveSnapshot(TLLiveSnapshot *out) {
     } else if (out->core_loaded && out->core_sdr_max_nits >= 100.0f) {
         out->full_blood_max_nits = out->core_sdr_max_nits;
         strlcpy(out->full_blood_source, "核心面板上限", sizeof(out->full_blood_source));
+    } else if (out->panel_max_nits > 0) {
+        out->full_blood_max_nits = out->panel_max_nits;
+        strlcpy(out->full_blood_source, "AppleARMBacklight 驱动上限", sizeof(out->full_blood_source));
     } else if (out->has_cb && out->cb_nits_cap >= 50.0) {
         out->full_blood_max_nits = out->cb_nits_cap;
         strlcpy(out->full_blood_source, "CoreBrightness NitsCap", sizeof(out->full_blood_source));
@@ -228,6 +252,8 @@ static inline void TLCollectLiveSnapshot(TLLiveSnapshot *out) {
         out->current_actual_nits = out->primary_level_nits;
     } else if (out->has_cb && out->cb_nits_physical > 0.0) {
         out->current_actual_nits = out->cb_nits_physical;
+    } else if (out->backlight_nits>0) {
+        out->current_actual_nits=out->backlight_nits;
     } else if (out->has_cb) {
         out->current_actual_nits = out->cb_nits;
     }
