@@ -34,8 +34,19 @@ static NSMutableDictionary *WMLoadPrefs(void) {
 static void WMSavePref(NSString *key, id val) {
     NSMutableDictionary *d = WMLoadPrefs();
     d[key] = val;
+    if ([key isEqualToString:@"muted"]) {
+        d[@"muteAudio"] = val;
+        if (![val boolValue]) {
+            float curVol = d[@"volume"] ? [d[@"volume"] floatValue] : 0.0f;
+            if (curVol < 0.05f) d[@"volume"] = @(0.65);
+        }
+    }
     [d writeToFile:kWMPrefsPath atomically:YES];
     notify_post(kWMNotifChanged);
+    if ([key isEqualToString:@"enabled"] || [key isEqualToString:@"showOnHomeScreen"] ||
+        [key isEqualToString:@"showOnLockScreen"] || [key isEqualToString:@"muted"]) {
+        notify_post(kWMNotifReload);
+    }
 }
 
 static id wm_readPref(id selfObj, SEL _cmd, id spec) {

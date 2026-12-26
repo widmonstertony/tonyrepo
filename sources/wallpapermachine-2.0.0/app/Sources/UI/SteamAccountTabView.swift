@@ -111,9 +111,48 @@ struct SteamAccountTabView: View {
                     Text("需要上方 Steam 客户端已登录且账号已购买 Wallpaper Engine（AppID 431960）。")
                 }
 
-                // Section 3: Steam Community Web Sign-In (for Subscriptions & Favorites sync)
+                // Section 3: Native Steam Workshop Subscriptions & Favorites Sync (via QR CM connection!)
                 Section {
-                    if let ws = workshop.webSession {
+                    if workshop.steamSession.isSignedIn {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 14) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(.teal)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("已通过 Steam 客户端原生同步")
+                                        .font(.headline)
+                                    if let subs = workshop.nativeSubscriptionsCount {
+                                        let favText = workshop.nativeFavoritesCount.map { " · 收藏 \($0) 个" } ?? ""
+                                        Text("已同步订阅 \(subs) 个\(favText) · 直接在「创意工坊」查看")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    } else {
+                                        Text("使用上方已扫码登录的 Steam 账号直接读取「我的订阅」与「我的收藏」，无需网页二次登录")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                Button {
+                                    Task { await workshop.syncNativeSubscriptionsCount() }
+                                } label: {
+                                    if workshop.isSyncingWebSession {
+                                        ProgressView().controlSize(.small)
+                                    } else {
+                                        Text("立即同步")
+                                    }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.teal)
+                                .disabled(workshop.isSyncingWebSession)
+                            }
+                            if let err = workshop.webSyncError {
+                                Text(err).font(.caption).foregroundStyle(.orange)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } else if let ws = workshop.webSession {
                         HStack(spacing: 14) {
                             Image(systemName: "globe.badge.chevron.backward")
                                 .font(.title2)
@@ -134,21 +173,20 @@ struct SteamAccountTabView: View {
                         .padding(.vertical, 4)
                     } else {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("登录 Steam 社区网页后，可在「创意工坊」中直接同步你的订阅列表、收藏夹和完整内容。")
+                            Text("在上方使用 Steam App 扫码登录后，即可直接同步你的创意工坊订阅与收藏；无需额外登录网页。")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Button {
                                 showWebSignIn = true
                             } label: {
-                                Label("打开 Steam 社区登录页", systemImage: "safari")
+                                Label("仅登录 Steam 社区网页（备用）", systemImage: "safari")
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.teal)
+                            .buttonStyle(.bordered)
                         }
                         .padding(.vertical, 6)
                     }
                 } header: {
-                    Text("Steam 社区订阅同步（可选）")
+                    Text("Steam 社区订阅与收藏同步")
                 }
             }
             .navigationTitle("Steam 账号")

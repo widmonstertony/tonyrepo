@@ -101,6 +101,7 @@ actor SteamContentClient {
 
     /// What a refused request names in `SteamCMConnection.Failure.requestFailed`.
     static let itemDetailsMethod = "PublishedFile.GetDetails#1"
+    static let userFilesMethod = "PublishedFile.GetUserFiles#1"
     static let depotKeyRequest = "the depot key"
 
     struct ContentServer: Sendable, Equatable {
@@ -160,6 +161,81 @@ actor SteamContentClient {
             appID: UInt32(truncatingIfNeeded: details.varint(5) ?? 0), manifestID: details.fixed64(14) ?? 0,
             fileURL: details.string(10).flatMap { $0.isEmpty ? nil : $0 }, size: details.varint(8) ?? 0,
             timeUpdated: updated)
+    }
+
+    /// Fetches the signed-in user's Workshop Subscriptions (`type = "mysubscriptions"`) or
+    /// Favorites (`type = "myfavorites"`) directly over the authenticated Steam CM connection
+    /// (`PublishedFile.GetUserFiles#1`), requiring ZERO Steam Community web cookies!
+    func userFiles(
+        steamID: UInt64,
+        appID: UInt32 = 431_960,
+        type: String = "mysubscriptions",
+        page: Int = 1,
+        perPage: Int = 30
+    ) async throws -> WorkshopPage {
+        var request = SteamProto.Writer()
+        request.fixed64(1, steamID)
+        request.varint(2, UInt64(appID))
+        request.varint(4, UInt64(max(1, page)))
+        request.varint(5, UInt64(max(1, min(perPage, 50))))
+        request.string(6, type)
+        request.string(7, type == "mysubscriptions" ? "subscriptiondate" : "lastupdated")
+        request.bool(20, true) // return_tags
+        request.bool(24, true) // return_short_description
+        request.bool(32, true) // strip_description_bbcode
+
+        let response = try await connection.serviceMethod(Self.userFilesMethod, request.data)
+        let total = Int(response.varint(1) ?? 0)
+        let rawItems = try response.messages(3)
+        var parsed: [WorkshopItem] = []
+        parsed.reserveCapacity(rawItems.count)
+
+        for msg in rawItems {
+            let idVal = msg.varint(2) ?? 0
+            guard idVal > 0 else { continue }
+            let idStr = String(idVal)
+            let title = (msg.string(16) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let creatorID = msg.fixed64(3).map { String($0) }
+            let shortDesc = msg.string(18) ?? msg.string(17) ?? ""
+            let previewURL = msg.string(11).flatMap { URL(string: $0) }
+            let size = Int64(msg.varint(8) ?? 0)
+            let subs = Int(msg.varint(36) ?? 0)
+            let updated = msg.varint(20).flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil }
+            var tags: [String] = []
+            if let tagMsgs = try? msg.messages(52) {
+                for t in tagMsgs {
+                    if let name = t.string(1), !name.isEmpty {
+                        tags.append(name)
+                    }
+                }
+            }
+            parsed.append(WorkshopItem(
+                id: idStr,
+                title: title.isEmpty ? "Workshop #\(idStr)" : title,
+                creator: creatorID.map { "Steam \($0.suffix(6))" } ?? "Workshop",
+                summary: shortDesc,
+                previewURL: previewURL,
+                tags: tags,
+                size: size,
+                subscriptions: subs,
+                creatorID: creatorID,
+                timeUpdated: updated,
+                collectionSize: nil
+            ))
+        }
+
+        let effectivePage = max(1, page)
+        let effectivePerPage = max(1, min(perPage, 50))
+        let totalPages = total > 0 ? Int(ceil(Double(total) / Double(effectivePerPage))) : (parsed.isEmpty ? 1 : effectivePage)
+        return WorkshopPage(
+            items: parsed,
+            page: effectivePage,
+            totalPages: max(1, totalPages),
+            totalCount: max(total, parsed.count),
+            title: nil,
+            isDegraded: false,
+            accountName: nil
+        )
     }
 
     /// Downloads a Workshop item of `app` into `directory`, which must exist and be empty. An

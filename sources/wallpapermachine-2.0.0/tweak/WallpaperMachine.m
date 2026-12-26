@@ -30,6 +30,7 @@ typedef struct __attribute__((packed)) {
 
 static NSString *const kWMPrefsPath       = @"/var/mobile/Library/Preferences/com.tony.wallpapermachine.plist";
 static NSString *const kWMStatePath       = @"/tmp/wallpapermachined.state.plist";
+static NSString *const kWMScreenMetrics   = @"/tmp/wm_screen_metrics.plist";
 static NSString *const kWMLibraryDir      = @"/var/mobile/Media/WallpaperMachine";
 static NSString *const kWMDemoFallback    = @"/var/jb/Library/Application Support/WallpaperMachine/Demo/00_Aurora_Live";
 
@@ -201,13 +202,42 @@ static void WMReadRemoteState(void) {
     gRemoteWallpaperPath = [st[@"wallpaperPath"] isKindOfClass:[NSString class]] ? st[@"wallpaperPath"] : nil;
 }
 
+static CGSize gLastReportedScreenSize = {0, 0};
+
+static void WMReportScreenMetrics(CGSize sz) {
+    if (sz.width < 320.0 || sz.height < 320.0) return;
+    if (fabs(sz.width - gLastReportedScreenSize.width) < 2.0 &&
+        fabs(sz.height - gLastReportedScreenSize.height) < 2.0) return;
+    gLastReportedScreenSize = sz;
+    CGFloat sc = [UIScreen mainScreen].scale;
+    if (sc < 1.0) sc = 2.0;
+    NSDictionary *m = @{
+        @"width": @(round(sz.width)),
+        @"height": @(round(sz.height)),
+        @"scale": @(sc),
+    };
+    [m writeToFile:kWMScreenMetrics atomically:YES];
+    notify_post(kNotifPrefsChanged);
+}
+
+static void WMConfigureVideoAudioSession(BOOL wantAudio) {
+    @try {
+        AVAudioSession *sess = [AVAudioSession sharedInstance];
+        AVAudioSessionCategory cat = wantAudio ? AVAudioSessionCategoryPlayback : AVAudioSessionCategoryAmbient;
+        [sess setCategory:cat withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+        if (wantAudio) {
+            [sess setActive:YES withOptions:0 error:nil];
+        }
+    } @catch (NSException *e) { (void)e; }
+}
+
 static void WMReloadPrefs(void) {
     WMRuntimePrefs p;
     p.enabled = YES;
     p.showHome = YES;
     p.showLock = YES;
     p.muted = YES;
-    p.volume = 0.0f;
+    p.volume = 0.65f;
     p.fillMode = 2; // cover
     p.targetFPS = 60;
     p.pauseWhenAppOpen = YES;
@@ -230,6 +260,7 @@ static void WMReloadPrefs(void) {
         else if (d[@"Muted"]) p.muted = [d[@"Muted"] boolValue];
 
         if (d[@"volume"]) p.volume = [d[@"volume"] floatValue];
+        if (!p.muted && p.volume < 0.05f) p.volume = 0.65f;
         if (d[@"targetFPS"]) p.targetFPS = [d[@"targetFPS"] intValue];
 
         id fmVal = d[@"fillMode"] ?: d[@"FillMode"];
@@ -720,8 +751,11 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
                      gActivePath, gActiveType ?: @"", gPrefs.muted ? 1 : 0, gPrefs.volume, gPrefs.fillMode, ovStamp];
     if ([self.loadedKey isEqualToString:key]) {
         if (self.player) {
-            self.player.muted = gPrefs.muted;
+            // Avoid double audio when both Home and Stage Manager surfaces exist
+            BOOL muteThis = gPrefs.muted || self.isStageManager || self.isLockScreen;
+            self.player.muted = muteThis;
             self.player.volume = gPrefs.volume;
+            if (!muteThis) WMConfigureVideoAudioSession(YES);
         }
         [self attachRemoteContextIfMatching];
         return;
@@ -752,8 +786,10 @@ static NSString *WMBuildWebHostScript(NSDictionary *defaultProps, NSString *over
         NSURL *url = [NSURL fileURLWithPath:entryPath];
         AVPlayerItem *item = [AVPlayerItem playerItemWithURL:url];
         AVQueuePlayer *qp = [AVQueuePlayer queuePlayerWithItems:@[]];
-        qp.muted = gPrefs.muted;
+        BOOL muteThis = gPrefs.muted || self.isStageManager || self.isLockScreen;
+        qp.muted = muteThis;
         qp.volume = gPrefs.volume;
+        if (!muteThis) WMConfigureVideoAudioSession(YES);
         qp.preventsDisplaySleepDuringVideoPlayback = NO;
         qp.actionAtItemEnd = AVPlayerActionAtItemEndNone;
         AVPlayerLooper *lp = [AVPlayerLooper playerLooperWithPlayer:qp templateItem:item];
@@ -1014,6 +1050,7 @@ static void WMAttachSurfaceToVC(UIViewController *vc, int kind) {
     if (!CGRectEqualToRect(existing.frame, target)) {
         existing.frame = target;
     }
+    if (kind == 0 || kind == 2) WMReportScreenMetrics(target.size);
     [existing applyActiveWallpaper];
     WMReconcilePlayback();
 }
@@ -1029,6 +1066,7 @@ static void hook_homeLayout(id selfObj, SEL _cmd) {
         if (!CGRectEqualToRect(gHomeSurface.frame, target)) {
             gHomeSurface.frame = target;
         }
+        WMReportScreenMetrics(target.size);
     }
 }
 static void hook_stageViewDidLoad(id selfObj, SEL _cmd) {

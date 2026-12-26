@@ -176,8 +176,8 @@ final class WMMetalHostUIView: UIView {
             }
         } else {
             _ = owe_scene_wallpaper_set_target_fps(handle, cfg.fps)
-            _ = owe_scene_wallpaper_set_property_bool(handle, "muted", cfg.muted)
-            _ = owe_scene_wallpaper_set_property_float(handle, "volume", cfg.volume)
+            _ = owe_scene_wallpaper_set_audio_muted(handle, cfg.muted)
+            _ = owe_scene_wallpaper_set_audio_volume(handle, cfg.volume)
             if lastAppliedOverrides != ov {
                 lastAppliedOverrides = ov
                 if ov.isEmpty {
@@ -245,12 +245,15 @@ struct MetalScenePreviewRepresentable: UIViewRepresentable {
 
     func updateUIView(_ uiView: WMMetalHostUIView, context: Context) {
         let assetsPath = WMPaths.hasSharedSceneAssets ? WMPaths.sharedAssetsDir.path : ""
+        let projURL = entry.folderURL.appendingPathComponent("project.json")
+        let sourcePath = FileManager.default.fileExists(atPath: projURL.path) ? projURL.path : entry.entryFileURL.path
+        let effectiveVol = (!muted && volume < 0.05) ? 0.65 : volume
         uiView.configure(
-            source: entry.folderURL.path,
+            source: sourcePath,
             assets: assetsPath,
             cache: WMPaths.shaderCacheDir.path,
             fps: targetFPS,
-            volume: volume,
+            volume: effectiveVol,
             muted: muted,
             fillMode: fillMode,
             overridesJSON: propertyOverridesJSON

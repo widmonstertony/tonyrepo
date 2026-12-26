@@ -6,8 +6,11 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
+#import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <dlfcn.h>
 #import <notify.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -28,6 +31,7 @@ typedef struct __attribute__((packed)) {
 
 static NSString *const kWMPrefsPath       = @"/var/mobile/Library/Preferences/com.tony.wallpapermachine.plist";
 static NSString *const kWMStatePath       = @"/tmp/wallpapermachined.state.plist";
+static NSString *const kWMScreenMetrics   = @"/tmp/wm_screen_metrics.plist";
 static NSString *const kWMLibraryDir      = @"/var/mobile/Media/WallpaperMachine";
 static NSString *const kWMPlaylistsPath   = @"/var/mobile/Media/WallpaperMachine/_playlists.json";
 static NSString *const kWMSharedAssetsDir = @"/var/mobile/Media/WallpaperMachine/_shared_assets/assets";
@@ -62,6 +66,7 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 @property (nonatomic, assign) BOOL muted;
 @property (nonatomic, assign) float volume;
 @property (nonatomic, strong) NSTimer *playlistTimer;
+@property (nonatomic, strong) NSTimer *healthTimer;
 @property (nonatomic, assign) NSTimeInterval lastPlaylistRotateAt;
 @property (nonatomic, assign) int cursorSockFD;
 @property (nonatomic, strong) dispatch_source_t cursorSource;
@@ -80,13 +85,29 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         _renderScale = 1.0;
         _fillMode = 2;
         _muted = YES;
-        _volume = 0.0f;
+        _volume = 0.65f;
         _cursorSockFD = -1;
         _lastPlaylistRotateAt = [[NSDate date] timeIntervalSince1970];
         [self startPlaylistTimer];
         [self startCursorListener];
+        [self startHealthTimer];
     }
     return self;
+}
+
+- (void)startHealthTimer {
+    __weak typeof(self) weakSelf = self;
+    self.healthTimer = [NSTimer scheduledTimerWithTimeInterval:3.0 repeats:YES block:^(NSTimer * _Nonnull timer) {
+        (void)timer;
+        WMSceneDaemonController *s = weakSelf;
+        if (!s || !s.scene || !s.remoteContext || !s.metalLayer) return;
+        [s writeStateContextId:s.remoteContext.contextId
+                         width:(uint32_t)s.metalLayer.bounds.size.width
+                        height:(uint32_t)s.metalLayer.bounds.size.height
+                         scale:(double)s.metalLayer.contentsScale
+                          path:s.activePath
+                       notify:NO];
+    }];
 }
 
 - (void)startCursorListener {
@@ -207,7 +228,12 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
     notify_post(kNotifSceneReload);
 }
 
-- (void)writeStateContextId:(uint32_t)ctxId width:(uint32_t)w height:(uint32_t)h scale:(double)scale path:(NSString *)path {
+- (void)writeStateContextId:(uint32_t)ctxId width:(uint32_t)w height:(uint32_t)h scale:(double)scale path:(NSString *)path notify:(BOOL)shouldNotify {
+    owe_surface_health health;
+    memset(&health, 0, sizeof(health));
+    if (self.scene) {
+        owe_scene_wallpaper_surface_health(self.scene, &health);
+    }
     NSDictionary *state = @{
         @"contextId": @(ctxId),
         @"width": @(w),
@@ -215,10 +241,20 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         @"scale": @(scale),
         @"wallpaperPath": path ?: @"",
         @"pid": @(getpid()),
+        @"framesCompleted": @(health.frames_completed),
+        @"framesPresented": @(health.frames_presented),
+        @"failedFrames": @(health.failed_frames),
+        @"stopReason": @(health.stop_reason),
+        @"muted": @(self.muted),
+        @"volume": @(self.volume),
         @"updatedAt": @([[NSDate date] timeIntervalSince1970]),
     };
     [state writeToFile:kWMStatePath atomically:YES];
-    notify_post(kNotifContextReady);
+    if (shouldNotify) notify_post(kNotifContextReady);
+}
+
+- (void)writeStateContextId:(uint32_t)ctxId width:(uint32_t)w height:(uint32_t)h scale:(double)scale path:(NSString *)path {
+    [self writeStateContextId:ctxId width:w height:h scale:scale path:path notify:YES];
 }
 
 - (void)teardown {
@@ -253,6 +289,55 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
     return NO;
 }
 
+- (void)configureAudioSessionMuted:(BOOL)muted {
+    @try {
+        AVAudioSession *sess = [AVAudioSession sharedInstance];
+        AVAudioSessionCategory cat = muted ? AVAudioSessionCategoryAmbient : AVAudioSessionCategoryPlayback;
+        [sess setCategory:cat withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+        [sess setActive:!muted withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
+    } @catch (NSException *e) { (void)e; }
+}
+
+- (void)targetScreenSize:(CGSize *)outSize scale:(CGFloat *)outScale {
+    CGSize sz = CGSizeZero;
+    CGFloat sc = 2.0;
+    NSDictionary *m = [NSDictionary dictionaryWithContentsOfFile:kWMScreenMetrics];
+    if ([m isKindOfClass:[NSDictionary class]]) {
+        double mw = [m[@"width"] doubleValue];
+        double mh = [m[@"height"] doubleValue];
+        double ms = [m[@"scale"] doubleValue];
+        if (mw >= 320.0 && mh >= 320.0) {
+            sz = CGSizeMake(mw, mh);
+            if (ms >= 1.0 && ms <= 4.0) sc = ms;
+        }
+    }
+    if (sz.width < 320.0 || sz.height < 320.0) {
+        CGRect bounds = [UIScreen mainScreen].bounds;
+        sc = [UIScreen mainScreen].scale;
+        if (sc < 1.0) sc = 2.0;
+        // Default to landscape on iPad if SpringBoard hasn't written metrics yet
+        CGFloat w = MAX(bounds.size.width, bounds.size.height);
+        CGFloat h = MIN(bounds.size.width, bounds.size.height);
+        if (w < 320.0 || h < 320.0) { w = 1366.0; h = 1024.0; sc = 2.0; }
+        sz = CGSizeMake(w, h);
+    }
+    if (outSize) *outSize = sz;
+    if (outScale) *outScale = sc;
+}
+
+- (NSString *)resolvedSceneSourcePathForFolder:(NSString *)folder file:(NSString *)file {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *proj = [folder stringByAppendingPathComponent:@"project.json"];
+    if ([fm fileExistsAtPath:proj]) return proj;
+    if (file.length) {
+        NSString *entry = [folder stringByAppendingPathComponent:file];
+        if ([fm fileExistsAtPath:entry]) return entry;
+    }
+    NSString *pkg = [folder stringByAppendingPathComponent:@"scene.pkg"];
+    if ([fm fileExistsAtPath:pkg]) return pkg;
+    return folder;
+}
+
 - (void)reloadFromPrefs:(BOOL)force {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kWMPrefsPath];
     if (![prefs isKindOfClass:[NSDictionary class]]) {
@@ -275,7 +360,8 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
     double renderScale = prefs[@"renderScale"] ? [prefs[@"renderScale"] doubleValue] : 1.0;
     if (renderScale < 0.5 || renderScale > 1.0) renderScale = 1.0;
     BOOL muted = prefs[@"muted"] ? [prefs[@"muted"] boolValue] : YES;
-    float volume = prefs[@"volume"] ? [prefs[@"volume"] floatValue] : 0.0f;
+    float volume = prefs[@"volume"] ? [prefs[@"volume"] floatValue] : 0.65f;
+    if (!muted && volume < 0.05f) volume = 0.65f;
     if (volume < 0.0f) volume = 0.0f;
     if (volume > 1.0f) volume = 1.0f;
     NSString *fillStr = [prefs[@"fillMode"] isKindOfClass:[NSString class]] ? prefs[@"fillMode"] : @"cover";
@@ -297,13 +383,43 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         if (loaded.length) ovText = loaded;
     }
 
+    [self configureAudioSessionMuted:muted];
+
+    CGSize targetSz = CGSizeZero;
+    CGFloat targetScale = 2.0;
+    [self targetScreenSize:&targetSz scale:&targetScale];
+    uint32_t wantPxW = (uint32_t)MAX(1.0, round(targetSz.width * targetScale));
+    uint32_t wantPxH = (uint32_t)MAX(1.0, round(targetSz.height * targetScale));
+
     BOOL sameWallpaper = !force && self.scene != NULL && [self.activePath isEqualToString:path];
     if (sameWallpaper) {
+        // Dynamically reconfigure Metal surface if iPad rotated (portrait <-> landscape)!
+        if (self.metalLayer &&
+            (fabs(self.metalLayer.bounds.size.width - targetSz.width) > 2.0 ||
+             fabs(self.metalLayer.bounds.size.height - targetSz.height) > 2.0)) {
+            uint32_t renW = (uint32_t)MAX(64.0, round((double)wantPxW * renderScale));
+            uint32_t renH = (uint32_t)MAX(64.0, round((double)wantPxH * renderScale));
+            owe_scene_wallpaper_begin_surface_reconfigure(self.scene);
+            self.metalLayer.frame = CGRectMake(0, 0, targetSz.width, targetSz.height);
+            self.metalLayer.bounds = self.metalLayer.frame;
+            self.metalLayer.contentsScale = targetScale;
+            self.metalLayer.drawableSize = CGSizeMake(wantPxW, wantPxH);
+            owe_scene_wallpaper_finish_surface_reconfigure(
+                self.scene, (__bridge void *)self.metalLayer, wantPxW, wantPxH, renW, renH, (double)targetScale
+            );
+            [self writeStateContextId:self.remoteContext.contextId
+                                width:(uint32_t)targetSz.width
+                               height:(uint32_t)targetSz.height
+                                scale:(double)targetScale
+                                 path:path];
+        }
         owe_scene_wallpaper_set_target_fps(self.scene, (uint32_t)fps);
-        owe_scene_wallpaper_set_property_bool(self.scene, "muted", muted ? true : false);
-        owe_scene_wallpaper_set_property_float(self.scene, "volume", volume);
+        owe_scene_wallpaper_set_audio_muted(self.scene, muted ? true : false);
+        owe_scene_wallpaper_set_audio_volume(self.scene, volume);
         owe_scene_wallpaper_set_property_int32(self.scene, "fillmode", fillInt);
-        owe_scene_wallpaper_set_property_float(self.scene, "render_scale", (float)renderScale);
+        owe_scene_wallpaper_set_render_scale(self.scene, renderScale);
+        self.muted = muted;
+        self.volume = volume;
         if (![self.activeOverridesText isEqualToString:ovText]) {
             self.activeOverridesText = ovText;
             if (ovText.length) {
@@ -315,39 +431,46 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         return;
     }
 
-    // Create or reuse remote CAContext + CAMetalLayer
+    // Create or reuse remote CAContext + CAMetalLayer sized to exact native orientation pixels!
+    // CRITICAL: Must use non-secure remoteContextWithOptions:@{} so CALayerHost inside normal
+    // SpringBoard Home Screen & Stage Manager layers can composite the live Metal frames!
     if (!self.remoteContext || !self.metalLayer) {
         Class ctxCls = objc_getClass("CAContext");
         if (!ctxCls || ![ctxCls respondsToSelector:@selector(remoteContextWithOptions:)]) {
             NSLog(@"[wallpapermachined] CAContext remoteContextWithOptions unavailable");
             return;
         }
-        // Size to native screen (landscape max dim x min dim, scaled appropriately)
-        CGRect bounds = [UIScreen mainScreen].bounds;
-        CGFloat scale = [UIScreen mainScreen].scale;
-        if (bounds.size.width < 100 || bounds.size.height < 100) {
-            bounds = CGRectMake(0, 0, 1366, 1024);
-            scale = 2.0;
-        }
-        NSDictionary *opts = @{@"secure": @YES};
-        CAContext *ctx = [ctxCls remoteContextWithOptions:opts];
+        CAContext *ctx = [ctxCls remoteContextWithOptions:@{}];
         if (!ctx || ctx.contextId == 0) {
-            ctx = [ctxCls remoteContextWithOptions:@{}];
+            ctx = [ctxCls remoteContextWithOptions:@{@"secure": @NO}];
         }
         if (!ctx || ctx.contextId == 0) {
             NSLog(@"[wallpapermachined] Failed to allocate remote CAContext");
             return;
         }
         CAMetalLayer *ml = [CAMetalLayer layer];
-        ml.frame = CGRectMake(0, 0, bounds.size.width, bounds.size.height);
+        id<MTLDevice> mtlDev = MTLCreateSystemDefaultDevice();
+        if (mtlDev) {
+            ml.device = mtlDev;
+            NSLog(@"[wallpapermachined] Acquired Metal GPU: %@", mtlDev.name);
+        } else {
+            NSLog(@"[wallpapermachined] WARNING: MTLCreateSystemDefaultDevice() returned nil");
+        }
+        ml.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        ml.frame = CGRectMake(0, 0, targetSz.width, targetSz.height);
         ml.bounds = ml.frame;
-        ml.contentsScale = scale;
-        ml.drawableSize = CGSizeMake(round(bounds.size.width * scale), round(bounds.size.height * scale));
-        ml.framebufferOnly = YES;
+        ml.contentsScale = targetScale;
+        ml.drawableSize = CGSizeMake(wantPxW, wantPxH);
+        ml.framebufferOnly = NO;
         ml.opaque = YES;
         ctx.layer = ml;
         self.remoteContext = ctx;
         self.metalLayer = ml;
+    } else {
+        self.metalLayer.frame = CGRectMake(0, 0, targetSz.width, targetSz.height);
+        self.metalLayer.bounds = self.metalLayer.frame;
+        self.metalLayer.contentsScale = targetScale;
+        self.metalLayer.drawableSize = CGSizeMake(wantPxW, wantPxH);
     }
 
     if (self.scene) {
@@ -368,18 +491,26 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
 
     uint32_t pxW = (uint32_t)MAX(1.0, round(self.metalLayer.drawableSize.width));
     uint32_t pxH = (uint32_t)MAX(1.0, round(self.metalLayer.drawableSize.height));
-    uint32_t renW = (uint32_t)MAX(64.0, round((double)pxW * renderScale));
-    uint32_t renH = (uint32_t)MAX(64.0, round((double)pxH * renderScale));
     double scale = (double)self.metalLayer.contentsScale;
 
-    if (owe_scene_wallpaper_init_metal(handle, (__bridge void *)self.metalLayer, pxW, pxH, renW, renH, scale) != 0) {
+    // Rasterize 2D scenes at full DISPLAY Retina resolution (NOT low-res CANVAS default!)
+    owe_set_scene_resolution(OWE_SCENE_RESOLUTION_DISPLAY);
+
+    if (owe_scene_wallpaper_init_metal(handle, (__bridge void *)self.metalLayer, pxW, pxH, 0, 0, scale) != 0) {
         owe_scene_wallpaper_delete(handle);
         NSLog(@"[wallpapermachined] owe_scene_wallpaper_init_metal failed");
         return;
     }
 
+    owe_scene_quality qual;
+    qual.msaa = 2;
+    qual.shadows = OWE_QUALITY_HIGH;
+    qual.volumetrics = OWE_QUALITY_MEDIUM;
+    qual.reflection = true;
+    qual.post_processing = OWE_POST_PROCESSING_ENABLED;
+    owe_scene_wallpaper_set_quality(handle, &qual);
     owe_scene_wallpaper_set_property_int32(handle, "fillmode", fillInt);
-    owe_scene_wallpaper_set_property_float(handle, "render_scale", (float)renderScale);
+    owe_scene_wallpaper_set_render_scale(handle, renderScale);
 
     // Enable interactive mouse parallax & cursor physics for Wallpaper Engine scenes!
     owe_user_options uopts;
@@ -396,9 +527,11 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
     uopts.playback_rate = 100.0f;
     owe_scene_wallpaper_set_user_options(handle, &uopts);
 
+    // CRITICAL: ResolveSceneSourcePaths expects `<folder>/project.json` (NOT bare folder path)!
+    NSString *sceneSource = [self resolvedSceneSourcePathForFolder:path file:file];
     int rc = owe_scene_wallpaper_apply_config(
         handle,
-        path.UTF8String,
+        sceneSource.UTF8String,
         assetsPath.UTF8String,
         cachePath.UTF8String,
         (uint32_t)fps,
@@ -409,8 +542,10 @@ static const char *kNotifContextReady = "com.tony.wallpapermachine/context.ready
         ovText.length ? ovText.UTF8String : NULL
     );
     if (rc != 0) {
-        NSLog(@"[wallpapermachined] apply_config rc=%d for %@", rc, path);
+        NSLog(@"[wallpapermachined] apply_config rc=%d for %@", rc, sceneSource);
     }
+    owe_scene_wallpaper_set_audio_muted(handle, muted ? true : false);
+    owe_scene_wallpaper_set_audio_volume(handle, volume);
 
     self.scene = handle;
     self.activePath = path;
@@ -445,6 +580,17 @@ static void handleSignal(int sig) {
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;
     @autoreleasepool {
+        unsetenv("CA_ASSERT_MAIN_THREAD_TRANSACTIONS");
+        // Raise iOS Jetsam memory limit to 768 MB so high-res 2732x2048 Metal Scene wallpapers never get jetsam-killed!
+        typedef int (*memctl_fn)(uint32_t command, int32_t pid, uint32_t flags, void *buffer, size_t buffersize);
+        memctl_fn memctl = (memctl_fn)dlsym(RTLD_DEFAULT, "memorystatus_control");
+        if (memctl) {
+            // MEMORYSTATUS_CMD_SET_JETSAM_TASK_LIMIT = 6, MEMORYSTATUS_CMD_SET_JETSAM_HIGH_WATER_MARK = 5
+            int rc1 = memctl(6, getpid(), 768, NULL, 0);
+            int rc2 = memctl(5, getpid(), 768, NULL, 0);
+            NSLog(@"[wallpapermachined] Jetsam limit raised to 768 MB (rc=%d, hwm=%d)", rc1, rc2);
+        }
+
         signal(SIGTERM, handleSignal);
         signal(SIGINT, handleSignal);
 
