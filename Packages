@@ -326,7 +326,7 @@ SHA256: 5dddf5e3610b8a3db4e572fc512f78a2d83f7b8944a3754c5edf4dbc3444dfb0
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.0.4-1
+Version: 3.0.5-1
 Architecture: iphoneos-arm64
 Description: Pure native-look iPadOS 26/27 windowing enhancement and non-M Stage Manager unlocker (arm64/arm64e). Fixes iPadOS 17 arm64 MGCopyAnswer SafeMode crash with prologue-verified hooks, removes floating menu pill in favor of 100% native Apple window chrome (optional borderless status label, OFF by default), unlocks >4 simultaneous windows and finer resize grid with VirtualMac safety.
 Maintainer: widmonstertony
@@ -335,8 +335,8 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.0.4-1_iphoneos-arm64.deb
-Size: 55838
-MD5sum: ba16890ab6af7de1d99db8a081e0335a
-SHA1: aafadd4b2abe48e0e33e91c96b93b24ff4066065
-SHA256: 7014e4c5d1468b39dec71868e014a2e5d6a58b3100ba4eb7377caa1da81b6806
+Filename: debs/com.tony.windowboost_3.0.5-1_iphoneos-arm64.deb
+Size: 56692
+MD5sum: 495720ba00ccc74f3b98d248355930d7
+SHA1: aaef4d784ba34f0da4e077f3f1893ac82494126b
+SHA256: fe4ea435b2cc9ca0b60e0bf2f591da32e85ce288f11180340e120540579b6fe6
