@@ -13,7 +13,7 @@
         <key>isController</key>
         <true/>
         <key>label</key>
-        <string>ThermalLight / 满血亮度</string>
+        <string>ThermalLightControl / 温度与亮度</string>
     </dict>
 </dict>
 </plist>

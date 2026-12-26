@@ -1,22 +1,22 @@
 #ifndef TL_RELEASE_H
 #define TL_RELEASE_H
 
-#define TL_VERSION "3.9.4"
-#define TL_VERSION_TAG "version=3.9.4"
+#define TL_VERSION "3.9.6"
+#define TL_VERSION_TAG "version=3.9.6"
 
-#define TL_PING "com.tony.thermallight.core.3_9_4.ping"
-#define TL_PONG "com.tony.thermallight.core.3_9_4.pong"
-#define TL_RESET "com.tony.thermallight.core.3_9_4.reset"
+#define TL_PING "com.tony.thermallight.core.3_9_6.ping"
+#define TL_PONG "com.tony.thermallight.core.3_9_6.pong"
+#define TL_RESET "com.tony.thermallight.core.3_9_6.reset"
 
-#define TL_STATE "com.tony.thermallight.core.3_9_4.state"
-#define TL_HOOKS "com.tony.thermallight.core.3_9_4.hooks"
-#define TL_SAMPLE "com.tony.thermallight.core.3_9_4.sample"
-#define TL_MAX_NITS "com.tony.thermallight.core.3_9_4.max_nits"
-#define TL_COUNT_CLTM "com.tony.thermallight.core.3_9_4.count.cltm"
-#define TL_COUNT_PROP "com.tony.thermallight.core.3_9_4.count.prop"
-#define TL_COUNT_DYNSLIDER "com.tony.thermallight.core.3_9_4.count.dynslider"
-#define TL_COUNT_CPMS "com.tony.thermallight.core.3_9_4.count.cpms"
-#define TL_COUNT_CA "com.tony.thermallight.core.3_9_4.count.ca"
+#define TL_STATE "com.tony.thermallight.core.3_9_6.state"
+#define TL_HOOKS "com.tony.thermallight.core.3_9_6.hooks"
+#define TL_SAMPLE "com.tony.thermallight.core.3_9_6.sample"
+#define TL_MAX_NITS "com.tony.thermallight.core.3_9_6.max_nits"
+#define TL_COUNT_CLTM "com.tony.thermallight.core.3_9_6.count.cltm"
+#define TL_COUNT_PROP "com.tony.thermallight.core.3_9_6.count.prop"
+#define TL_COUNT_DYNSLIDER "com.tony.thermallight.core.3_9_6.count.dynslider"
+#define TL_COUNT_CPMS "com.tony.thermallight.core.3_9_6.count.cpms"
+#define TL_COUNT_CA "com.tony.thermallight.core.3_9_6.count.ca"
 
 #define TL_PREFS "com.tony.thermallight/preferences.changed"
 #define TL_DOMAIN CFSTR("com.tony.thermallight")

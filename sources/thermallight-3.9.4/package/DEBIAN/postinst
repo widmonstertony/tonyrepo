@@ -10,6 +10,11 @@ export PATH
 model=$(/var/jb/usr/sbin/sysctl -n hw.machine) || model=unknown
 build=$(/var/jb/usr/sbin/sysctl -n kern.osversion) || build=unknown
 
+case "$model" in
+    iPhone*) echo 'ThermalLightControl 3.9.6 · 请重载 SpringBoard 后打开设置。'; exit 0 ;;
+    iPad*) ;;
+    *) exit 1 ;;
+esac
 # Clean up obsolete profile symlink and legacy daemon plists from earlier versions.
 /var/jb/bin/rm -f /var/jb/usr/share/thermallight/current
 /var/jb/bin/rmdir /var/jb/usr/share/thermallight >/dev/null 2>&1 || true
@@ -35,7 +40,7 @@ fi
 # Register validator; staged PID guard prevents touching the current backboardd.
 /var/jb/bin/launchctl bootstrap system /var/jb/Library/LaunchDaemons/com.tony.thermallight.autoload.plist >/dev/null 2>&1 || true
 
-echo "ThermalLightControl 3.9.4 staged ($model / $build); nothing has been restarted."
+echo "ThermalLightControl 3.9.6 staged ($model / $build); nothing has been restarted."
 echo '安装完成。先保存并关闭虚拟机（如有），再自行在 Dopamine 里重启用户空间（Reboot Userspace）。'
 echo 'Save and shut down VirtualMac if running, then manually reboot userspace in Dopamine.'
 exit 0

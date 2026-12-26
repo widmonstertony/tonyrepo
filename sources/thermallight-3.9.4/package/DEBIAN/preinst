@@ -8,9 +8,10 @@ esac
 model=$(/var/jb/usr/sbin/sysctl -n hw.machine) || exit 1
 build=$(/var/jb/usr/sbin/sysctl -n kern.osversion) || exit 1
 case "$model:$build" in
+    iPhone[0-9]*:20[[:upper:]][0-9]*|iPhone[0-9]*:21[[:upper:]][0-9]*) exit 0 ;;
     iPad[0-9]*:20[[:upper:]][0-9]*|iPad[0-9]*:21[[:upper:]][0-9]*) ;;
     *)
-        echo 'ThermalLightControl supports iPadOS 16–17 on iPad. 不支持此机型或系统构建。' >&2
+        echo 'ThermalLightControl supports iOS/iPadOS 16–17. 不支持此机型或系统构建。' >&2
         exit 1
         ;;
 esac
@@ -35,15 +36,15 @@ EOF
 case "$stage_pid" in ''|*[!0-9]*) stage_pid=unknown ;; esac
 
 cache=/var/mobile/Library/Caches
-/var/jb/bin/echo "$stage_pid version=3.9.4" >"$cache/com.tony.thermallight.core.staged"
+/var/jb/bin/echo "$stage_pid version=3.9.6" >"$cache/com.tony.thermallight.core.staged"
 
 # Clear stale failed-attempt barrier left by OLDER versions (e.g. legacy 3.7.1 on iPadOS 17),
-# while keeping any failed-attempt barrier from this exact version 3.9.4 intact.
+# while keeping any failed-attempt barrier from this exact version 3.9.6 intact.
 attempt_file="$cache/com.tony.thermallight.core.attempt"
 if [ -f "$attempt_file" ]; then
     old_pid=''; old_ver=''
     IFS=' ' read -r old_pid old_ver <"$attempt_file" || true
-    if [ "$old_ver" != 'version=3.9.4' ]; then
+    if [ "$old_ver" != 'version=3.9.6' ]; then
         /var/jb/bin/rm -f "$attempt_file" \
                           "$cache/com.tony.thermallight.core.proof" \
                           "$cache/com.tony.thermallight.runtime.pid"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host-only loader tests for universal 3.9.4: fast activation, stale-version recovery, cap reset, 64KB rotation."""
+"""Host-only loader tests for universal 3.9.6: fast activation, stale-version recovery, cap reset, 64KB rotation."""
 from pathlib import Path
 import fcntl
 import select
@@ -9,7 +9,7 @@ import unittest
 
 SOURCE = Path(__file__).parent / 'package/var/jb/usr/libexec/thermallight-autoload'
 LOCK_SOURCE = Path(__file__).parent / 'src/loader_lock.c'
-VERSION = 'version=3.9.4'
+VERSION = 'version=3.9.6'
 
 
 class LoaderTests(unittest.TestCase):
@@ -25,6 +25,7 @@ class LoaderTests(unittest.TestCase):
                 p.chmod(0o755)
             return str(p)
 
+        f('var/jb/usr/sbin/sysctl', '#!/bin/sh\necho iPad14,6\n', True)
         f('var/mobile/Library/Logs/.keep', '')
         f('var/mobile/Library/Caches/.keep', '')
         f('var/jb/usr/lib/thermallight/ThermalLightCore.dylib', 'fixture only')

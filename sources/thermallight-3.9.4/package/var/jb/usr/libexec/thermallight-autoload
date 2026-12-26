@@ -2,7 +2,11 @@
 set -eu
 PATH=/var/jb/usr/bin:/var/jb/bin:/usr/bin:/bin
 export PATH
-VERSION='version=3.9.4'
+case "$(/var/jb/usr/sbin/sysctl -n hw.machine)" in
+    iPad[0-9]*) ;;
+    *) exit 0 ;;
+esac
+VERSION='version=3.9.6'
 CORE=/var/jb/usr/lib/thermallight/ThermalLightCore.dylib
 CTL=/var/jb/usr/bin/thermallightctl
 CACHE=/var/mobile/Library/Caches

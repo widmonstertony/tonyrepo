@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile universal arm64+arm64e ThermalLightControl 3.9.4 (with live Max-Nit Settings bundle) and refresh APT index."""
+"""Compile universal arm64+arm64e ThermalLightControl 3.9.6 (with live Max-Nit Settings bundle) and refresh APT index."""
 import bz2
 import gzip
 import hashlib
@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parent.parent
 OUT = SOURCE / 'build'
 PACKAGE = 'com.tony.thermalcontrol'
-VERSION = '3.9.4-1'
+VERSION = '3.9.6-1'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -137,6 +137,11 @@ def compile_binaries():
          '-Wl,-install_name,/var/jb/usr/lib/TweakInject/ThermalLight.dylib'],
     )
     compile_universal_binary(
+        clang, sdk, 'TonyPhoneThermal.dylib', 'src/Phone.m',
+        [*objc_flags, '-framework','UIKit','-dynamiclib',
+         '-Wl,-install_name,/var/jb/usr/lib/TweakInject/TonyPhoneThermal.dylib'],
+    )
+    compile_universal_binary(
         clang, sdk, 'thermallightctl', 'src/thermallightctl.m',
         [*objc_flags, '-framework', 'IOKit'],
     )
@@ -176,11 +181,10 @@ def make_package():
         'Name: ThermalLightControl\n'
         f'Version: {VERSION}\n'
         'Architecture: iphoneos-arm64\n'
-        'Description: Universal arm64/arm64e build for iPadOS 16–17. Prevents indoor '
-        'DynSliderCap/BrightnessRestrictions, thermal MaxBrightness/BrightnessWeakCap, '
-        'and CPMS power-budget brightness caps; adds live Max Full-Blood Nit display '
-        'in Settings and fixes legacy 3.7.x autoload circuit-breaker lockout on iPadOS 17. '
-        'Manually reboot userspace after installation.\n'
+        'Description: iOS/iPadOS 16–17 · 自动识别设备。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。\n'
+        'Provides: com.codex.thermalcontrol (= 3.9.6-1)\n'
+        'Conflicts: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)\n'
+        'Replaces: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)\n'
         'Maintainer: widmonstertony\n'
         'Author: widmonstertony\n'
         'Section: Tweaks\n'
@@ -191,6 +195,9 @@ def make_package():
     )
     controls['control'] = (control.encode(), 0o644)
 
+    files['var/jb/usr/lib/TweakInject/TonyPhoneThermal.dylib'] = ((OUT/'TonyPhoneThermal.dylib').read_bytes(), 0o755)
+    files['var/jb/usr/lib/TweakInject/TonyPhoneThermal.plist'] = (
+        plistlib.dumps({'Filter': {'Bundles': ['com.apple.springboard']}}), 0o644)
     dylib = (OUT / 'ThermalLight.dylib').read_bytes()
     files['var/jb/usr/lib/TweakInject/ThermalLight.dylib'] = (dylib, 0o755)
     files['var/jb/usr/lib/thermallight/ThermalLightCore.dylib'] = (dylib, 0o755)
@@ -209,6 +216,7 @@ def update_index(package, control, release_date):
     path = deb_path(VERSION)
     index = REPO / 'Packages'
     stanzas = index.read_text().strip().split('\n\n')
+    stanzas = [s for s in stanzas if not s.startswith(('Package: com.tony.thermalcontrol.phone\n', 'Package: com.codex.thermalcontrol\n'))]
     positions = [i for i, stanza in enumerate(stanzas)
                  if stanza.splitlines()[0] == f'Package: {PACKAGE}']
     depiction = 'https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html'

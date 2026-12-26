@@ -9,6 +9,8 @@
 #import <notify.h>
 #import "Release.h"
 #import "TLTelemetry.h"
+#define TP_SETTINGS 1
+#import "Phone.m"
 
 typedef NS_ENUM(NSInteger, TLPSCellType) {
     TLPSGroupCell      = 0,
@@ -64,7 +66,7 @@ static void TLViewDidLoad(id selfObj, SEL _cmd) {
         .super_class = class_getSuperclass(object_getClass(selfObj)),
     };
     ((void (*)(struct objc_super *, SEL))objc_msgSendSuper)(&sup, _cmd);
-    [(UIViewController *)selfObj setTitle:@"ThermalLight / 满血亮度"];
+    [(UIViewController *)selfObj setTitle:@"ThermalLightControl"];
 }
 
 static void TLViewWillAppear(id selfObj, SEL _cmd, BOOL animated) {
@@ -86,6 +88,12 @@ static id TLSpecifiers(id selfObj, SEL _cmd) {
     if (!psSpecCls) return @[];
 
     NSMutableArray *list = [NSMutableArray array];
+
+    BOOL phone = !strncmp(s->model,"iPhone",6);
+    [list addObject:[psSpecCls groupSpecifierWithName:@"设备状态"]];
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"系统温度状态" target:selfObj set:NULL get:sel_registerName("tpThermal:") detail:Nil cell:TLPSTitleValueCell edit:Nil]];
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"电池温度" target:selfObj set:NULL get:sel_registerName("tpTemperature:") detail:Nil cell:TLPSTitleValueCell edit:Nil]];
+    [list addObject:[psSpecCls preferenceSpecifierNamed:@"屏幕亮度" target:selfObj set:NULL get:sel_registerName("tpLevel:") detail:Nil cell:TLPSTitleValueCell edit:Nil]];
 
     // Group 1: Live Max Full-Blood Nit & Real-time Brightness
     id liveGroup = [psSpecCls groupSpecifierWithName:@"实时满血亮度 / Live Brightness"];
@@ -115,6 +123,12 @@ static id TLSpecifiers(id selfObj, SEL _cmd) {
                                                     get:sel_registerName("readCoreBrightnessCap:")
                                                  detail:Nil cell:TLPSTitleValueCell edit:Nil]];
 
+    if (phone) {
+        id group=[psSpecCls groupSpecifierWithName:@"温控亮度"];
+        TLSpecSetProp(group, @"系统温度恢复正常后，尝试一次恢复升温前的亮度。熄屏或低电量模式会取消本次恢复。保留系统过热保护。", @"footerText");
+        [list addObject:group];
+        [list addObject:[psSpecCls preferenceSpecifierNamed:@"降温后恢复亮度" target:selfObj set:sel_registerName("tpWrite:specifier:") get:sel_registerName("tpRead:") detail:Nil cell:TLPSSwitchCell edit:Nil]];
+    } else {
     // Group 2: Core Status & Counters
     id statusGroup = [psSpecCls groupSpecifierWithName:@"核心运行状态 / Core Status"];
     NSString *statusFooter = s->core_loaded
@@ -149,6 +163,8 @@ static id TLSpecifiers(id selfObj, SEL _cmd) {
     TLSpecSetProp(enableSpec, @YES, @"default");
     [list addObject:enableSpec];
 
+    }
+
     id refreshBtn = [psSpecCls preferenceSpecifierNamed:@"刷新实时满血亮度"
                                                  target:selfObj set:NULL get:NULL
                                                  detail:Nil cell:TLPSButtonCell edit:Nil];
@@ -159,7 +175,7 @@ static id TLSpecifiers(id selfObj, SEL _cmd) {
                                                target:selfObj set:NULL get:NULL
                                                detail:Nil cell:TLPSButtonCell edit:Nil];
     [resetBtn setButtonAction:sel_registerName("actionResetCaps:")];
-    [list addObject:resetBtn];
+    if (!phone) [list addObject:resetBtn];
 
     NSArray *copy = [list copy];
     objc_setAssociatedObject(selfObj, kTLSpecsAssocKey, copy, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -176,7 +192,7 @@ static id TLReadMaxFullNit(id selfObj, SEL _cmd, id spec) {
     if (s->full_blood_max_nits > 0.0) {
         return [NSString stringWithFormat:@"%.1f nit", s->full_blood_max_nits];
     }
-    return @"待核心加载";
+    return !strncmp(s->model,"iPhone",6) ? @"无读数" : @"待核心加载";
 }
 
 static id TLReadPanelCeiling(id selfObj, SEL _cmd, id spec) {
@@ -230,6 +246,7 @@ static id TLReadEnabledValue(id selfObj, SEL _cmd, id spec) {
     (void)selfObj; (void)_cmd; (void)spec;
     CFPreferencesAppSynchronize(TL_DOMAIN);
     CFPropertyListRef val = CFPreferencesCopyAppValue(CFSTR("Enabled"), TL_DOMAIN);
+    if (!val) val = CFPreferencesCopyAppValue(CFSTR("Enabled"),CFSTR("com.codex.thermallight"));
     if (!val) return @YES;
     id obj = (__bridge_transfer id)val;
     if ([obj respondsToSelector:@selector(boolValue)]) {
@@ -270,6 +287,10 @@ static void TLActionResetCaps(id selfObj, SEL _cmd, id spec) {
 
 __attribute__((constructor)) static void TLRegisterSettingsController(void) {
     if (objc_getClass("TLSettingsController")) return;
+    char machine[64] = {0};
+    size_t len = sizeof(machine);
+    if (sysctlbyname("hw.machine",machine,&len,NULL,0)) return;
+    if (strncmp(machine,"iPhone",6) && strncmp(machine,"iPad",4)) return;
     Class superCls = objc_getClass("PSListController");
     if (!superCls) {
         dlopen("/System/Library/PrivateFrameworks/Preferences.framework/Preferences", RTLD_NOW | RTLD_GLOBAL);
@@ -292,5 +313,10 @@ __attribute__((constructor)) static void TLRegisterSettingsController(void) {
     class_addMethod(cls, sel_registerName("actionRefreshNow:"), (IMP)TLActionRefreshNow, "v@:@");
     class_addMethod(cls, sel_registerName("actionResetCaps:"), (IMP)TLActionResetCaps, "v@:@");
 
+    class_addMethod(cls,sel_registerName("tpThermal:"),(IMP)TPThermal,"@@:@");
+    class_addMethod(cls,sel_registerName("tpTemperature:"),(IMP)TPTemperature,"@@:@");
+    class_addMethod(cls,sel_registerName("tpLevel:"),(IMP)TPLevel,"@@:@");
+    class_addMethod(cls,sel_registerName("tpRead:"),(IMP)TPRead,"@@:@");
+    class_addMethod(cls,sel_registerName("tpWrite:specifier:"),(IMP)TPWrite,"v@:@@");
     objc_registerClassPair(cls);
 }

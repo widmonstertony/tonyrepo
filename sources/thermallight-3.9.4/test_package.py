@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify 3.9.4-1 universal arm64+arm64e package, Settings bundle, PAC/ABI codegen, APT index, and iPadOS 16-17 install."""
+"""Verify 3.9.6-1 universal arm64+arm64e package, Settings bundle, PAC/ABI codegen, APT index, and iPadOS 16-17 install."""
 import bz2
 import gzip
 import hashlib
@@ -19,7 +19,7 @@ from package import ARCHS, OUT, REPO, VERSION, deb_path, read_deb, read_tar
 
 class Package394Test(unittest.TestCase):
     def test_universal_fat_binaries_and_pac_codegen(self):
-        for name in ('ThermalLight.dylib', 'thermallightctl', 'thermallight-loader-lock', 'ThermalLightSettings'):
+        for name in ('TonyPhoneThermal.dylib', 'ThermalLight.dylib', 'thermallightctl', 'thermallight-loader-lock', 'ThermalLightSettings'):
             binary = OUT / name
             self.assertTrue(binary.exists(), f'Missing compiled binary {binary}')
             info = subprocess.check_output(['lipo', '-info', str(binary)], text=True)
@@ -88,6 +88,10 @@ class Package394Test(unittest.TestCase):
         self.assertEqual(job['StartInterval'], 60)
 
         control = read_tar(archive['control.tar.gz'])
+        for old in ('com.codex.thermalcontrol', 'com.tony.thermalcontrol.phone'):
+            for relation in ('Replaces','Conflicts'):
+                self.assertIn(old, next(line for line in control['control'][0].decode().splitlines() if line.startswith(relation+':')))
+        self.assertEqual(sum('/PreferenceLoader/Preferences/' in p and p.endswith('.plist') for p in data), 1)
         scripts = ('preinst', 'postinst', 'prerm')
         self.assertEqual(set(control), {'control', *scripts})
         for name in scripts:
@@ -119,7 +123,9 @@ class Package394Test(unittest.TestCase):
             ('iPad7,2', '21H461', True),
             ('iPad13,8', '21F90', True),
             ('iPad14,6', '22A3354', False),
-            ('iPhone14,2', '20B82', False),
+            ('iPhone10,6', '20H392', True),
+            ('iPhone14,2', '21F90', True),
+            ('iPhone14,2', '22A33', False),
             ('', '', False),
         ):
             with self.subTest(model=model, build=build), tempfile.TemporaryDirectory() as temp:
@@ -157,7 +163,7 @@ class Package394Test(unittest.TestCase):
         oversized_log = logs_dir / 'thermallight-autoload.log'
         oversized_log.write_bytes(b'L' * 200000)
 
-        # Simulate stale 3.7.1 failed attempt left on iPad7,2 before upgrading to 3.9.4.
+        # Simulate stale 3.7.1 failed attempt left on iPad7,2 before upgrading to 3.9.6.
         stale_attempt = root / 'var/mobile/Library/Caches/com.tony.thermallight.core.attempt'
         stale_attempt.write_text('2292 version=3.7.1\n')
 
@@ -182,7 +188,13 @@ class Package394Test(unittest.TestCase):
             return
 
         self.assertEqual(preinst.returncode, 0, preinst.stderr)
-        self.assertEqual(stage.read_text().strip(), '123 version=3.9.4')
+        if model.startswith('iPhone'):
+            self.assertFalse(stage.exists())
+            self.assertEqual(run(scripts['postinst'][0].decode(), 'configure').returncode, 0)
+            self.assertTrue(stale_attempt.exists())
+            self.assertTrue(old_profile.is_symlink())
+            return
+        self.assertEqual(stage.read_text().strip(), '123 version=3.9.6')
         self.assertFalse(stale_attempt.exists(), 'preinst must clear stale older-version attempt marker')
 
         postinst = run(scripts['postinst'][0].decode(), 'configure')

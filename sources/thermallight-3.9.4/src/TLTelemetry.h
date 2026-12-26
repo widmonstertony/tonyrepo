@@ -169,7 +169,7 @@ static inline void TLCollectLiveSnapshot(TLLiveSnapshot *out) {
     sysctlbyname("hw.machine", out->model, &ml, NULL, 0);
     sysctlbyname("kern.osversion", out->build, &bl, NULL, 0);
 
-    out->core_loaded = TLPerformHandshake();
+    out->core_loaded = !strncmp(out->model, "iPad", 4) && TLPerformHandshake();
     if (out->core_loaded) {
         out->state_mask = TLReadNotifyState(TL_STATE);
         out->hooks_mask = TLReadNotifyState(TL_HOOKS);

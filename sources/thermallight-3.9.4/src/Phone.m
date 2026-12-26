@@ -8,7 +8,12 @@
 static bool TPEnabled(void) {
     CFPreferencesAppSynchronize(TP_DOMAIN);
     Boolean valid = false;
-    return CFPreferencesGetAppBooleanValue(CFSTR("Restore"),TP_DOMAIN,&valid) && valid;
+    Boolean active=CFPreferencesGetAppBooleanValue(CFSTR("Restore"),TP_DOMAIN,&valid);
+    if (valid) return active;
+    CFStringRef legacy=CFSTR("com.codex.thermallight");
+    CFPreferencesAppSynchronize(legacy);
+    active=CFPreferencesGetAppBooleanValue(CFSTR("Enabled"),legacy,&valid);
+    return valid && active;
 }
 
 #ifdef TP_SETTINGS
@@ -53,39 +58,6 @@ static void TPWrite(id owner,SEL cmd,id val,id spec) {
     CFPreferencesSetAppValue(CFSTR("Restore"),[val boolValue]?kCFBooleanTrue:kCFBooleanFalse,TP_DOMAIN);
     CFPreferencesAppSynchronize(TP_DOMAIN);
     notify_post(TP_CHANGE);
-}
-static void TPRefresh(id owner,SEL cmd,id spec) {
-    (void)cmd;(void)spec;[owner reloadSpecifiers];
-}
-static id TPList(id owner,SEL cmd) {
-    (void)cmd;
-    Class ps=NSClassFromString(@"PSSpecifier");
-    if (!ps) return @[];
-    NSObject *group=[ps groupSpecifierWithName:@"ThermalLight · iPhone"];
-    [group setProperty:@"开启后，在系统温度恢复正常时尝试一次恢复升温前的屏幕亮度。熄屏或低电量模式会取消本次恢复。系统过热保护始终有效。" forKey:@"footerText"];
-    id button=[ps preferenceSpecifierNamed:@"刷新读数" target:owner set:NULL get:NULL detail:Nil cell:13 edit:Nil];
-    [button setButtonAction:NSSelectorFromString(@"tpRefresh:")];
-    return @[group,
-      [ps preferenceSpecifierNamed:@"系统温度状态" target:owner set:NULL get:NSSelectorFromString(@"tpThermal:") detail:Nil cell:4 edit:Nil],
-      [ps preferenceSpecifierNamed:@"电池温度" target:owner set:NULL get:NSSelectorFromString(@"tpTemperature:") detail:Nil cell:4 edit:Nil],
-      [ps preferenceSpecifierNamed:@"屏幕亮度" target:owner set:NULL get:NSSelectorFromString(@"tpLevel:") detail:Nil cell:4 edit:Nil],
-      [ps preferenceSpecifierNamed:@"降温后恢复亮度" target:owner set:NSSelectorFromString(@"tpWrite:specifier:") get:NSSelectorFromString(@"tpRead:") detail:Nil cell:6 edit:Nil],
-      button];
-}
-__attribute__((constructor)) static void TPSettingsInit(void) {
-    Class parent=objc_getClass("PSListController");
-    if (!parent) { dlopen("/System/Library/PrivateFrameworks/Preferences.framework/Preferences",RTLD_NOW); parent=objc_getClass("PSListController"); }
-    if (!parent) return;
-    Class c=objc_allocateClassPair(parent,"TonyPhoneThermalController",0);
-    if (!c) return;
-    class_addMethod(c,sel_registerName("specifiers"),(IMP)TPList,"@@:");
-    class_addMethod(c,sel_registerName("tpThermal:"),(IMP)TPThermal,"@@:@");
-    class_addMethod(c,sel_registerName("tpTemperature:"),(IMP)TPTemperature,"@@:@");
-    class_addMethod(c,sel_registerName("tpLevel:"),(IMP)TPLevel,"@@:@");
-    class_addMethod(c,sel_registerName("tpRead:"),(IMP)TPRead,"@@:@");
-    class_addMethod(c,sel_registerName("tpWrite:specifier:"),(IMP)TPWrite,"v@:@@");
-    class_addMethod(c,sel_registerName("tpRefresh:"),(IMP)TPRefresh,"v@:@");
-    objc_registerClassPair(c);
 }
 #else
 static TPState cycle;

@@ -114,9 +114,12 @@ SHA256: 63129f979ab8a696744027b58aa712c3cbd9e19b36a51dbadf5e43eab5c1f8ac
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
-Version: 3.9.4-1
+Version: 3.9.6-1
 Architecture: iphoneos-arm64
-Description: Universal arm64/arm64e build for iPadOS 16–17. Prevents indoor DynSliderCap/BrightnessRestrictions, thermal MaxBrightness/BrightnessWeakCap, and CPMS power-budget brightness caps; adds live Max Full-Blood Nit display in Settings and fixes legacy 3.7.x autoload circuit-breaker lockout on iPadOS 17. Manually reboot userspace after installation.
+Description: iOS/iPadOS 16–17 · 自动识别设备。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。
+Provides: com.codex.thermalcontrol (= 3.9.6-1)
+Conflicts: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)
+Replaces: com.codex.thermalcontrol (<< 3.9.6-1), com.tony.thermalcontrol.phone (<= 3.9.5-1)
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Tweaks
@@ -124,11 +127,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloa
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Filename: debs/com.tony.thermalcontrol_3.9.4-1_iphoneos-arm64.deb
-Size: 136824
-MD5sum: f0eabcac59e003cc57967b67e1d453b2
-SHA1: bca594aa844c384d3c5cef89f8306d8c00238ffa
-SHA256: ff649ee5e84495a69ece8f058d06434c68f2daf1eff4638369ff78393430c265
+Filename: debs/com.tony.thermalcontrol_3.9.6-1_iphoneos-arm64.deb
+Size: 147400
+MD5sum: a8883b0cf03743fd9b5925d689d9b2e6
+SHA1: 5341dc04ece917f5349e0e0c76e991d728f933d8
+SHA256: 640548fb5f564f347f46ba811d74b183be6cef4ed93c63f4e0c69f5f8054ca93
 
 Package: com.tony.clashstability
 Name: Clash Stability
@@ -283,21 +286,3 @@ Size: 59412
 MD5sum: 23a84dcc32124f582e5cc4fd650e9db8
 SHA1: 3e12a90ff834d7cf07f797a1265edaff07df1716
 SHA256: 7fd6f2eed8b154b97ff91dfe36f8f26145a4cb5ca1280fd3cc7be68d72833cbf
-
-Package: com.tony.thermalcontrol.phone
-Name: ThermalLightControl · iPhone
-Version: 3.9.5-1
-Architecture: iphoneos-arm64
-Description: iPhone 温度与亮度。查看电池温度和系统热状态，可选降温后恢复亮度。与旧版独立共存。 Does not override thermal protection.
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate (>= 0.9.5000), preferenceloader
-Priority: optional
-Rootless: true
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Filename: debs/com.tony.thermalcontrol.phone_3.9.5-1_iphoneos-arm64.deb
-Size: 18112
-MD5sum: eb2ae1493719b307ad9adb24ae5f1738
-SHA1: 2a52b4b6a866006579ebb370022ad967a1b8fa7d
-SHA256: c8b891b0d7d81b2fdbea085576e91da4f43f9abbffc9bc93219726b682f7da23

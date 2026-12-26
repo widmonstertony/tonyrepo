@@ -181,6 +181,7 @@ static TLCapContext TLCurrentContext(void) {
 static void TLReadPreference(void) {
     CFPreferencesAppSynchronize(TL_DOMAIN);
     CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("Enabled"), TL_DOMAIN);
+    if (!value) value = CFPreferencesCopyAppValue(CFSTR("Enabled"),CFSTR("com.codex.thermallight"));
     bool enabled = true;
     if (value) {
         if (CFGetTypeID(value) == CFBooleanGetTypeID())
