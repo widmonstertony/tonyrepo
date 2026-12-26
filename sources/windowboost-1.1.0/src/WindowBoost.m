@@ -478,12 +478,14 @@ static void hook_setPrefersStripHidden(id selfObj, SEL _cmd, BOOL hidden) {
 
 static BOOL hook_usesStripOverlap(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatStripOverlap, 1);
-    if (WBState.enabled && WBKeepLeftStripEnabled) return YES;
+    // Return NO when KeepLeftStrip is ON so Stage Manager RESERVES the left 170pt strip area
+    // and shifts windows right of the strip instead of letting windows cover & hide it!
+    if (WBState.enabled && WBKeepLeftStripEnabled) return NO;
     return orig_usesStripOverlap ? orig_usesStripOverlap(selfObj, _cmd) : NO;
 }
 
 static void hook_setUsesStripOverlap(id selfObj, SEL _cmd, BOOL overlap) {
-    if (WBState.enabled && WBKeepLeftStripEnabled) overlap = YES;
+    if (WBState.enabled && WBKeepLeftStripEnabled) overlap = NO;
     if (orig_setUsesStripOverlap) orig_setUsesStripOverlap(selfObj, _cmd, overlap);
 }
 
@@ -525,7 +527,7 @@ static id hook_layoutAttrsForBounds(
                     ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setPrefersStripHidden:), NO);
                 }
                 if ([attrs respondsToSelector:@selector(setUsesStripAreaForOverlapping:)]) {
-                    ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setUsesStripAreaForOverlapping:), YES);
+                    ((void (*)(id, SEL, BOOL))objc_msgSend)(attrs, @selector(setUsesStripAreaForOverlapping:), NO);
                 }
                 if ([attrs respondsToSelector:@selector(setMaximumWindowWidthForOverlapping:)]) {
                     ((void (*)(id, SEL, double))objc_msgSend)(attrs, @selector(setMaximumWindowWidthForOverlapping:), 9999.0);
