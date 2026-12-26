@@ -22,7 +22,7 @@ WM_REF = Path('/Users/tonytan/Documents/GitHub/WallpaperMachine')
 DEMO_SRC = REPO / 'sources/wallpapermachine-1.0.0/demo/00_Aurora_Live'
 
 PACKAGE = 'com.tony.wallpapermachine'
-VERSION = '2.1.0-1'
+VERSION = '2.2.3-1'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -132,7 +132,8 @@ def compile_tweak_and_prefs(sdk):
         '-I', str(SOURCE / 'app/Sources/Bridge'),
         '-L', str(OUT), '-lWallpaperMachineEngine',
         '-Wl,-rpath,/var/jb/usr/lib',
-        '-framework', 'Foundation', '-framework', 'UIKit',
+        '-framework', 'Foundation', '-framework', 'UIKit', '-framework', 'CoreGraphics',
+        '-framework', 'AVFoundation',
         '-framework', 'QuartzCore', '-framework', 'Metal',
         str(SOURCE / 'daemon/wallpapermachined.m'),
         '-o', str(OUT / 'wallpapermachined'),
@@ -171,14 +172,24 @@ def make_package():
         'keychain-access-groups': ['com.tony.wallpapermachine'],
     }))
 
-    # Entitlements for wallpapermachined (remote CAContext + Metal GPU + no-sandbox)
+    # Entitlements for wallpapermachined (remote CAContext + Metal GPU in background daemon + no-sandbox)
     daemon_ent = OUT / 'daemon.entitlements.plist'
     daemon_ent.write_bytes(plistlib.dumps({
         'platform-application': True,
         'com.apple.private.security.no-sandbox': True,
         'com.apple.private.security.no-container': True,
+        'com.apple.QuartzCore.displayable-context': True,
         'com.apple.QuartzCore.global-capture': True,
         'com.apple.QuartzCore.secure-mode': True,
+        'com.apple.private.allow-explicit-graphics-priority': True,
+        'com.apple.private.IOSurface.protected-access': True,
+        'com.apple.private.metal.allow-background-execution': True,
+        'com.apple.private.memorystatus': True,
+        'com.apple.security.iokit-user-client-class': [
+            'AGXDeviceUserClient',
+            'IOGPUDeviceUserClient',
+            'IOSurfaceRootUserClient',
+        ],
     }))
 
     # Sign every Mach-O binary cleanly with ldid
@@ -210,8 +221,8 @@ def make_package():
         'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundleName': 'WallpaperMachine',
         'CFBundlePackageType': 'APPL',
-        'CFBundleShortVersionString': '2.0.0',
-        'CFBundleVersion': '200',
+        'CFBundleShortVersionString': '2.2.3',
+        'CFBundleVersion': '223',
         'LSRequiresIPhoneOS': True,
         'MinimumOSVersion': '16.0',
         'UIDeviceFamily': [1, 2],
@@ -253,6 +264,11 @@ def make_package():
         'RunAtLoad': True,
         'KeepAlive': True,
         'ProcessType': 'Interactive',
+        'POSIXSpawnType': 'Interactive',
+        'JetsamProperties': {
+            'JetsamPriority': 10,
+            'JetsamMemoryLimit': 768,
+        },
         'StandardErrorPath': '/var/mobile/Library/Logs/wallpapermachined.log',
     }
     files['var/jb/Library/LaunchDaemons/com.tony.wallpapermachined.plist'] = (plistlib.dumps(ld_plist), 0o644)
@@ -276,8 +292,8 @@ def make_package():
         'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundleName': 'WallpaperMachine',
         'CFBundlePackageType': 'BNDL',
-        'CFBundleShortVersionString': '2.0.0',
-        'CFBundleVersion': '200',
+        'CFBundleShortVersionString': '2.2.3',
+        'CFBundleVersion': '223',
         'NSPrincipalClass': 'WMSettingsListController',
     }
     files[f'{bundle_root}/Info.plist'] = (plistlib.dumps(bundle_info), 0o644)

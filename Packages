@@ -309,7 +309,7 @@ SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
 
 Package: com.tony.wallpapermachine
 Name: Tony WallpaperMachine
-Version: 2.1.0-1
+Version: 2.2.3-1
 Architecture: iphoneos-arm64
 Description: Full iPadOS/iOS 16-17 port of widmonstertony/WallpaperMachine. Includes a standalone WallpaperMachine.app with native Steam QR sign-in, Steam Workshop browser, direct Steam CDN downloads (AppID 431960 & Depot 431961 shared scene assets), real wescene-renderer Metal Scene Engine (Rust naga GLSL-to-MSL, QuickJS SceneScript, VideoToolbox WebM), per-wallpaper Properties Editor, Playlists, and crash-isolated SpringBoard live Home/Lock Screen wallpaper playback coexisting with Stella snow.
 Maintainer: widmonstertony
@@ -318,15 +318,15 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.wallpapermachine_2.1.0-1_iphoneos-arm64.deb
-Size: 5570306
-MD5sum: 377a372e51e2aaf3a0e6876ff4700a75
-SHA1: 3c573a2eaebb532004d4f5777c85d3dd7afe6b12
-SHA256: 5dddf5e3610b8a3db4e572fc512f78a2d83f7b8944a3754c5edf4dbc3444dfb0
+Filename: debs/com.tony.wallpapermachine_2.2.3-1_iphoneos-arm64.deb
+Size: 5857274
+MD5sum: 380ba16caef03b891e8c8cc4f3d81731
+SHA1: b8a4100609bf831310b50aeac2dd6fda5a5e1edf
+SHA256: da6e22a44951f6e88d1cae7033bbdac3e582c549824c5dfc3bde48d687072493
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.0.5-1
+Version: 3.2.1-1
 Architecture: iphoneos-arm64
 Description: Pure native-look iPadOS 26/27 windowing enhancement and non-M Stage Manager unlocker (arm64/arm64e). Fixes iPadOS 17 arm64 MGCopyAnswer SafeMode crash with prologue-verified hooks, removes floating menu pill in favor of 100% native Apple window chrome (optional borderless status label, OFF by default), unlocks >4 simultaneous windows and finer resize grid with VirtualMac safety.
 Maintainer: widmonstertony
@@ -335,8 +335,8 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.0.5-1_iphoneos-arm64.deb
-Size: 56692
-MD5sum: 495720ba00ccc74f3b98d248355930d7
-SHA1: aaef4d784ba34f0da4e077f3f1893ac82494126b
-SHA256: fe4ea435b2cc9ca0b60e0bf2f591da32e85ce288f11180340e120540579b6fe6
+Filename: debs/com.tony.windowboost_3.2.1-1_iphoneos-arm64.deb
+Size: 59412
+MD5sum: 23a84dcc32124f582e5cc4fd650e9db8
+SHA1: 3e12a90ff834d7cf07f797a1265edaff07df1716
+SHA256: 7fd6f2eed8b154b97ff91dfe36f8f26145a4cb5ca1280fd3cc7be68d72833cbf

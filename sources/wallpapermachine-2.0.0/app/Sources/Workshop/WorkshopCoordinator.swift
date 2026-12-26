@@ -25,6 +25,10 @@ final class WorkshopCoordinator: ObservableObject {
     private let workshopService = WorkshopService()
 
     @Published var webSession: SteamWebSession?
+    @Published var isSyncingWebSession: Bool = false
+    @Published var webSyncError: String?
+    @Published var nativeSubscriptionsCount: Int?
+    @Published var nativeFavoritesCount: Int?
     @Published var source: WorkshopSource = .browse
     @Published var searchText: String = ""
     @Published var kindFilter: WorkshopKind = .all
@@ -48,8 +52,21 @@ final class WorkshopCoordinator: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        steamSession.onChange = { [weak self] in
+            guard let self else { return }
+            if self.steamSession.isSignedIn {
+                Task { await self.syncNativeSubscriptionsCount() }
+            } else {
+                self.nativeSubscriptionsCount = nil
+                self.nativeFavoritesCount = nil
+                self.signOutWebSession()
+            }
+        }
         Task {
             await steamSession.restore()
+            if steamSession.isSignedIn {
+                await syncNativeSubscriptionsCount()
+            }
             if let ws = webSession, ws.personaName == nil {
                 if let name = try? await workshopService.fetchPersonaName(account: ws) {
                     let updated = ws.withPersonaName(name)
@@ -60,7 +77,43 @@ final class WorkshopCoordinator: ObservableObject {
         }
     }
 
-    // MARK: - Steam Web Session (Subscriptions & Favorites)
+    // MARK: - Native Steam CM Subscriptions & Favorites Sync (Zero Web Login!)
+
+    /// Syncs Subscriptions & Favorites counts directly over the already-signed-in Steam CM
+    /// connection (`PublishedFile.GetUserFiles#1`) using the QR refresh token — no separate web
+    /// login or cookie exchange required!
+    func syncNativeSubscriptionsCount() async {
+        guard let token = steamSession.token else { return }
+        isSyncingWebSession = true
+        webSyncError = nil
+        defer { isSyncingWebSession = false }
+
+        do {
+            let client = try await steamSession.contentClient()
+            defer { steamSession.release() }
+            let subs = try await client.userFiles(
+                steamID: token.steamID,
+                appID: Self.wallpaperEngineAppID,
+                type: "mysubscriptions",
+                page: 1,
+                perPage: 1
+            )
+            nativeSubscriptionsCount = subs.totalCount
+            if let favs = try? await client.userFiles(
+                steamID: token.steamID,
+                appID: Self.wallpaperEngineAppID,
+                type: "myfavorites",
+                page: 1,
+                perPage: 1
+            ) {
+                nativeFavoritesCount = favs.totalCount
+            }
+            AppLog.info("Synced Steam Workshop via native CM: \(subs.totalCount) subscriptions, \(nativeFavoritesCount ?? 0) favorites")
+        } catch {
+            webSyncError = "同步 Steam 订阅失败：\(error.localizedDescription)"
+            AppLog.warn("Native CM subscriptions sync failed: \(error.localizedDescription)")
+        }
+    }
 
     func adoptWebSession(cookie: String, refresh: String?) {
         guard let session = SteamWebSession(cookie: cookie, refresh: refresh) else { return }
@@ -103,8 +156,42 @@ final class WorkshopCoordinator: ObservableObject {
 
         Task {
             do {
+                // Primary path for "我的订阅" & "我的收藏": Direct native Steam CM `PublishedFile.GetUserFiles#1`
+                // using the user's QR sign-in token — zero web cookies or second sign-in required!
+                if currentSource.isPersonal, let token = steamSession.token {
+                    let client = try await steamSession.contentClient()
+                    defer { steamSession.release() }
+                    let listType = (currentSource == .favorites) ? "myfavorites" : "mysubscriptions"
+                    var page = try await client.userFiles(
+                        steamID: token.steamID,
+                        appID: Self.wallpaperEngineAppID,
+                        type: listType,
+                        page: targetPage,
+                        perPage: 30
+                    )
+                    if currentSource == .subscriptions {
+                        nativeSubscriptionsCount = page.totalCount
+                    } else if currentSource == .favorites {
+                        nativeFavoritesCount = page.totalCount
+                    }
+                    // Apply optional local kind/search filter on the returned page
+                    if kind != .all {
+                        page.items = page.items.filter { $0.kind == kind || $0.tags.contains(where: { $0.caseInsensitiveCompare(kind.rawValue) == .orderedSame }) }
+                    }
+                    if !query.isEmpty {
+                        let qLower = query.lowercased()
+                        page.items = page.items.filter {
+                            $0.title.lowercased().contains(qLower) || $0.id.contains(qLower) || $0.summary.lowercased().contains(qLower)
+                        }
+                    }
+                    if resetPage { items = page.items } else { appendUnique(page.items) }
+                    hasMorePages = page.page < page.totalPages
+                    isLoadingBrowse = false
+                    return
+                }
+
                 if currentSource.isPersonal && account == nil {
-                    browseError = "请先在「Steam 账号」页登录 Steam 社区网页账号，即可同步你的创意工坊订阅与收藏列表。"
+                    browseError = "请先在「Steam 账号」页扫码登录 Steam，即可直接同步你的创意工坊订阅与收藏列表。"
                     items = []
                     hasMorePages = false
                     isLoadingBrowse = false

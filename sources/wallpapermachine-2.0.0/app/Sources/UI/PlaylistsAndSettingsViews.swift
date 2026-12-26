@@ -202,7 +202,16 @@ struct SettingsTabView: View {
                 }
 
                 Section("音频") {
-                    Toggle("静音播放（推荐）", isOn: binding(\.muted, reload: true))
+                    Toggle("静音播放", isOn: Binding(
+                        get: { library.settings.muted },
+                        set: { newMuted in
+                            library.settings.muted = newMuted
+                            if !newMuted && library.settings.volume < 0.05 {
+                                library.settings.volume = 0.65
+                            }
+                            library.saveSettings(notifyReload: true)
+                        }
+                    ))
                     if !library.settings.muted {
                         VStack(alignment: .leading) {
                             HStack {

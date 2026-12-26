@@ -64,7 +64,7 @@ static BOOL (*orig_shouldPreferStripHidden)(id, SEL, id, long long) = NULL;
 static id (*orig_layoutAttrsForBounds)(id, SEL, CGRect, CGRect, long long, double, double, BOOL, BOOL, BOOL, BOOL) = NULL;
 static BOOL (*orig_rasterizeScaledApps)(id, SEL) = NULL;
 
-// SBDisplayItemLayoutGrid hooks
+// SBDisplayItemLayoutGrid hooks (true 8pt freeform custom resize + native FBSScene reflow!)
 static CGSize (*orig_gridNearestProposed)(id, SEL, CGSize, CGRect, long long, id, double, id) = NULL;
 static CGSize (*orig_gridMinSize)(id, SEL, CGRect, long long, id, double, id) = NULL;
 static id (*orig_gridAllWidths)(id, SEL, CGRect, long long, id, double, id) = NULL;
@@ -73,16 +73,16 @@ static id (*orig_gridAllHeights)(id, SEL, CGRect, long long, id, double, id) = N
 // ContinuousExpose strip & live reflow hooks
 static BOOL (*orig_dragExceedsWidthHideStrip)(id, SEL) = NULL;
 static BOOL (*orig_dragWantsSceneResize)(id, SEL, id) = NULL;
+static BOOL (*orig_dragMatchMoved)(id, SEL, long long, id) = NULL;
+static BOOL (*orig_fsWantsSceneResize)(id, SEL, id) = NULL;
 static BOOL (*orig_fsExceedsWidthHideStrip)(id, SEL) = NULL;
 static double (*orig_fsStripProgress)(id, SEL) = NULL;
 static BOOL (*orig_fsWantsHoverDismissStrip)(id, SEL) = NULL;
 static double (*orig_modelWidthThreshold)(id, SEL) = NULL;
 static void (*orig_modelSetWidthThreshold)(id, SEL, double) = NULL;
 static double (*orig_ctrlWidthThreshold)(id, SEL, id, id, CGRect) = NULL;
-static CGRect (*orig_ctrlStageArea)(id, SEL, id, id, double, CGRect, BOOL, BOOL, double) = NULL;
 static double (*orig_destWidthThreshold)(id, SEL) = NULL;
 static atomic_int gStatFsStripProg = 0;
-static atomic_int gStatStageArea = 0;
 
 // SBSwitcherChamoisLayoutAttributes hooks
 static void (*orig_setGridWidths)(id, SEL, id) = NULL;
@@ -106,6 +106,70 @@ static void (*orig_setChamoisHideStrips)(id, SEL, BOOL) = NULL;
 
 // Top-left Liquid Glass Traffic Lights hooks (ONLY viewDidLoad + async attach; NEVER mutate ancestors in layoutSubviews!)
 static void (*orig_topAffordanceViewDidLoad)(id, SEL) = NULL;
+
+// Repair nil _iconController in SBRecentAppLayouts / SBAppSwitcherModel (iPadOS 16.1 M2 bug where
+// early boot order leaves _iconController = nil, causing _filterRestrictedUnsupportedAndInvalidAppsFromRecents
+// to drop EVERY app layout from Stage Manager left strip & swipe-up App Switcher!).
+static void (*orig_recentsAddToFront)(id, SEL, id) = NULL;
+static atomic_int gStatIconCtrlRepaired = 0;
+static atomic_int gStatRecentsAfterAdd = 0;
+
+static id WBFetchIconController(void) {
+    Class icCls = objc_getClass("SBIconController");
+    if (!icCls) return nil;
+    if ([icCls respondsToSelector:sel_registerName("sharedInstanceIfExists")]) {
+        id ic = ((id (*)(id, SEL))objc_msgSend)(icCls, sel_registerName("sharedInstanceIfExists"));
+        if (ic) return ic;
+    }
+    if ([icCls respondsToSelector:sel_registerName("sharedInstance")]) {
+        return ((id (*)(id, SEL))objc_msgSend)(icCls, sel_registerName("sharedInstance"));
+    }
+    return nil;
+}
+
+static void WBRepairIconControllerOnObject(id obj) {
+    if (!obj) return;
+    @try {
+        Ivar iv = class_getInstanceVariable([obj class], "_iconController");
+        if (!iv) return;
+        id cur = object_getIvar(obj, iv);
+        if (cur) return;
+        id ic = WBFetchIconController();
+        if (!ic) return;
+        // KVC setValue:forKey: is 100% ARC-safe for both __strong and __weak ivars!
+        [obj setValue:ic forKey:@"_iconController"];
+        atomic_fetch_add(&gStatIconCtrlRepaired, 1);
+    } @catch (NSException *e) { (void)e; }
+}
+
+static void WBRepairSwitcherIconControllers(void) {
+    @try {
+        Class coordCls = objc_getClass("SBMainSwitcherControllerCoordinator");
+        id coord = (coordCls && [coordCls respondsToSelector:sel_registerName("sharedInstanceIfExists")])
+            ? ((id (*)(id, SEL))objc_msgSend)(coordCls, sel_registerName("sharedInstanceIfExists"))
+            : nil;
+        if (!coord) return;
+        Ivar mIv = class_getInstanceVariable([coord class], "_mainSwitcherModel");
+        id model = mIv ? object_getIvar(coord, mIv) : nil;
+        if (model) {
+            WBRepairIconControllerOnObject(model);
+            Ivar rIv = class_getInstanceVariable([model class], "_recents");
+            id recents = rIv ? object_getIvar(model, rIv) : nil;
+            if (recents) {
+                WBRepairIconControllerOnObject(recents);
+            }
+        }
+    } @catch (NSException *e) { (void)e; }
+}
+
+static void hook_recentsAddToFront(id selfObj, SEL _cmd, id layout) {
+    WBRepairIconControllerOnObject(selfObj);
+    if (orig_recentsAddToFront) orig_recentsAddToFront(selfObj, _cmd, layout);
+    if ([selfObj respondsToSelector:sel_registerName("recents")]) {
+        NSArray *b = ((id (*)(id, SEL))objc_msgSend)(selfObj, sel_registerName("recents"));
+        atomic_store(&gStatRecentsAfterAdd, (int)b.count);
+    }
+}
 
 static BOOL WBClassOwnsSelector(Class cls, SEL sel) {
     if (!cls || !sel) return NO;
@@ -156,19 +220,39 @@ static void WBReloadConfig(void) {
 }
 
 static void WBWriteStatsFile(void) {
+    WBRepairSwitcherIconControllers();
     NSString *s = [NSString stringWithFormat:
         @"WindowBoost %s model=%s enabled=%d unlockSM=%d freeResize=%d keepStrip=%d liquidGlass=%d\n"
-         "mgBool=%d mgInt=%d mgCopyErr=%d\n"
-         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d fsStripProg=%d stageArea=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d liquidPills=%d\n",
+         "mgBool=%d mgInt=%d mgCopyErr=%d iconCtrlRepaired=%d recentsAfterAdd=%d\n"
+         "nearestSize=%d layoutGridNearest=%d dragHideStrip=%d fsStripProg=%d gridW=%d gridH=%d layoutAttrs=%d stripPref=%d stripOverlap=%d liquidPills=%d\n",
         WB_VERSION, WBModel, WBState.enabled, WBState.unlock_stage_manager,
         WBState.free_resize_grid, WBKeepLeftStripEnabled, WBLiquidGlassControlsEnabled,
         atomic_load(&gStatMGBool), atomic_load(&gStatMGInt), atomic_load(&gStatMGCopyErr),
+        atomic_load(&gStatIconCtrlRepaired), atomic_load(&gStatRecentsAfterAdd),
         atomic_load(&gStatNearestSize), atomic_load(&gStatLayoutGridNearest), atomic_load(&gStatDragHideStrip),
-        atomic_load(&gStatFsStripProg), atomic_load(&gStatStageArea),
+        atomic_load(&gStatFsStripProg),
         atomic_load(&gStatGridW), atomic_load(&gStatGridH),
         atomic_load(&gStatLayoutAttrs), atomic_load(&gStatStripPref), atomic_load(&gStatStripOverlap),
         atomic_load(&gStatLiquidPills)];
     [s writeToFile:@"/tmp/wb_live_stats.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+
+    // Lightweight summary of SBMainSwitcherControllerCoordinator & SBRecentAppLayouts
+    @try {
+        Class coordCls = objc_getClass("SBMainSwitcherControllerCoordinator");
+        id coord = (coordCls && [coordCls respondsToSelector:sel_registerName("sharedInstanceIfExists")])
+            ? ((id (*)(id, SEL))objc_msgSend)(coordCls, sel_registerName("sharedInstanceIfExists"))
+            : nil;
+        NSUInteger pubCount = 0;
+        if (coord && [coord respondsToSelector:sel_registerName("recentAppLayouts")]) {
+            id r = ((id (*)(id, SEL))objc_msgSend)(coord, sel_registerName("recentAppLayouts"));
+            if ([r isKindOfClass:[NSArray class]]) pubCount = [(NSArray *)r count];
+        }
+        id ic = WBFetchIconController();
+        NSString *diag = [NSString stringWithFormat:@"model=%s ver=%s iconController=%@ recentAppLayouts=%lu repaired=%d\n",
+                          WBModel, WB_VERSION, ic ? NSStringFromClass([ic class]) : @"nil",
+                          (unsigned long)pubCount, atomic_load(&gStatIconCtrlRepaired)];
+        [diag writeToFile:@"/tmp/wb_recents_diag.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    } @catch (NSException *e) { (void)e; }
 }
 
 // --- 1. Safe Non-M Stage Manager Unlock ---
@@ -374,6 +458,16 @@ static BOOL hook_dragWantsSceneResize(id selfObj, SEL _cmd, id appLayout) {
     return orig_dragWantsSceneResize ? orig_dragWantsSceneResize(selfObj, _cmd, appLayout) : YES;
 }
 
+static BOOL hook_dragMatchMoved(id selfObj, SEL _cmd, long long role, id appLayout) {
+    if (WBState.enabled && WBState.free_resize_grid) return YES;
+    return orig_dragMatchMoved ? orig_dragMatchMoved(selfObj, _cmd, role, appLayout) : YES;
+}
+
+static BOOL hook_fsWantsSceneResize(id selfObj, SEL _cmd, id appLayout) {
+    if (WBState.enabled && WBState.free_resize_grid) return YES;
+    return orig_fsWantsSceneResize ? orig_fsWantsSceneResize(selfObj, _cmd, appLayout) : YES;
+}
+
 static BOOL hook_rasterizeScaledApps(id selfObj, SEL _cmd) {
     if (WBState.enabled && WBState.free_resize_grid) return NO;
     return orig_rasterizeScaledApps ? orig_rasterizeScaledApps(selfObj, _cmd) : NO;
@@ -390,23 +484,6 @@ static double hook_fsStripProgress(id selfObj, SEL _cmd) {
     atomic_fetch_add(&gStatFsStripProg, 1);
     if (WBState.enabled && WBKeepLeftStripEnabled) return 1.0;
     return orig_fsStripProgress ? orig_fsStripProgress(selfObj, _cmd) : 1.0;
-}
-
-static CGRect hook_ctrlStageArea(
-    id selfObj, SEL _cmd,
-    id model, id attrs,
-    double dockHeight, CGRect bounds,
-    BOOL prefersStripHidden, BOOL prefersDockHidden,
-    double widthThreshold
-) {
-    atomic_fetch_add(&gStatStageArea, 1);
-    if (WBState.enabled && WBKeepLeftStripEnabled) {
-        prefersStripHidden = NO;
-        widthThreshold = 9999.0;
-    }
-    return orig_ctrlStageArea
-        ? orig_ctrlStageArea(selfObj, _cmd, model, attrs, dockHeight, bounds, prefersStripHidden, prefersDockHidden, widthThreshold)
-        : bounds;
 }
 
 static BOOL hook_fsWantsHoverDismissStrip(id selfObj, SEL _cmd) {
@@ -565,6 +642,14 @@ static id hook_layoutAttrsForBounds(
                 }
                 if ([attrs respondsToSelector:@selector(setMinimumDefaultWindowSize:)]) {
                     ((void (*)(id, SEL, CGSize))objc_msgSend)(attrs, @selector(setMinimumDefaultWindowSize:), CGSizeMake(240.0, 220.0));
+                }
+                if ([attrs respondsToSelector:@selector(gridWidths)] && [attrs respondsToSelector:@selector(setGridWidths:)]) {
+                    id gw = ((id (*)(id, SEL))objc_msgSend)(attrs, @selector(gridWidths));
+                    if (gw) ((void (*)(id, SEL, id))objc_msgSend)(attrs, @selector(setGridWidths:), WBBuildFreeformSteps(gw, 240.0));
+                }
+                if ([attrs respondsToSelector:@selector(gridHeights)] && [attrs respondsToSelector:@selector(setGridHeights:)]) {
+                    id gh = ((id (*)(id, SEL))objc_msgSend)(attrs, @selector(gridHeights));
+                    if (gh) ((void (*)(id, SEL, id))objc_msgSend)(attrs, @selector(setGridHeights:), WBBuildFreeformSteps(gh, 220.0));
                 }
             }
         } @catch (NSException *e) { (void)e; }
@@ -890,7 +975,7 @@ static void WBInstallSpringBoardHooks(void) {
         }
     }
 
-    // 2. SBDisplayItemLayoutGrid: True 8pt aligned freeform resize!
+    // 2. SBDisplayItemLayoutGrid: True 8pt aligned freeform resize + dense grid for native FBSScene reflow!
     Class layoutGrid = objc_getClass("SBDisplayItemLayoutGrid");
     if (layoutGrid) {
         Method mNP = class_getInstanceMethod(layoutGrid, sel_registerName("nearestGridSizeForProposedSize:inBounds:contentOrientation:layoutRestrictionInfo:screenScale:chamoisLayoutAttributes:"));
@@ -926,6 +1011,8 @@ static void WBInstallSpringBoardHooks(void) {
         if (mHS && method_getNumberOfArguments(mHS) == 2) orig_dragExceedsWidthHideStrip = (BOOL (*)(id, SEL))method_setImplementation(mHS, (IMP)hook_dragExceedsWidthHideStrip);
         Method mWR = class_getInstanceMethod(dragMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"));
         if (mWR && method_getNumberOfArguments(mWR) == 3) orig_dragWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(mWR, (IMP)hook_dragWantsSceneResize);
+        Method mMM = class_getInstanceMethod(dragMod, sel_registerName("isLayoutRoleMatchMovedToScene:inAppLayout:"));
+        if (mMM && method_getNumberOfArguments(mMM) == 4) orig_dragMatchMoved = (BOOL (*)(id, SEL, long long, id))method_setImplementation(mMM, (IMP)hook_dragMatchMoved);
     }
     Class fsMod = objc_getClass("SBFullScreenContinuousExposeSwitcherModifier");
     if (fsMod) {
@@ -935,6 +1022,10 @@ static void WBInstallSpringBoardHooks(void) {
         if (m2 && method_getNumberOfArguments(m2) == 2) orig_fsStripProgress = (double (*)(id, SEL))method_setImplementation(m2, (IMP)hook_fsStripProgress);
         Method m3 = class_getInstanceMethod(fsMod, sel_registerName("_wantsContinuousExposeHoverGestureForDismissingStrip"));
         if (m3 && method_getNumberOfArguments(m3) == 2) orig_fsWantsHoverDismissStrip = (BOOL (*)(id, SEL))method_setImplementation(m3, (IMP)hook_fsWantsHoverDismissStrip);
+        if (WBClassOwnsSelector(fsMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"))) {
+            Method m4 = class_getInstanceMethod(fsMod, sel_registerName("wantsSceneResizesHostedContextForAppLayout:"));
+            if (m4 && method_getNumberOfArguments(m4) == 3) orig_fsWantsSceneResize = (BOOL (*)(id, SEL, id))method_setImplementation(m4, (IMP)hook_fsWantsSceneResize);
+        }
     }
     Class ovModel = objc_getClass("SBChamoisOverlappingModel");
     if (ovModel) {
@@ -947,14 +1038,6 @@ static void WBInstallSpringBoardHooks(void) {
     if (ovCtrl) {
         Method mC = class_getInstanceMethod(ovCtrl, sel_registerName("_widthThresholdToHideContinuousExposeStripForModel:chamoisLayoutAttributes:bounds:"));
         if (mC && method_getNumberOfArguments(mC) == 5) orig_ctrlWidthThreshold = (double (*)(id, SEL, id, id, CGRect))method_setImplementation(mC, (IMP)hook_ctrlWidthThreshold);
-        Method mSA = class_getInstanceMethod(ovCtrl, sel_registerName("_stageAreaForModel:chamoisLayoutAttributes:floatingDockHeight:bounds:prefersStripHidden:prefersDockHidden:widthThresholdToHideContinuousExposeStrip:"));
-        if (mSA && method_getNumberOfArguments(mSA) == 9) {
-            char ret[48] = {0};
-            method_getReturnType(mSA, ret, sizeof(ret));
-            if (strstr(ret, "CGRect")) {
-                orig_ctrlStageArea = (CGRect (*)(id, SEL, id, id, double, CGRect, BOOL, BOOL, double))method_setImplementation(mSA, (IMP)hook_ctrlStageArea);
-            }
-        }
     }
     Class destMod = objc_getClass("SBContinuousExposeWindowDragDestinationSwitcherModifier");
     if (destMod) {
@@ -1011,7 +1094,17 @@ static void WBInstallSpringBoardHooks(void) {
         if (mV) orig_topAffordanceViewDidLoad = (void (*)(id, SEL))method_setImplementation(mV, (IMP)hook_topAffordanceViewDidLoad);
     }
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+    // 7. Repair nil _iconController in SBRecentAppLayouts / SBAppSwitcherModel (fixes M2 empty strip & switcher!)
+    Class recCls = objc_getClass("SBRecentAppLayouts");
+    if (recCls) {
+        Method mAdd = class_getInstanceMethod(recCls, sel_registerName("addToFront:"));
+        if (mAdd && WBClassOwnsSelector(recCls, sel_registerName("addToFront:"))) {
+            orig_recentsAddToFront = (void (*)(id, SEL, id))method_setImplementation(mAdd, (IMP)hook_recentsAddToFront);
+        }
+    }
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        WBRepairSwitcherIconControllers();
         WBWriteStatsFile();
         [NSTimer scheduledTimerWithTimeInterval:5.0 repeats:YES block:^(NSTimer *t) {
             (void)t;

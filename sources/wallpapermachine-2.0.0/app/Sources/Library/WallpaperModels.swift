@@ -151,7 +151,7 @@ struct WallpaperGlobalSettings: Equatable {
     var targetFPS: Int = 60
     var renderScale: Double = 1.0
     var muted: Bool = true
-    var volume: Double = 0.0
+    var volume: Double = 0.65
     var pauseWhenAppOpen: Bool = true
     var pauseDuringVirtualMac: Bool = true
     var pauseDuringGameMode: Bool = true
