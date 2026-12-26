@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Package com.tony.webcompat 1.1.0-1: unified iPadOS 16-17 Safari/WebKit modern API Polyfills pack."""
-import bz2
+"""Package com.tony.webcompat 1.2.0-1: unified iPadOS 16-17 Safari/WebKit modern API Polyfills pack."""
+import bz2, plistlib, subprocess, tempfile
 import gzip
 import hashlib
 import io
@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent
 PACKAGE = 'com.tony.webcompat'
-VERSION = '1.1.0-1'
+VERSION = '1.2.0-1'
 
 CONTROL = f'''Package: {PACKAGE}
 Name: Tony Web & Login Compat
@@ -23,8 +23,8 @@ Maintainer: widmonstertony
 Author: widmonstertony
 Section: Tweaks
 Priority: optional
-Depends: firmware (>= 16.0), firmware (<< 18.0), com.ps.polyfills
-Description: Unified lightweight Safari/WebKit compatibility pack for iPadOS 16-17 (requires Polyfills). Backports Safari 16.4/17/18/26 APIs: Constructable Stylesheets, attachInternals, SharedWorker (16.1), Popover, checkVisibility, URL.parse/canParse, AbortSignal.any/timeout, requestIdleCallback, Promise.withResolvers/try, Object/Map.groupBy, Set methods, RegExp.escape, and ES2023 Array shims.
+Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate (>= 0.9.5000)
+Description: 自带网页脚本加载器，无需另装 Polyfills 或添加其他源。兼容现有 Polyfills。 Built-in iOS/iPadOS 16-17 WebKit script loader. Uses existing Polyfills if loaded. Backports Safari 16.4/17/18/26 APIs: Constructable Stylesheets, attachInternals, SharedWorker (16.1), Popover, checkVisibility, URL.parse/canParse, AbortSignal.any/timeout, requestIdleCallback, Promise.withResolvers/try, Object/Map.groupBy, Set methods, RegExp.escape, and ES2023 Array shims.
 Rootless: true
 '''
 
@@ -63,8 +63,30 @@ def write_deb(control_gz, data_gz):
     return bytes(out)
 
 
+def build_loader():
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        with (work / 'Embedded.h').open('w') as header:
+            for name, filename in [('TWEarly','A_1_SharedWorker161.js'),('TWCompat','A_2_WebCompat16.js')]:
+                data = (ROOT / 'scripts' / filename).read_bytes()
+                header.write(f'static const unsigned char {name}Data[] = {{' + ','.join(map(str,data)) + '};\n')
+                header.write(f'#define {name} [[NSString alloc] initWithBytes:{name}Data length:sizeof({name}Data) encoding:NSUTF8StringEncoding]\n')
+        binary = work / 'TonyWebCompat.dylib'
+        subprocess.run(['xcrun','--sdk','iphoneos','clang','-dynamiclib','-arch','arm64','-arch','arm64e',
+            '-miphoneos-version-min=16.0','-fobjc-arc','-Os','-Wall','-Wextra','-Werror',
+            '-framework','UIKit','-framework','Foundation','-framework','WebKit','-I',temp,
+            '-Wl,-install_name,/var/jb/usr/lib/TweakInject/TonyWebCompat.dylib',
+            str(ROOT/'Loader.m'),'-o',str(binary)],check=True)
+        subprocess.run(['codesign','-f','-s','-',binary],check=True)
+        subprocess.run(['codesign','--verify','--strict',binary],check=True)
+        return binary.read_bytes()
+
+
 def build():
     data_files = [
+        ('var/jb/usr/lib/TweakInject/TonyWebCompat.dylib',build_loader(),0o755),
+        ('var/jb/usr/lib/TweakInject/TonyWebCompat.plist',
+         plistlib.dumps({'Filter':{'Bundles':['com.apple.mobilesafari','com.apple.SafariViewService','com.apple.WebKit']}}),0o644),
         ('var/jb/Library/Application Support/Polyfills/scripts-priority/16.2/A_1_SharedWorker161.js',
          (ROOT / 'scripts/A_1_SharedWorker161.js').read_bytes(), 0o644),
         ('var/jb/Library/Application Support/Polyfills/scripts-priority/16.4/A_2_WebCompat16.js',
@@ -79,7 +101,7 @@ def build():
     index_path = REPO / 'Packages'
     stanzas = [s for s in index_path.read_text().strip().split('\n\n')
                if not s.startswith(f'Package: {PACKAGE}\n')]
-    stanza = CONTROL + f'Filename: {out_path.relative_to(REPO)}\nSize: {len(pkg_bytes)}'
+    stanza = CONTROL + 'Depiction: https://widmonstertony.github.io/tonyrepo/depictions/webcompat.html\n' + f'Filename: {out_path.relative_to(REPO)}\nSize: {len(pkg_bytes)}'
     for label, alg in [('MD5sum', 'md5'), ('SHA1', 'sha1'), ('SHA256', 'sha256')]:
         stanza += f'\n{label}: {hashlib.new(alg, pkg_bytes).hexdigest()}'
     stanzas.append(stanza)

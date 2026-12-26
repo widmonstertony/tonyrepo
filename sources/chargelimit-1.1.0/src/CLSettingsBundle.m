@@ -49,7 +49,8 @@ static const void *kCLSpecsAssocKey = &kCLSpecsAssocKey;
     CLChargeConfig cfg;
     uint64_t dstate;
     uint64_t dpid;
-    BOOL daemonRunning;
+    BOOL daemonRunning, checking;
+    NSUInteger generation;
     char driverName[64];
     char model[64];
     char build[32];
@@ -78,7 +79,7 @@ static BOOL CLQuickPingDaemon(uint64_t *stateOut, uint64_t *pidOut) {
             dispatch_semaphore_signal(sem);
         }) != NOTIFY_STATUS_OK)
         return NO;
-    notify_post(CL_PING);
+    if (notify_post(CL_PING) != NOTIFY_STATUS_OK) { notify_cancel(token); return NO; }
     long res = dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 800 * NSEC_PER_MSEC));
     notify_cancel(token);
     uint64_t st = CLReadNotifyU64(CL_STATE);
@@ -103,7 +104,26 @@ static CLSettingsLiveBox *CLGetOrRefreshBox(id selfObj, BOOL forceRefresh) {
         sysctlbyname("kern.osversion", box->build, &bl, NULL, 0);
 
         box->cfg = CLReadConfig();
-        box->daemonRunning = CLQuickPingDaemon(&box->dstate, &box->dpid);
+        // A sleeping daemon or a slow IOKit read can outlast the first ping.
+        // Never block Preferences or publish a reply belonging to a previous refresh.
+        NSUInteger generation = ++box->generation;
+        box->checking = YES;
+        __weak id owner = selfObj;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            uint64_t state = 0, pid = 0;
+            BOOL live = CLQuickPingDaemon(&state, &pid);
+            if (!live) live = CLQuickPingDaemon(&state, &pid);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                id controller = owner;
+                if (!controller || box->generation != generation ||
+                    objc_getAssociatedObject(controller, kCLLiveAssocKey) != box) return;
+                box->checking = NO;
+                box->daemonRunning = live;
+                box->dstate = live ? state : 0;
+                box->dpid = live ? pid : 0;
+                [controller reloadSpecifiers];
+            });
+        });
 
         CLBatteryServiceList list;
         if (CLOpenBatteryServices(&list) > 0) {
@@ -246,6 +266,7 @@ static id CLSpecifiers(id selfObj, SEL _cmd) {
                                               target:selfObj set:NULL get:NULL
                                               detail:Nil cell:CLPSButtonCell edit:Nil];
     [fullBtn setButtonAction:sel_registerName("actionToggleFullOnce:")];
+    CLSpecSetProp(fullBtn, @(!box->checking && box->daemonRunning), @"enabled");
     [list addObject:fullBtn];
 
     id refreshBtn = [psSpecCls preferenceSpecifierNamed:@"刷新实时电池数据"
@@ -323,7 +344,8 @@ static id CLReadAdapterInfo(id selfObj, SEL _cmd, id spec) {
 static id CLReadDaemonState(id selfObj, SEL _cmd, id spec) {
     (void)_cmd; (void)spec;
     CLSettingsLiveBox *box = CLGetOrRefreshBox(selfObj, NO);
-    if (!box->daemonRunning) return @"未运行";
+    if (box->checking) return @"正在检测…";
+    if (!box->daemonRunning) return @"未收到响应，点刷新重试";
     CLControlMethod active = (CLControlMethod)((box->dstate & CL_STATE_METHOD_MASK) >> CL_STATE_METHOD_SHIFT);
     return [NSString stringWithFormat:@"运行中 %s · %@", CL_VERSION, @(CLMethodName(active))];
 }

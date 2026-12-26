@@ -11,7 +11,8 @@
   </style>
 </head>
 <body>
-  <h1>ChargeLimitControl 1.0.4</h1>
+  <h1>ChargeLimitControl 1.1.0-3</h1>
+  <p>设置页在后台检查守护进程，首次超时自动重试。两次均无应答时显示“未收到响应”，可点刷新复查。安装时检查服务是否注册。保留原充电阈值。适用于 iOS 和 iPadOS 16–17 rootless，需要 PreferenceLoader。</p>
   <p>Universal <code>arm64 + arm64e</code> battery charge limiter for iPadOS / iOS 16–17 rootless
     jailbreaks. Supports both AppleSMC (<code>AppleSmartBattery</code>, e.g. M2 iPad Pro) and
     legacy PMU (<code>IOPMPowerSource</code> / <code>AppleARMPMUCharger</code>, e.g. A10X iPad Pro)
@@ -30,7 +31,7 @@
   <h2>Controls</h2>
   <p>Configure in <strong>Settings → Charge Limit / 充电上限</strong> or via CLI:
     <code>/var/jb/usr/bin/chargelimitctl status|probe|on|off|set &lt;50-95&gt; [hysteresis]|reset</code>.</p>
-  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.0.4">Source and packaging</a></p>
+  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">Source and packaging</a></p>
   <hr>
   <h2>中文说明</h2>
   <p>适用于 iPadOS / iOS 16–17 rootless 越狱的通用 <code>arm64 + arm64e</code> 电池充电上限插件，同时兼容

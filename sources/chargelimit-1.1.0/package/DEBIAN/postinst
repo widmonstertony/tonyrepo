@@ -14,9 +14,14 @@ chmod 755 /var/jb/usr/libexec/chargelimitd /var/jb/usr/bin/chargelimitctl >/dev/
 /var/jb/bin/launchctl unload "$plist" >/dev/null 2>&1 || true
 /var/jb/bin/sleep 1 2>/dev/null || sleep 1 || true
 if ! /var/jb/bin/launchctl bootstrap system "$plist" 2>&1; then
-    /var/jb/bin/launchctl load -w "$plist" 2>&1 || true
+    /var/jb/bin/launchctl load -w "$plist" 2>&1 || echo "Checking existing service…"
 fi
 /var/jb/bin/sleep 2 2>/dev/null || sleep 2 || true
-echo 'ChargeLimitControl 1.0.4 已启动（无需重启用户空间或 SpringBoard）。'
+if ! /var/jb/bin/launchctl print system/com.tony.chargelimitd >/dev/null 2>&1 &&
+   ! /var/jb/bin/launchctl list com.tony.chargelimitd >/dev/null 2>&1; then
+    echo 'ChargeLimitControl 无法注册充电上限服务，请检查 launchctl。' >&2
+    exit 1
+fi
+echo 'ChargeLimitControl 1.1.0 已注册充电上限服务。'
 /var/jb/usr/bin/chargelimitctl status || true
 exit 0
