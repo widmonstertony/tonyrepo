@@ -1,3 +1,27 @@
+Package: com.tony.p2pguard
+Name: TonTon P2PGuard
+Version: 0.6.0-1
+Architecture: iphoneos-arm64
+Section: Utilities
+Rootless: true
+Priority: optional
+Author: widmonstertony
+Maintainer: widmonstertony
+Depends: firmware (>= 16.1), uikittools
+Installed-Size: 17824
+Homepage: https://github.com/widmonstertony/thunder-guard/tree/main/iPad
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html
+Icon: https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.png
+Description: iPhone / iPad network map and per-app BitTorrent controls (preview)
+ Requires OS support for network content filtering and shared groups.
+ No automatic filter activation. Do not install alongside the IPA.
+ 预览版。安装不代表过滤已启用。需要系统允许网络扩展，卸载前请先在护栏内关闭过滤。
+Filename: debs/com.tony.p2pguard_0.6.0-1_iphoneos-arm64.deb
+Size: 5002060
+MD5sum: 07b1462514177827cc73e82be624a7ed
+SHA1: 08d66b560ebd1fa3eb10a5d03e42c3e275703af0
+SHA256: 0429d1153cbb041268ab8a892669481f363e68b6326a16b6883b40b1d2ea9ea4
+
 Package: local.pogo.go-info
 Name: GO 信息显示
 Version: 0.6.28
