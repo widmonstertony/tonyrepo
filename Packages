@@ -159,21 +159,23 @@ SHA256: ed72d79ed962a15c40fd742d391ec8a85b0ee5cc07a0d8633ea0e9c532f1c60c
 
 Package: com.tony.clashstability
 Name: Clash Stability
-Version: 1.2.7
+Version: 1.2.8
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Tweaks
 Priority: optional
 Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate, coreutils
-Description: Single installer for verified iPad14,6/16.1 and iPad7,2/17.7.11 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
+Conflicts: com.codex.clashstability, com.codex.clashstability17, com.codex.clashid16refresh, com.codex.clashiphone16observer
+Replaces: com.codex.clashstability, com.codex.clashstability17, com.codex.clashid16refresh, com.codex.clashiphone16observer
+Description: Single installer for verified iPad14,6/16.1, iPad7,2/17.7.11 and iPhone10,6/16.7.16 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
-Filename: debs/com.tony.clashstability_1.2.7_iphoneos-arm64.deb
-Size: 325416
-MD5sum: 8cb1909ad21e94a2bd62e54a4846671e
-SHA1: b2bab134256aa6f9b107b1484320c43e31239595
-SHA256: 4934ca69428f22e68c57ede9c2442f80392d8f52de17eddf47fe75125988215f
+Filename: debs/com.tony.clashstability_1.2.8_iphoneos-arm64.deb
+Size: 375712
+MD5sum: 5bc7b59b3917cf257b15d537eba7345d
+SHA1: 336612fbdb7a79a2c5d175dde767123c455c6366
+SHA256: 700902d54822b113c6e2a967546414aef81ad087fcb4ca08431e4a38ccea6c25
 
 Package: com.tony.iosmcp-safevision
 Name: iOS MCP SafeVision
