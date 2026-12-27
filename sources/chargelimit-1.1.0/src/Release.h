@@ -1,7 +1,7 @@
 #ifndef CL_RELEASE_H
 #define CL_RELEASE_H
 
-#define CL_VERSION "1.1.0"
+#define CL_VERSION "1.1.0-5"
 
 #define CL_DOMAIN CFSTR("com.tony.chargelimit")
 #define CL_MOBILE_USER CFSTR("mobile")

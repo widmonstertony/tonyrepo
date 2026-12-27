@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,36 +11,19 @@
   </style>
 </head>
 <body>
-  <h1>ChargeLimitControl 1.1.0-3</h1>
-  <p>设置页在后台检查守护进程，首次超时自动重试。两次均无应答时显示“未收到响应”，可点刷新复查。安装时检查服务是否注册。保留原充电阈值。适用于 iOS 和 iPadOS 16–17 rootless，需要 PreferenceLoader。</p>
-  <p>Universal <code>arm64 + arm64e</code> battery charge limiter for iPadOS / iOS 16–17 rootless
-    jailbreaks. Supports both AppleSMC (<code>AppleSmartBattery</code>, e.g. M2 iPad Pro) and
-    legacy PMU (<code>IOPMPowerSource</code> / <code>AppleARMPMUCharger</code>, e.g. A10X iPad Pro)
-    devices.</p>
-  <h2>How it works</h2>
-  <p>Targets <code>IOPMPowerSource</code> first (and all built-in battery services) with
-    <code>com.apple.private.iopmps.property-override</code> entitlements, suppresses iOS
-    <code>PowerUISmartChargeClient</code>, and automatically escalates across three hardware tiers:
-    <code>PredictiveChargingInhibit</code> (bypass) → <code>IsCharging = NO</code> →
-    <code>ExternalConnected = NO</code> (inflow cut). Default policy stops charging at
-    <strong>80%</strong> and resumes at <strong>75%</strong>, with a hard safety floor at ≤ 10%,
-    on disable, daemon exit, or package removal.</p>
-  <p class="note"><strong>No restart needed:</strong> runs as a lightweight event-driven root
-    LaunchDaemon with zero code injection into SpringBoard or backboardd. Installing or changing
-    settings takes effect immediately without affecting VirtualMac.</p>
-  <h2>Controls</h2>
-  <p>Configure in <strong>Settings → Charge Limit / 充电上限</strong> or via CLI:
-    <code>/var/jb/usr/bin/chargelimitctl status|probe|on|off|set &lt;50-95&gt; [hysteresis]|reset</code>.</p>
-  <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">Source and packaging</a></p>
-  <hr>
-  <h2>中文说明</h2>
-  <p>适用于 iPadOS / iOS 16–17 rootless 越狱的通用 <code>arm64 + arm64e</code> 电池充电上限插件，同时兼容
-    M2（<code>AppleSmartBattery</code> / AppleSMC）和 A10X（<code>IOPMPowerSource</code> / 旧 PMU）设备。</p>
-  <p>1.0.4 更新：包标识与后台服务统一改为 <code>com.tony.chargelimit</code>，修复 <code>chargelimitd.log</code> 日志中 UTF-8 中文乱码；已在实机 <code>iPad7,2</code>（17.7.11，<code>AppleARMPMUCharger</code>，0 mA 旁路停充）与 <code>iPad14,6</code>（16.1，<code>AppleSmartBattery</code>）完成验证。默认 <strong>80% 停充、75% 回充</strong>；电量 ≤ 10%、关闭开关、退出或卸载时强制恢复正常充电。</p>
-  <p>提示：旁路停充（Tier 1/2）生效时，电池电流会降至 ≈0 mA 但右上角闪电图标仍会保留；如需同时熄灭闪电图标，可在
-    <strong>设置 → Charge Limit / 充电上限 → 停充方式</strong> 中选择 <strong>Tier 3: ExternalConnected（硬件禁流）</strong>。</p>
-  <p>独立后台守护进程，<strong>不注入 SpringBoard 或 backboardd，安装与调参即刻生效，无需重启或关闭 VirtualMac</strong>。可在
-    <strong>设置 → Charge Limit / 充电上限</strong> 调节，或在终端执行
-    <code>sudo /var/jb/usr/bin/chargelimitctl probe</code> 进行 4 秒硬件旁路实测。</p>
+  <h1>ChargeLimitControl 1.1.0-5</h1>
+  <p>适用于 iOS 和 iPadOS 16–17 的 rootless 环境，支持 arm64 和 arm64e，需要 PreferenceLoader。从 Sileo 原位升级即可，原有上限、回充阈值和手动模式都会保留，无需重载桌面。</p>
+  <h2>配件连接与停充</h2>
+  <p>在「设置 → 充电上限」选择「自动」或「旁路」。自动模式先尝试旁路供电，若电池仍在充电，再尝试直接停充。即使电量超限，也不会自动切断外接供电。</p>
+  <p class="note">手动「禁流」可能影响配件识别。若插线时出现配件提示，请选择「旁路」并检查连接。</p>
+  <h2>默认上限为 80%，回充阈值为 75%</h2>
+  <p>为了给硬件留出响应时间，充电时从 79% 开始请求停充，2 秒后核对电流。仍有充电电流时会重试。电量可能停在 79%，系统估算也可能短时高于上限。插件不修改系统显示的百分比。</p>
+  <p>设置页提供电池健康度、循环次数、电流、功率和「本次临时充到 100%」。使用 <code>/var/jb/usr/bin/chargelimitctl status</code> 查看守护进程和最近的停充记录。</p>
+  <section lang="en">
+    <h2>Accessory compatibility</h2>
+    <p>On rootless iOS and iPadOS 16–17, update in Sileo and choose Auto or Bypass in Settings. Auto tries bypass first, then a direct charge stop. Only manual input cut can interrupt accessory detection by disconnecting external power.</p>
+    <p>With the default 80% ceiling, the first stop request occurs at 79% during charging. The daemon checks current after two seconds and retries if charging continues. Charging resumes at 75%. The displayed estimate can vary.</p>
+    <p><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">Source and packaging</a></p>
+  </section>
 </body>
 </html>

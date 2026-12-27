@@ -211,6 +211,7 @@ static inline bool CLReadBatterySnapshotFromService(io_service_t serv, CLBattery
 
     id instAmp = info[@"InstantAmperage"] ?: info[@"Amperage"];
     if ([instAmp isKindOfClass:[NSNumber class]]) {
+        out->has_amperage = true;
         out->instant_amperage_ma = (int)[instAmp longLongValue];
     }
     if ([info[@"Voltage"] isKindOfClass:[NSNumber class]]) {
@@ -453,16 +454,17 @@ static inline const char *CLMethodName(CLControlMethod m) {
         case CL_METHOD_PREDICTIVE: return "PredictiveChargingInhibit(旁路)";
         case CL_METHOD_ISCHARGING: return "IsCharging(停充)";
         case CL_METHOD_INFLOW:     return "ExternalConnected(禁流/消闪电)";
-        default:                   return "auto(三级自动)";
+        default:                   return "auto(旁路优先，必要时停充)";
     }
 }
 
 static inline const char *CLPowerFlowName(CLPowerFlowKind k) {
     switch (k) {
+        case CL_FLOW_UNKNOWN:          return "等待电流读数";
         case CL_FLOW_ON_BATTERY:       return "电池供电(未插电)";
         case CL_FLOW_CHARGING:         return "充电中";
         case CL_FLOW_BYPASS:           return "已停充(旁路直供电)";
-        case CL_FLOW_DISCHARGING_ON_AC:return "已停充(禁流/电池供电)";
+        case CL_FLOW_DISCHARGING_ON_AC:return "未充电(电池供电或外接状态待确认)";
     }
     return "未知";
 }

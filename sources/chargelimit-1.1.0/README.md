@@ -1,6 +1,16 @@
-# ChargeLimitControl 1.0.4
+# ChargeLimitControl 1.1.0-5
 
 Universal (`arm64` + `arm64e`) rootless battery charge limiter for iPadOS/iOS 16–17.
+
+## Charge ceiling and verification
+
+With an 80% ceiling and 5% hysteresis, the daemon checks every two seconds while charging near the ceiling (starting at 78%). It requests a stop at 79% on an active charge, or at 80% even if charging has already stopped. The one-point margin accounts for delayed readings and can leave the device at 79%. The configured resume threshold remains 75%.
+
+Two seconds after an inhibit request, verification requires a successful write, a current reading at or below zero, and a cleared charging flag. Automatic mode tries predictive inhibit, then direct stop. Continued current after that prompts another policy check after three seconds. A missing reading cannot confirm a stop. The one-time full-charge override and low-battery recovery still take precedence.
+
+Automatic mode preserves the accessory connection even above the ceiling or after repeated write failures. The command-line probe follows the same rule. Only manual input cut requests disconnection, which may interrupt accessory detection. An already high reading may remain above the ceiling on adapter power. The package does not change the displayed percentage.
+
+For a device test, start at or below the resume threshold. Use `chargelimitctl status` and `/var/mobile/Library/Logs/chargelimitd.log` to check for the stop command, the follow-up current reading and the highest percentage after the stop. An installation on an already stopped battery cannot validate a rising charge.
 
 ## Fixes in 1.0.4
 - Fixed UTF-8 log mojibake in `chargelimitd.m` (`NSString stringWithFormat:` now passes UTF-8 `NSString *` via `%@` instead of `%s`).

@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parent.parent
 OUT = SOURCE / 'build'
 PACKAGE = 'com.tony.chargelimit'
-VERSION = '1.1.0-3'
+VERSION = '1.1.0-5'
 ARCHS = ('arm64', 'arm64e')
 
 
@@ -160,7 +160,7 @@ def make_package():
         'Architecture: iphoneos-arm64\n'
         'Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. '
         'Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) '
-        'and one-tap Charge to 100% Once directly into Settings, with 3-tier bypass/stop-charge/inflow control.\n'
+        'and one-tap Charge to 100% Once directly into Settings, with current verification and accessory-friendly automatic stopping.\n'
         'Maintainer: widmonstertony\n'
         'Author: widmonstertony\n'
         'Section: Utilities\n'

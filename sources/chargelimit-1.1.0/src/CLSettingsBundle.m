@@ -165,7 +165,7 @@ static id CLSpecifiers(id selfObj, SEL _cmd) {
     // Group 1: iPadOS 18/26 Battery Health & Live Power Telemetry
     id healthGroup = [psSpecCls groupSpecifierWithName:@"电池健康与实时供电 / Battery Health"];
     NSString *healthFooter = [NSString stringWithFormat:
-        @"机型 %s (%s) · 驱动 %s。旁路直供电时电流约 0 mA，电池既不充入也不消耗（电量会停在当前值不变，属最护电池状态）；如需隐藏闪电图标并主动掉电，可在下方切到「禁流」。",
+        @"机型 %s (%s) · 驱动 %s。旁路直供电时电流约 0 mA，电量读数可能随系统估算变化。",
         box->model, box->build, box->driverName];
     CLSpecSetProp(healthGroup, healthFooter, @"footerText");
     [list addObject:healthGroup];
@@ -203,7 +203,7 @@ static id CLSpecifiers(id selfObj, SEL _cmd) {
     // Group 2: Charge Limit Controls
     id ctrlGroup = [psSpecCls groupSpecifierWithName:@"充电上限设置 / Charge Limit"];
     CLSpecSetProp(ctrlGroup,
-        @"默认「自动」按 旁路 → 停充 → 禁流 三级自适应。电量 ≤ 10% 时永远强制恢复充电，绝不导致关机充不进电。",
+        @"充电时提前 1 个百分点请求停充，2 秒后核对电流。自动模式优先旁路，必要时切换停充，保留外接供电。手动禁流可能影响配件识别。电量读数仍可能波动。",
         @"footerText");
     [list addObject:ctrlGroup];
 
@@ -317,6 +317,8 @@ static id CLReadChargeFlow(id selfObj, SEL _cmd, id spec) {
     if (box->daemonRunning && (box->dstate & CL_STATE_FULL_ONCE)) {
         return [NSString stringWithFormat:@"%d%% · 临时充至100%%", s->capacity];
     }
+    if (box->cfg.enabled && CLAtStopThreshold(box->cfg,s) && CLChargeStillFlowing(s))
+        return [NSString stringWithFormat:@"%d%% · 尚未停充",s->capacity];
     return [NSString stringWithFormat:@"%d%% · %@", s->capacity, @(CLPowerFlowName(flow))];
 }
 
@@ -324,6 +326,7 @@ static id CLReadCurrentPower(id selfObj, SEL _cmd, id spec) {
     (void)_cmd; (void)spec;
     const CLBatterySnapshot *s = &CLGetOrRefreshBox(selfObj, NO)->snap;
     if (!s->valid) return @"-";
+    if (!s->has_amperage) return @"等待电流读数";
     double watts = ((double)s->voltage_mv * (double)s->instant_amperage_ma) / 1000000.0;
     return [NSString stringWithFormat:@"%d mA · %.2f V (%.1f W)",
             s->instant_amperage_ma, s->voltage_mv / 1000.0, watts];
@@ -353,7 +356,7 @@ static id CLReadDaemonState(id selfObj, SEL _cmd, id spec) {
 static id CLReadPolicySummary(id selfObj, SEL _cmd, id spec) {
     (void)_cmd; (void)spec;
     CLChargeConfig cfg = CLGetOrRefreshBox(selfObj, NO)->cfg;
-    return [NSString stringWithFormat:@"%d%% 停充 / %d%% 回充",
+    return [NSString stringWithFormat:@"上限 %d%% / %d%% 回充",
             cfg.limit_percent, CLResumePercent(cfg)];
 }
 

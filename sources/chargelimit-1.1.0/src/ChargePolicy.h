@@ -25,6 +25,7 @@ typedef enum {
     CL_FLOW_CHARGING = 1,
     CL_FLOW_BYPASS = 2,
     CL_FLOW_DISCHARGING_ON_AC = 3,
+    CL_FLOW_UNKNOWN = 4,
 } CLPowerFlowKind;
 
 typedef struct {
@@ -43,6 +44,7 @@ typedef struct {
     bool predictive_inhibit;
     bool has_predictive_key;
     int instant_amperage_ma;    // mA (negative = discharging, ~0 = bypass, positive = charging)
+    bool has_amperage;
     int voltage_mv;
     double temperature_c;
     int cycle_count;
@@ -93,9 +95,9 @@ static inline CLControlMethod CLInitialMethodForConfig(CLChargeConfig cfg,
         cfg.method == CL_METHOD_INFLOW) {
         return cfg.method;
     }
+    // Do not inherit an input cut from a previous manual selection.
     if (current_active == CL_METHOD_PREDICTIVE ||
-        current_active == CL_METHOD_ISCHARGING ||
-        current_active == CL_METHOD_INFLOW) {
+        current_active == CL_METHOD_ISCHARGING) {
         return current_active;
     }
     return CL_METHOD_PREDICTIVE;
@@ -114,8 +116,36 @@ static inline double CLComputeHealthPercent(int design_mah, int nominal_mah) {
     return pct;
 }
 
-// 3-tier automatic escalation in AUTO mode if charging did not stop after verify delay:
-//   PREDICTIVE -> ISCHARGING -> INFLOW
+// Leave one displayed percentage point for delayed adapter/PMU updates.
+// Only preempt an actual charging session. A stopped battery already
+// below the configured ceiling does not need a new hardware command.
+static inline bool CLAtStopThreshold(CLChargeConfig cfg, const CLBatterySnapshot *s) {
+    cfg = CLNormalizeConfig(cfg);
+    return s && s->valid && s->adapter_present &&
+        (s->capacity >= cfg.limit_percent ||
+         (s->capacity == cfg.limit_percent-1 &&
+          (s->is_charging || s->instant_amperage_ma > 0)));
+}
+
+static inline bool CLChargeStillFlowing(const CLBatterySnapshot *s) {
+    return s && s->valid && (s->is_charging || s->instant_amperage_ma > 0);
+}
+
+static inline bool CLShouldPollSoon(CLChargeConfig cfg, const CLBatterySnapshot *s,
+                                    const CLPolicyState *state) {
+    return cfg.enabled && state && !state->charge_to_full_once && s && s->valid &&
+        (s->adapter_present || (state->inhibited && state->active_method == CL_METHOD_INFLOW)) &&
+        (s->capacity >= cfg.limit_percent-2 || state->inhibited)
+        && CLChargeStillFlowing(s);
+}
+
+static inline bool CLStopConfirmed(const CLBatterySnapshot *s, const CLPolicyState *state) {
+    return state && state->inhibited && !state->charge_to_full_once && s && s->valid &&
+        s->has_amperage && !CLChargeStillFlowing(s) && (s->adapter_present || state->active_method==CL_METHOD_INFLOW);
+}
+
+// Automatic fallback keeps the accessory attached. Only a manual selection
+// can ever request an input cut, including on failed writes and retries.
 // Returns true if active_method escalated and caller should re-apply inhibit.
 static inline bool CLHandleVerifyResult(CLChargeConfig cfg,
                                         const CLBatterySnapshot *snap,
@@ -123,27 +153,23 @@ static inline bool CLHandleVerifyResult(CLChargeConfig cfg,
     cfg = CLNormalizeConfig(cfg);
     if (!snap || !snap->valid || !state || !state->inhibited || state->charge_to_full_once)
         return false;
-    if (!snap->adapter_present || !CLSnapshotIsActivelyCharging(snap)) return false;
+    if (!cfg.enabled || snap->capacity <= CLResumePercent(cfg) ||
+        !snap->adapter_present || !CLChargeStillFlowing(snap)) return false;
     if (cfg.method != CL_METHOD_AUTO) return false;
 
     if (state->active_method == CL_METHOD_PREDICTIVE) {
         state->active_method = CL_METHOD_ISCHARGING;
         return true;
     }
-    if (state->active_method == CL_METHOD_ISCHARGING) {
-        state->active_method = CL_METHOD_INFLOW;
-        return true;
-    }
     return false;
 }
 
 static inline CLPowerFlowKind CLClassifyPowerFlow(const CLBatterySnapshot *snap) {
-    if (!snap || !snap->valid)
-        return CL_FLOW_ON_BATTERY;
+    if (!snap || !snap->valid) return CL_FLOW_UNKNOWN;
+    if (CLChargeStillFlowing(snap)) return CL_FLOW_CHARGING;
+    if (!snap->has_amperage) return CL_FLOW_UNKNOWN;
     if (!snap->external_connected && !snap->adapter_details_ac)
         return CL_FLOW_ON_BATTERY;
-    if (CLSnapshotIsActivelyCharging(snap))
-        return CL_FLOW_CHARGING;
     if (snap->external_connected && snap->instant_amperage_ma >= -150)
         return CL_FLOW_BYPASS;
     return CL_FLOW_DISCHARGING_ON_AC;
@@ -202,6 +228,9 @@ static inline CLChargeAction CLEvaluateChargePolicy(CLChargeConfig cfg,
     // 4. At or below resume threshold: always allow charging again (even if Tier 3 hid
     //    ExternalConnected / AdapterDetails while inhibited!).
     if (snap->capacity <= resume) {
+        // Start the next automatic cycle with native bypass.
+        if (state->inhibited && cfg.method==CL_METHOD_AUTO)
+            state->active_method=CL_METHOD_PREDICTIVE;
         bool need_allow = state->inhibited || snap->predictive_inhibit ||
                           (snap->adapter_present && (!snap->is_charging || !snap->external_connected));
         state->inhibited = false;
@@ -211,18 +240,18 @@ static inline CLChargeAction CLEvaluateChargePolicy(CLChargeConfig cfg,
     // 5. Cable unplugged (with Tier 3 inflow-cut self-reset guard).
     if (!snap->adapter_present) {
         if (state->inhibited && state->active_method == CL_METHOD_INFLOW) {
-            return CL_ACTION_NONE;
+            return CLChargeStillFlowing(snap) ? CL_ACTION_INHIBIT_CHARGE : CL_ACTION_NONE;
         }
         bool need_reset = state->inhibited || snap->predictive_inhibit;
         state->inhibited = false;
         return need_reset ? CL_ACTION_ALLOW_CHARGE : CL_ACTION_NONE;
     }
 
-    // 6. At or above limit: assert inhibit (and re-assert if powerd cleared it).
-    if (snap->capacity >= cfg.limit_percent) {
+    // 6. Leave external power connected even if the gauge drifts above the cap.
+    if (CLAtStopThreshold(cfg, snap)) {
         bool was_inhibited = state->inhibited;
         state->inhibited = true;
-        if (!was_inhibited || CLSnapshotIsActivelyCharging(snap) ||
+        if (!was_inhibited || CLChargeStillFlowing(snap) ||
             (state->active_method == CL_METHOD_INFLOW && snap->external_connected)) {
             return CL_ACTION_INHIBIT_CHARGE;
         }
@@ -231,7 +260,7 @@ static inline CLChargeAction CLEvaluateChargePolicy(CLChargeConfig cfg,
 
     // 7. Hysteresis deadband (resume < capacity < limit):
     if (state->inhibited) {
-        if (CLSnapshotIsActivelyCharging(snap) ||
+        if (CLChargeStillFlowing(snap) ||
             (state->active_method == CL_METHOD_INFLOW && snap->external_connected)) {
             return CL_ACTION_INHIBIT_CHARGE;
         }

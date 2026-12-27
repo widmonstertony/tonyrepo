@@ -22,6 +22,17 @@ static int CLInterestCount = 0;
 static CLChargeConfig CLConfig;
 static CLPolicyState CLState = { .inhibited = false, .active_method = CL_METHOD_PREDICTIVE, .charge_to_full_once = false };
 static bool CLVerifyPending = false;
+static bool CLNearPending = false;
+static unsigned CLVerifyGeneration = 0;
+static void CLCancelVerify(void) { ++CLVerifyGeneration; CLVerifyPending=false; }
+static void CLEvaluateNow(const char *reason);
+static void CLWatchNearLimit(const CLBatterySnapshot *snap) {
+    if (CLNearPending || !CLShouldPollSoon(CLConfig,snap,&CLState)) return;
+    CLNearPending=true;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2*NSEC_PER_SEC), CLQueue, ^{
+        @autoreleasepool { CLNearPending=false; CLEvaluateNow("near-limit"); }
+    });
+}
 static uint32_t CLLastWriteKR = 0;
 static int CLStateToken = -1;
 static int CLLastKRToken = -1;
@@ -64,12 +75,12 @@ static void CLPublishState(const CLBatterySnapshot *snap) {
     if (CLStateToken < 0) return;
     uint64_t packed = CL_STATE_RUNNING;
     if (CLConfig.enabled) packed |= CL_STATE_ENABLED;
-    if (CLState.inhibited) packed |= CL_STATE_INHIBITED;
+    if (CLStopConfirmed(snap, &CLState) && CLLastWriteKR==KERN_SUCCESS) packed |= CL_STATE_INHIBITED;
     if (CLServices.has_smart_battery) packed |= CL_STATE_SMART_BAT;
     if (CLHasIOKitWriterSymbol()) packed |= CL_STATE_DLSYM_OK;
     if (CLServices.used_single_key) packed |= CL_STATE_SINGLE_KEY;
     if (CLState.charge_to_full_once) packed |= CL_STATE_FULL_ONCE;
-    if (snap && snap->valid && CLClassifyPowerFlow(snap) == CL_FLOW_BYPASS)
+    if (snap && snap->valid && !CLChargeStillFlowing(snap) && CLClassifyPowerFlow(snap) == CL_FLOW_BYPASS)
         packed |= CL_STATE_BYPASS_OK;
     packed |= (((uint64_t)(CLState.active_method & 0x7)) << CL_STATE_METHOD_SHIFT);
     packed |= (((uint64_t)(CLConfig.limit_percent & 0xFF)) << CL_STATE_LIMIT_SHIFT);
@@ -86,6 +97,7 @@ static void CLPublishState(const CLBatterySnapshot *snap) {
 static void CLScheduleVerifyCheck(void);
 
 static kern_return_t CLApplyInhibitWithErrorEscalation(const char *reason, const CLBatterySnapshot *snap) {
+    CLState.active_method = CLInitialMethodForConfig(CLConfig, CLState.active_method);
     kern_return_t kr = CLWriteInhibit(&CLServices, CLState.active_method);
     while (kr != KERN_SUCCESS && CLConfig.method == CL_METHOD_AUTO) {
         if (CLState.active_method == CL_METHOD_PREDICTIVE) {
@@ -93,11 +105,6 @@ static kern_return_t CLApplyInhibitWithErrorEscalation(const char *reason, const
                 @"Tier 1 Predictive failed ([%@]); escalating to Tier 2 IsCharging",
                 CLFormatServiceKRs(&CLServices)]);
             CLState.active_method = CL_METHOD_ISCHARGING;
-        } else if (CLState.active_method == CL_METHOD_ISCHARGING) {
-            CLLogMessage([NSString stringWithFormat:
-                @"Tier 2 IsCharging failed ([%@]); escalating to Tier 3 ExternalConnected(inflow)",
-                CLFormatServiceKRs(&CLServices)]);
-            CLState.active_method = CL_METHOD_INFLOW;
         } else {
             break;
         }
@@ -131,20 +138,24 @@ static void CLEvaluateNow(const char *reason) {
         return;
     }
 
+    CLWatchNearLimit(&snap);
     bool wasInhibited = CLState.inhibited;
+    CLControlMethod previous = CLState.active_method;
     CLChargeAction action = CLEvaluateChargePolicy(CLConfig, &snap, &CLState);
+    if (!CLState.inhibited || previous!=CLState.active_method) CLCancelVerify();
+    if (action == CL_ACTION_NONE && CLState.inhibited && snap.adapter_present &&
+        CLLastWriteKR != KERN_SUCCESS) action = CL_ACTION_INHIBIT_CHARGE;
     if (action == CL_ACTION_INHIBIT_CHARGE) {
-        // Avoid hammering the PMU during the 10-second verification settle window on rapid IOKit bursts.
+        // Avoid hammering the PMU during the verification window on rapid IOKit bursts.
         bool force = (strcmp(reason, "prefs") == 0 || strcmp(reason, "startup") == 0);
         if (wasInhibited && CLVerifyPending && !force) {
             CLPublishState(&snap);
             return;
         }
         CLDisableSystemSmartCharging();
-        kern_return_t kr = CLApplyInhibitWithErrorEscalation(reason, &snap);
-        if (kr == KERN_SUCCESS) {
-            CLScheduleVerifyCheck();
-        }
+        CLApplyInhibitWithErrorEscalation(reason, &snap);
+        // Even a failed final write needs a measured retry.
+        CLScheduleVerifyCheck();
     } else if (action == CL_ACTION_ALLOW_CHARGE) {
         kern_return_t kr = CLResetCharging(&CLServices);
         CLLastWriteKR = (uint32_t)kr;
@@ -172,27 +183,43 @@ static void CLEvaluateNow(const char *reason) {
 static void CLScheduleVerifyCheck(void) {
     if (CLVerifyPending) return;
     CLVerifyPending = true;
-    // Wait 10 seconds so gas-gauge / PMU telemetry settles before escalating tiers.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC), CLQueue, ^{
+    const unsigned generation=++CLVerifyGeneration;
+    const CLControlMethod method=CLState.active_method;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2*NSEC_PER_SEC), CLQueue, ^{
         @autoreleasepool {
-            CLVerifyPending = false;
+            if (generation!=CLVerifyGeneration) return;
+            CLVerifyPending=false;
+            if (!CLConfig.enabled || !CLState.inhibited || CLState.charge_to_full_once ||
+                method!=CLState.active_method) return;
             CLBatterySnapshot snap;
-            if (!CLReadBatterySnapshot(&CLServices, &snap)) return;
-            if (CLHandleVerifyResult(CLConfig, &snap, &CLState)) {
-                CLLogMessage([NSString stringWithFormat:
-                    @"Verify still charging (chg=%d ext=%d amp=%dmA); escalating to %@",
-                    snap.is_charging ? 1 : 0, snap.external_connected ? 1 : 0,
-                    snap.instant_amperage_ma, @(CLMethodName(CLState.active_method))]);
-                kern_return_t kr = CLApplyInhibitWithErrorEscalation("verify-escalate", &snap);
-                if (kr == KERN_SUCCESS && CLState.active_method != CL_METHOD_INFLOW) {
-                    CLScheduleVerifyCheck();
-                }
-            } else if (CLState.inhibited) {
-                CLLogMessage([NSString stringWithFormat:
-                    @"Verify ok: cap=%d%% flow=%@ chg=%d ext=%d amp=%dmA method=%@",
-                    snap.capacity, @(CLPowerFlowName(CLClassifyPowerFlow(&snap))),
-                    snap.is_charging ? 1 : 0, snap.external_connected ? 1 : 0,
-                    snap.instant_amperage_ma, @(CLMethodName(CLState.active_method))]);
+            if (!CLReadBatterySnapshot(&CLServices,&snap)) {CLPublishState(NULL);return;}
+            if (snap.capacity<=CLResumePercent(CLConfig) || (!snap.adapter_present && method!=CL_METHOD_INFLOW)) {
+                CLEvaluateNow("verify-policy");
+                return;
+            }
+            if (CLHandleVerifyResult(CLConfig,&snap,&CLState)) {
+                CLApplyInhibitWithErrorEscalation("verify-escalate",&snap);
+                CLScheduleVerifyCheck();
+            } else if (!CLStopConfirmed(&snap,&CLState) || CLLastWriteKR!=KERN_SUCCESS) {
+                CLLogStateOnce(@"stop-unconfirmed",[NSString stringWithFormat:
+                    @"Stop unconfirmed cap=%d%% chg=%d hasAmp=%d amp=%dmA raw=%dmAh kr=0x%x",
+                    snap.capacity,snap.is_charging,snap.has_amperage,snap.instant_amperage_ma,
+                    snap.raw_current_capacity_mah,CLLastWriteKR]);
+                // No higher tier or manually selected method. Rate limit
+                // repeated commands, re-read policy before each retry.
+                CLVerifyPending=true;
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3*NSEC_PER_SEC),CLQueue,^{
+                    @autoreleasepool {
+                        if (generation!=CLVerifyGeneration) return;
+                        CLVerifyPending=false;
+                        CLEvaluateNow("retry");
+                    }
+                });
+            } else {
+                CLLogStateOnce([NSString stringWithFormat:@"verified:%d:%d",snap.capacity,method],
+                    [NSString stringWithFormat:@"Stop verified cap=%d%% chg=%d ext=%d amp=%dmA raw=%dmAh method=%@",
+                     snap.capacity,snap.is_charging,snap.external_connected,snap.instant_amperage_ma,
+                     snap.raw_current_capacity_mah,@(CLMethodName(method))]);
             }
             CLPublishState(&snap);
         }
@@ -273,6 +300,7 @@ int main(int argc, char **argv) {
         notify_register_dispatch(CL_PREFS_CHANGED, &prefsToken, CLQueue, ^(int token) {
             (void)token;
             @autoreleasepool {
+                CLCancelVerify();
                 CLChargeConfig next = CLReadConfig();
                 if (next.method != CLConfig.method) {
                     if (CLState.active_method == CL_METHOD_INFLOW && CLServices.count > 0) {
@@ -308,6 +336,7 @@ int main(int argc, char **argv) {
         notify_register_dispatch(CL_RESET, &resetToken, CLQueue, ^(int token) {
             (void)token;
             @autoreleasepool {
+                CLCancelVerify();
                 CLState.inhibited = false;
                 CLState.charge_to_full_once = false;
                 if (CLServices.count > 0) {
@@ -324,6 +353,7 @@ int main(int argc, char **argv) {
         notify_register_dispatch(CL_FULL_ONCE, &fullOnceToken, CLQueue, ^(int token) {
             (void)token;
             @autoreleasepool {
+                CLCancelVerify();
                 CLState.charge_to_full_once = !CLState.charge_to_full_once;
                 CLLogMessage([NSString stringWithFormat:
                     @"Charge-to-100%%-once toggled -> %s",

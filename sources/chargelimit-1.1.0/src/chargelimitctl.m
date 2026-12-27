@@ -65,12 +65,13 @@ static void CLPrintSnapshot(const CLBatterySnapshot *s, const CLBatteryServiceLi
     } else {
         printf("电池健康：循环=%d 次  温度=%.1f°C\n", s->cycle_count, s->temperature_c);
     }
+    if (!s->has_amperage) { puts("电流读数暂不可用"); return; }
     printf("实时电流=%d mA（%.2f W）  电压=%d mV  充电器=%dW(%s)  PredictiveChargingInhibit=%s\n",
            s->instant_amperage_ma, watts, s->voltage_mv,
            s->adapter_watts, s->adapter_desc[0] ? s->adapter_desc : "-",
            s->has_predictive_key ? (s->predictive_inhibit ? "1" : "0") : "无/只写");
     if (flow == CL_FLOW_BYPASS) {
-        puts("说明：已处于旁路直供电（电池不再充入电流）；此时系统右上角仍会显示闪电图标属正常现象，如需隐藏闪电图标可切换至 Tier 3 禁流模式。");
+        puts("说明：已处于旁路直供电（电池不再充入电流）；此时系统右上角仍会显示闪电图标属正常现象，自动模式会保留外接供电。");
     }
 }
 
@@ -102,9 +103,10 @@ static int CLCommandStatus(void) {
 
     uint64_t dstate = 0, lastKR = 0, pid = 0;
     BOOL running = CLPingDaemon(&dstate, &lastKR, &pid);
+    if (!running) running = CLPingDaemon(&dstate, &lastKR, &pid);
     CLChargeConfig cfg = CLReadConfig();
     printf("ChargeLimitControl %s (%s / %s)：守护进程%s",
-           CL_VERSION, model, build, running ? "运行中" : "未运行");
+           CL_VERSION, model, build, running ? "运行中" : "未收到响应");
     if (running && pid > 0) printf(" (PID %llu)", (unsigned long long)pid);
     putchar('\n');
     printf("配置：开关=%s  停充上限=%d%%  回充阈值=%d%%（差值 %d%%）  模式=%s\n",
@@ -125,7 +127,7 @@ static int CLCommandStatus(void) {
 
     CLBatteryServiceList list;
     CLOpenBatteryServices(&list);
-    CLBatterySnapshot snap;
+    CLBatterySnapshot snap = {0};
     if (list.count > 0) {
         CLReadBatterySnapshot(&list, &snap);
         CLPrintSnapshot(&snap, &list);
@@ -151,7 +153,7 @@ static bool CLRunTierProbe(CLBatteryServiceList *list, const char *title, CLCont
     bool stopped = false;
     for (int sec = 1; sec <= 12; sec++) {
         sleep(1);
-        if (CLReadBatterySnapshot(list, &s) && s.valid && !CLSnapshotIsActivelyCharging(&s)) {
+        if (CLReadBatterySnapshot(list, &s) && s.valid && s.has_amperage && !CLChargeStillFlowing(&s)) {
             printf("第 %d 秒检测到停充生效！\n", sec);
             stopped = true;
             break;
@@ -190,12 +192,9 @@ static int CLCommandProbe(void) {
 
     CLDisableSystemSmartCharging();
     bool m1 = CLRunTierProbe(&list, "Tier 1: PredictiveChargingInhibit（旁路优先）", CL_METHOD_PREDICTIVE);
-    bool m2 = false, m3 = false;
+    bool m2 = false;
     if (!m1) {
         m2 = CLRunTierProbe(&list, "Tier 2: IsCharging = NO（旧 PMU 回退）", CL_METHOD_ISCHARGING);
-    }
-    if (!m1 && !m2) {
-        m3 = CLRunTierProbe(&list, "Tier 3: ExternalConnected = NO（硬件禁流/消闪电）", CL_METHOD_INFLOW);
     }
 
     puts("\n=== 自动恢复默认充电状态 ===");
@@ -206,8 +205,7 @@ static int CLCommandProbe(void) {
 
     if (m1) { puts("结论：Tier 1（原生旁路）有效。"); return 0; }
     if (m2) { puts("结论：Tier 2（IsCharging）有效，auto 会自动切换。"); return 0; }
-    if (m3) { puts("结论：Tier 3（ExternalConnected 禁流）有效，auto 会自动切换。"); return 0; }
-    puts("注意：3 档均未在 12 秒内观测到停充，请把上述输出发给开发者排查 kr 与驱动属性。");
+    puts("旁路和停充均未通过验证。为保持配件连接，不自动测试禁流。");
     return 3;
 }
 

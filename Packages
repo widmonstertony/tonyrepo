@@ -120,9 +120,9 @@ SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
 
 Package: com.tony.chargelimit
 Name: ChargeLimitControl
-Version: 1.1.0-3
+Version: 1.1.0-5
 Architecture: iphoneos-arm64
-Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) and one-tap Charge to 100% Once directly into Settings, with 3-tier bypass/stop-charge/inflow control.
+Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) and one-tap Charge to 100% Once directly into Settings, with current verification and accessory-friendly automatic stopping.
 Maintainer: widmonstertony
 Author: widmonstertony
 Section: Utilities
@@ -130,11 +130,11 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.tony.chargelimit_1.1.0-3_iphoneos-arm64.deb
-Size: 92902
-MD5sum: 4534f3b9695d64381b98357b5f25f914
-SHA1: a57973fc14763368af0cda4b81e6e98c9ffb47cc
-SHA256: 63129f979ab8a696744027b58aa712c3cbd9e19b36a51dbadf5e43eab5c1f8ac
+Filename: debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb
+Size: 95490
+MD5sum: 868329fab5dc1b4f271c783750a1c7cf
+SHA1: 658ce6967bdef655d4c5c1fef50f0ea034e0b674
+SHA256: a4eeb455e6f21c39daeb4c6be034c76c971255310ea33d544ff9323b3bf13ebc
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
