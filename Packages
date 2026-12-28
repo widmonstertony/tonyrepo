@@ -304,3 +304,22 @@ Size: 6243634
 MD5sum: fcae515b245d6af0cb0257f1a91e5455
 SHA1: 0ff13c6e515396213a5504d5e8034db244de9ed3
 SHA256: 400029ff60ca96372f0df1cd44894419c719da65cf5d48379d915a4cf14fdb6a
+
+Package: com.tony.p2pguard
+Version: 0.6.2-24
+Name: TonTon P2PGuard
+Author: Tony Tan
+Homepage: https://github.com/widmonstertony/thunder-guard
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html
+Icon: https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.png
+Architecture: iphoneos-arm64
+Maintainer: TonTon
+Rootless: true
+Section: Networking
+Depends: firmware (>= 16.1), firmware (<< 17.0), uikittools, launchctl
+Description: Local per-app BT firewall. Installs one app and a privileged background filter service. No proxy. Select apps after installation. Recognizes plaintext BT over TCP and uTP. Encrypted traffic may pass.
+Filename: debs/com.tony.p2pguard_0.6.2-24_iphoneos-arm64.deb
+Size: 6214710
+MD5sum: f62d5c71fbf5de76a245dbf863f6372f
+SHA1: e1e47753c41d1acb02a24d3bd1d49b07faf23783
+SHA256: 32e8c52a30cdbc10083690033ab985f3327a33a92ad1f6b8878a88e961df8d2e

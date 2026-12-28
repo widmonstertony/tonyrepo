@@ -18,7 +18,7 @@ Add the URL to Sileo or Zebra and refresh sources.
 
 ## Packages
 
-- **TonTon P2PGuard 0.6.2 (21)** — [iPhone and iPad source preview](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b21). Binary distribution paused after a filter permission failure on a jailbroken iPhone X. [Compatibility and test status](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html).
+- **TonTon P2PGuard 0.6.2 (24)** — [Per-app plaintext BitTorrent filtering for iPhone and iPad](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24). [Compatibility and limitations](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html).
 
 - **Tony Native Network Speed 1.1.4** — packaging-only manual restart reminders in installation details and Settings, without a restart command or GUI restart finish action. Runtime/filter/existing switch are byte-identical to accepted 1.1.3, including the verified YouTube full-app fix, one live outer label and unchanged CoC. The qualified iPadOS16.1 profile remains; the VM host was not touched. [Source and exact acceptance](sources/native-network-speed-1.1.4/README.md) · [Installation](depictions/native-network-speed.html).
 - **Tony Reverse Volume Keys 1.0.1** — separate, optional package for the qualified iPad7,2 / 17.7.11 only. Reverses landscape hardware keys, leaves portrait normal, preserves existing audio/game settings. Not bundled with network speed and not installed on the VM-hosting iPad. [Source and acceptance](sources/reverse-volume-1.0.1/README.md) · [Installation](depictions/reverse-volume.html).
