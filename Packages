@@ -1,6 +1,6 @@
 Package: local.pogo.go-info
 Name: GO 信息显示
-Version: 0.6.33
+Version: 0.6.34
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: Tony Tan
@@ -14,11 +14,11 @@ Description: GO Info preview: runtime-validated IV display, in-game Discord, con
  Finds IV interfaces by runtime types and signatures without game-version or UUID allowlists.
  Missing or ambiguous interfaces are disabled. In-game positioning validation is pending.
  Does not fix game startup crashes or repackage the original app.
-Filename: debs/local.pogo.go-info_0.6.33_iphoneos-arm64.deb
-Size: 260986
-MD5sum: 6d01bd2757c3658ccf8a4278751b008a
-SHA1: aef0fc90e06b9ef2ff8ab3413b2bba27c6279eca
-SHA256: 17caeb2316091f62ac938ea5138484f3f35ad340dd3f522a9f1b143e1ae75cf4
+Filename: debs/local.pogo.go-info_0.6.34_iphoneos-arm64.deb
+Size: 270144
+MD5sum: e66ba85f489de197c9ab8f5a336a2c20
+SHA1: b0cac9e118a8c7179ded6d6d05b0f6771871d4f4
+SHA256: a7156a451ffb62d8b88a7eb2a2e8c5fe4391c83648e80c41a4ecee3c6e69ec49
 
 Package: com.mac.virtual
 Name: Virtual Mac
