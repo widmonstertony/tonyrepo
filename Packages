@@ -223,7 +223,7 @@ SHA256: c8f11f519160b8ebb479dcd60fdc43572f2698a8c0f4ef4c0986b6027647bf90
 
 Package: com.tony.gamemode
 Name: Tony GameMode
-Version: 1.0.0-2
+Version: 1.0.0-4
 Architecture: iphoneos-arm64
 Description: Backports iPadOS 18/26 Game Mode to iPadOS 16-17 rootless (arm64/arm64e). Automatically deprioritizes noisy background daemons (suggestd, duetexpertd, spotlightknowledged, photoanalysisd, cloudd) while gaming and boosts foreground game CPU scheduling without injecting into SpringBoard or touching VirtualMac. Includes native Settings panel and gamemodectl CLI.
 Maintainer: widmonstertony
@@ -232,11 +232,11 @@ Section: Utilities
 Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.gamemode_1.0.0-2_iphoneos-arm64.deb
-Size: 54616
-MD5sum: be2c05c7d8537594b912098238cde662
-SHA1: cfa54a29bf04d40fdece0d29ba9552a9b13a695d
-SHA256: 3618e9c8827b731df806625f814cb1abf9680cb56b78eb36c8a7aabcb04dd237
+Filename: debs/com.tony.gamemode_1.0.0-4_iphoneos-arm64.deb
+Size: 72196
+MD5sum: 9858569bf1cce68082753ae528e3635b
+SHA1: c5ce06abd449f99a83425b92e483ec6e7a78546d
+SHA256: c8fee7a3fa0304d57782ba30850de9ab24ed6fc7ab67b4fbb662d3626d9dd41a
 
 Package: com.tony.protools
 Name: Tony ProTools
@@ -257,7 +257,7 @@ SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.3.16-1
+Version: 3.3.17-1
 Architecture: iphoneos-arm64
 Description: Stage Manager enhancements for iPadOS 16 and 17. Includes a finer native window grid, Dock-aware stage layout, recent apps strip and window controls.
 Maintainer: widmonstertony
@@ -266,11 +266,11 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.3.16-1_iphoneos-arm64.deb
-Size: 90200
-MD5sum: 1cb30bb8d0a8b54428ea04a0be114128
-SHA1: c6b3410b30a48744f1e3fbcd4dc996455723a173
-SHA256: 28f6a3ba4a35a054199959300e7547f5b9bbce9e402446b4e1667e41494aeb9b
+Filename: debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb
+Size: 91848
+MD5sum: 014adcf43b28d01f3dc9ad666b45856e
+SHA1: a5e45e02712ee3421f4a6d99488219f7954d074d
+SHA256: ba920df0b166a4878b6be91b6936ddcd9d363f98990d0c8b522410b4b2ca66cf
 
 Package: com.tony.iosmcp-safecapture
 Name: iOS MCP SafeCapture
