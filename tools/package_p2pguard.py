@@ -4,12 +4,22 @@ import bz2, email.utils, gzip, hashlib, io, pathlib, plistlib, re, tarfile, zipf
 
 root = pathlib.Path(__file__).resolve().parents[1]
 pkg = 'com.tony.p2pguard'
-version = '0.6.0-1'
-ipa = root/'apps/TonTon-P2PGuard-0.6.0-18.ipa'
+version = '0.6.2-1'
+ipa = root/'apps/TonTon-P2PGuard-0.6.2-21.ipa'
 deb = root/f'debs/{pkg}_{version}_iphoneos-arm64.deb'
 base = 'var/jb/Applications/TonTonP2PGuard.app'
 url = 'https://widmonstertony.github.io/tonyrepo/'
 expected = {'GuardSystem','GuardData','GuardControl'}
+# Leave empty while binary distribution is paused. Record the exact same
+# release IPA hash after testing installation, filter activation, ordinary
+# traffic, background BT in both directions and offline maps on each device.
+verified_ipa_sha256 = {}
+if not __debug__:
+    raise SystemExit("Package validation requires Python assertions")
+if set(verified_ipa_sha256) != {"iPhone", "iPad"}:
+    raise SystemExit("Source only: awaiting iPhone and iPad release tests")
+if set(verified_ipa_sha256.values()) != {hashlib.sha256(ipa.read_bytes()).hexdigest()}:
+    raise SystemExit("The input IPA differs from the tested release")
 payload = {}
 with zipfile.ZipFile(ipa) as archive:
     assert archive.testzip() is None
@@ -24,7 +34,7 @@ with zipfile.ZipFile(ipa) as archive:
         data = archive.read(item)
         if name.endswith('/Info.plist'):
             info = plistlib.loads(data)
-            assert info['CFBundleVersion']=='18' and info['CFBundleShortVersionString']=='0.6.0'
+            assert info['CFBundleVersion']=='21' and info['CFBundleShortVersionString']=='0.6.2'
             assert sorted(info['UIDeviceFamily']) == [1,2]
             assert info['CFBundleSupportedPlatforms'] == ['iPhoneOS']
         assert b'/Users/' not in data and b'-----BEGIN PRIVATE KEY' not in data
@@ -33,6 +43,8 @@ with zipfile.ZipFile(ipa) as archive:
             assert b'get-task-allow' not in data
         payload[base+'/'+relative] = (data,0o755 if program else 0o644)
 assert {k.split('/')[-1] for k,v in payload.items() if v[1]==0o755} == expected
+for asset in ('BlueMarble.jpg','coast.json','map-centers.json'):
+    assert payload[base+'/'+asset][0], 'Missing offline map resource'
 payload['var/jb/usr/share/doc/'+pkg+'/copyright'] = ((root/'licenses/p2pguard-GPL-3.0.txt').read_bytes(),0o644)
 
 def tar(files):

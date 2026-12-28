@@ -15,24 +15,24 @@ code{font-size:13px;overflow-wrap:anywhere}small{opacity:.8}li{margin-bottom:8px
 @media(prefers-color-scheme:dark){a{color:#7bbaff}.cta{color:white}}
 </style>
 <a href="../">‹ Tony Repo</a>
-<header><img src="p2pguard.png" alt=""><div><h1>TonTon P2PGuard</h1><small>iPhone 和 iPad · 0.6.0 (18) · 社区预览版</small></div></header>
-<p>用卫星地图查看连接去向，点地区查看来源。按 App 选择是否拦截可识别的 BT 文件请求和文件块。蓝线表示观察到的连接，红色虚线表示这个地区有拒绝记录。</p>
-<aside><strong>安装前请确认兼容性</strong><br>
-适用于 iOS / iPadOS 16.1 及以上的兼容环境。DEB 面向 rootless 越狱环境。IPA 未使用 Apple 分发签名，普通 iPhone 无法直接安装。系统必须允许内容过滤、共享容器和扩展注册。越狱本身不保证可用。请勿同时安装 DEB 和 IPA。</aside>
-<a class="cta" href="../debs/com.tony.p2pguard_0.6.0-1_iphoneos-arm64.deb" download>下载 DEB</a>
-<a class="cta" href="../apps/TonTon-P2PGuard-0.6.0-18.ipa" download>下载 IPA</a>
-<p><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">添加到 Sileo</a> · <a href="zbra://sources/add/https://widmonstertony.github.io/tonyrepo/">添加到 Zebra</a> · <a href="https://github.com/widmonstertony/thunder-guard/tree/c191173bb800da16719a88108b4f50dd93c1eb97/iPad">本版源码</a></p>
-<h2>如何检查是否生效</h2>
-<ol>
-<li>在 Sileo 或 Zebra 刷新源后搜索 <b>TonTon P2PGuard</b>。打开 App，在右上角检查系统网络过滤。安装包不会自动开启权限。</li>
-<li>iPhone 点「应用」，iPad 在侧栏选择 App。点名称查看地图，打开旁边的开关才会拦截。应用列表和图标取决于系统支持。</li>
-<li>在所选应用中建立新连接，查看是否显示「已检查新连接」。看到「过滤不可用」时，请勿依赖护栏拦截。卸载前先关闭护栏自己的过滤开关。</li>
-</ol>
-<h2>测试范围</h2>
-<p>构建 18 已完成 iPhone Duo 模拟器界面测试和协议回归测试。iPadOS 16.1 上的开发构建 17 测过独立局域网样本。此公开版尚未验证真机安装与拦截。明文 TCP 和实验性 µTP 可识别部分 BT 流量，加密或私有协议可能漏过。</p>
-<p>按 IP 离线估算地区，不读取 GPS。地图使用 Apple 地图服务。设备保存按来源汇总的地区统计，不保留完整 IP、网址或文件内容。</p>
-<details><summary>SHA-256 校验值</summary><p>DEB<br><code>0429d1153cbb041268ab8a892669481f363e68b6326a16b6883b40b1d2ea9ea4</code></p><p>IPA<br><code>3dae1b86ea22f083825c99a3042491b43a6dddc07a35c09df783093a6fa06594</code></p></details>
+<header><img src="p2pguard.png" alt=""><div><h1>TonTon P2PGuard</h1><small>iPhone 和 iPad · 0.6.2 (21) · 源码预览</small></div></header>
+<aside><strong>暂不提供安装包</strong><br>
+旧版 0.6.0 在一台已越狱的 iPhone X 上能安装，但 iOS 拒绝开启过滤。已暂停在 Sileo 和 Zebra 中分发，已安装的设备不受这次索引更新影响。请勿依赖未开启的过滤器拦截传输。</aside>
+<a class="cta" href="https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b21">GitHub 源码预览</a>
+<a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b21/iPad">构建与测试步骤</a>
+<h2>这次修了什么</h2>
+<p>手机和平板都内置卫星地图。即使没有网络或连接记录，也能看到底图。图片解码失败时会显示本地海岸线。蓝线表示观察到的连接，红色虚线表示该地区有拒绝记录。</p>
+<p>保存过滤开关后重新读取系统状态，失败时显示原因和错误代码。只有收到当前版本和本次选择对应的新检查记录，才显示「已检查新连接」。这个状态只说明发生了检查，具体拦截请看拒绝记录。</p>
+<h2>为什么不能直接安装开发版</h2>
+<p>项目使用的系统过滤接口在开发测试时有临时例外。越狱源安装成功不能证明系统允许公开版开启过滤。详见 <a href="https://developer.apple.com/documentation/networkextension/nefiltermanager?language=objc">Apple 对过滤配置的说明</a>。</p>
+<h2>测试进度</h2>
+<ul>
+<li>已通过通用设备目标编译、协议回归测试，以及手机尺寸、平板尺寸和无记录三组模拟器地图测试。</li>
+<li>尚待同一分发包在 iPhone 和 iPad 真机验证过滤授权、关闭界面后的双向拦截、普通联网和地图显示。GitHub 提供的源码压缩包无法直接安装。</li>
+</ul>
+<p>规则针对选中应用的新连接，支持明文 TCP 和实验性 µTP。加密或私有协议可能漏过。地图按 IP 离线估算地区，不读取 GPS。仅在本机保存按来源汇总的地区统计。</p>
 <h2>Compatibility</h2>
-<p>Universal iPhone and iPad preview. Rootless package installation does not grant content filtering privileges. Check the in-app status before relying on any rule. Do not install both formats.</p>
+<p>Source only. An installation of 0.6.0 failed to enable filtering on a jailbroken iPhone X. Development tests do not establish that a distribution build can activate its network extensions.</p>
+<p><a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b21/iPad/SystemFilter/Geography/BlueMarble-NOTICE.txt">NASA Blue Marble</a> · Natural Earth</p>
 <p><a href="https://github.com/widmonstertony/thunder-guard/issues">反馈问题</a> · <a href="../licenses/p2pguard-GPL-3.0.txt">GPL v3</a> · <a href="https://db-ip.com/">IP Geolocation by DB-IP</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 </html>
