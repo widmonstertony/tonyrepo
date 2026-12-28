@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeChat MCP</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; padding: 18px; line-height: 1.6; }
+    .note { border-left: 4px solid #316dca; padding-left: 12px; }
+    .warning { border-left: 4px solid #e49b0f; padding-left: 12px; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>WeChat MCP 0.4.0-2</h1>
+  <p>面向 iOS / iPadOS 16–17 rootless 越狱设备的独立微信 MCP 插件与守护进程，不依赖 iOS MCP，也不模拟桌面界面。单一安装包内含后台服务、微信进程内插件与系统设置界面。</p>
+
+  <h2>核心功能</h2>
+  <ul>
+    <li><strong>系统设置页与扫码直连</strong>：在「设置 → WeChat MCP」可直接查看服务状态、微信连接状态、自动检测的局域网地址、访问令牌与完整 JSON 配置，支持一键复制地址 / JSON、AirDrop 分享提示词片段及实时二维码扫码接入，局域网内任意电脑直接可用。</li>
+    <li><strong>微信后台保活（防挂起/防断连）</strong>：默认开启，可在设置中随时开关；切入后台时启用静音混音（<code>MixWithOthers</code>），不打断其他应用音频并自动避让微信语音/视频通话。</li>
+    <li><strong>微信内主动分享收件箱</strong>：捕获转发/分享到文件传输助手的文本、链接与公众号文章结构化信息并去重入库。</li>
+    <li><strong>联系人消息草稿与二次确认</strong>：按 wxid / 微信号 / 备注 / 昵称精确解析联系人，写入微信原生草稿栏，签发一次性 <code>confirmToken</code> 供 MCP 复核确认后再发送或取消。</li>
+    <li><strong>朋友圈图文编辑与发布确认</strong>：支持文案 + 最多 9 张图片校验暂存与多次编辑，二次确认后在微信前台调起原生图文编辑器。</li>
+    <li><strong>微信官方授权渠道</strong>：守护进程内支持企业微信自建应用、企业微信群机器人与微信公众号官方 HTTPS API 及收件箱。</li>
+    <li><strong>后台任务队列与断连自动恢复</strong>：离线任务持久化排队，微信重新激活后自动唤醒执行；非幂等写操作绝不盲目重放。</li>
+  </ul>
+
+  <h2>安装与使用</h2>
+  <ol>
+    <li>要求 iOS / iPadOS 16–17 rootless、ElleKit、OpenSSL 3（<code>libssl3</code>）与 PreferenceLoader。</li>
+    <li>在 Sileo 或 Zebra 安装 <strong>WeChat MCP</strong> 后重新打开微信加载插件。</li>
+    <li>进入「设置 → WeChat MCP」即可查看并复制 <code>http://&lt;局域网IP&gt;:8091/mcp</code> 地址、JSON 配置或直接扫码接入另一台电脑的 MCP 客户端。</li>
+  </ol>
+  <p class="note">本包不包含任何个人配对密钥或预置账号凭据；首次运行在设备本地生成随机访问令牌并仅以 <code>0600</code> 权限保存在本机。</p>
+  <p class="warning">仅供个人局域网自用与自动化研究。请妥善保管局域网访问令牌，谨慎使用自动发送类确认操作。本插件源码保持私有（Private）。</p>
+
+  <hr>
+  <h2>English summary</h2>
+  <p>Standalone rootless WeChat MCP daemon, in-process WeChat plugin, and native Settings panel for iOS / iPadOS 16–17 (<code>arm64</code> + <code>arm64e</code>). No iOS MCP dependency and no desktop UI automation.</p>
+  <p>Open <strong>Settings → WeChat MCP</strong> to view live service &amp; WeChat status, toggle background keep-alive, change port/token settings, copy the Streamable HTTP MCP URL / JSON snippet, or scan the dynamically generated QR code from another computer on the LAN. Includes actively shared message inbox, contact native drafts with two-step confirmation tokens, Moments editor/composer confirmation, official WeCom/Official Account channels, and a persistent background task queue. Source code remains private.</p>
+  <p><a href="../">Tony Repo</a></p>
+</body>
+</html>
