@@ -276,22 +276,22 @@ SHA256: 5a52eb177a7aee0567c84bf77e6d2dea7451930a0389ced1bde0ed3d7940810b
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.3.17-1+icons2
+Version: 3.4.0
 Architecture: iphoneos-arm64
-Description: Stage Manager enhancements for iPadOS 16 and 17. Includes a finer native window grid, Dock-aware stage layout, recent apps strip and window controls.
+Description: Resize Stage Manager windows from any corner, move a single window freely, and use the three-color controls to minimize, maximize or restore it. Supports iPadOS 16 and 17.
 Maintainer: widmonstertony
 Author: widmonstertony
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html
 Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html
-Filename: debs/com.tony.windowboost_3.3.17-1+icons2_iphoneos-arm64.deb
-Size: 100708
-MD5sum: e49293037ffc154e395c12565006e055
-SHA1: a5e75116a2b11cb66b868eb306f6bafffe92714b
-SHA256: b054775f7947443544f8fb918a4b78edea274eb21674ad461b5f7515e151e13d
+Filename: debs/com.tony.windowboost_3.4.0_iphoneos-arm64.deb
+Size: 131352
+MD5sum: c63d4ac8d2f94f7363c4c37d301030a9
+SHA1: 481e2e1e539ce9c8acfbd039832f027b9fc57f6f
+SHA256: bf69241e8b89800bd4c463e7235439e7456ede26b4e2ee00d8b656c8fe303a96
 
 Package: com.tony.iosmcp-safecapture
 Name: iOS MCP SafeCapture

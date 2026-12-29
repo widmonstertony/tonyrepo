@@ -42,9 +42,10 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
   Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Both the Home Screen and Lock Screen support sound and touch. You can keep the Lock Screen awake or switch to a screensaver. Playback can pause automatically when you open a full-screen app or game. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons2_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/) · [Scene preview](assets/screenshots/wm-preview.jpg) · [Library](assets/screenshots/wm-library.jpg) · [Video](assets/screenshots/wm-video.jpg) · [Settings](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.3.17-1+icons2` · iPadOS 16–17<br>
-  Resize and arrange Stage Manager windows in finer steps, keep windows clear of the Dock and switch apps from the recent apps strip. The top menu shows the active app and window controls. Includes Stage Manager support for compatible non-M iPads such as A10X. Each app determines whether its content reflows as you resize the window.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1+icons2_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/windowboost-1.0.0/) · [Screenshot](assets/screenshots/windowboost.jpg)
+- **Tony WindowBoost** `3.4.0` · iPadOS 16–17<br>
+  Resize from any corner and drag the top edge to position a window. Go full screen and return to the same size and position. Version 3.4.0 fixes automatic recentering of a single window on iPadOS 16.1. Leave it on either side and keep space for the Dock when resizing. Red closes the window, yellow minimizes it and green toggles full screen. Selected non-M iPads, including A10X, are supported.<br>
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.4.0_iphoneos-arm64.deb) · [5 screenshots and guide](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [Earlier source 3.2.1-1](sources/windowboost-1.1.0/)<br>
+  <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="Menu"></a>
 
 - **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · mouse or trackpad<br>
   Replace the round pointer with a black or white arrow and adjust its size in Settings. Text selection, magnetic hover, icon lift and auto-hide keep their native behavior.<br>
@@ -181,9 +182,10 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
   扫码登录 Steam，浏览创意工坊，订阅、收藏和下载壁纸。支持视频、网页和场景壁纸，可全屏预览、编辑属性、创建播放列表。主屏和锁屏支持声音与触摸，锁屏还可常亮或进入屏保。全屏应用和游戏可自动暂停播放。本地导入目录为 `/var/mobile/Media/WallpaperMachine/`。<br>
   [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons2_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/) · [场景预览](assets/screenshots/wm-preview.jpg) · [壁纸库](assets/screenshots/wm-library.jpg) · [视频预览](assets/screenshots/wm-video.jpg) · [系统设置](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.3.17-1+icons2` · iPadOS 16–17<br>
-  增强台前调度，可更细致地拖动窗口边角调整大小，排列时避开 Dock。顶部菜单显示当前应用和窗口控制，侧边栏可切换最近使用的应用。兼容部分非 M 系列 iPad，包括 A10X。窗口内容能否随尺寸重排取决于应用。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1+icons2_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/windowboost-1.0.0/) · [实机截图](assets/screenshots/windowboost.jpg)
+- **Tony WindowBoost** `3.4.0` · iPadOS 16–17<br>
+  从任一角缩放窗口，拖动顶部自由摆放。用三色按钮切换全屏，再回到原来的大小和位置。 3.4.0 修复了 iPadOS 16.1 上单窗口松手后自动居中的问题。窗口可以靠左或靠右放置，缩放时会为 Dock 留出空间。红色关闭窗口，黄色最小化，绿色切换全屏。支持部分非 M 系列 iPad，包括 A10X。<br>
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.4.0_iphoneos-arm64.deb) · [5 张实机截图与说明](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [历史源码 3.2.1-1](sources/windowboost-1.1.0/)<br>
+  <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="窗口菜单"></a>
 
 - **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · 鼠标或触控板<br>
   把圆形指针换成黑色或白色箭头，在设置中调整大小。保留文本光标、按钮吸附、图标悬浮放大和自动隐藏。<br>
