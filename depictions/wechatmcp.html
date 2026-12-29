@@ -13,8 +13,8 @@
   </style>
 </head>
 <body>
-  <h1>WeChat MCP 0.5.0-2</h1>
-  <p>面向 iOS / iPadOS 16–17 rootless 越狱设备的独立微信 MCP 插件与守护进程，不依赖 iOS MCP，也不模拟桌面界面。单一安装包内含后台服务、微信进程内插件与系统设置界面（共 22 个 MCP 工具）。</p>
+  <h1>WeChat MCP 0.5.0-3</h1>
+  <p>面向 iOS / iPadOS 16–17 rootless 越狱设备的独立微信 MCP 插件与守护进程，不依赖 iOS MCP，也不模拟桌面界面。单一安装包内含后台服务、微信进程内插件与系统设置界面（共 23 个 MCP 工具）。</p>
 
   <h2>核心功能</h2>
   <ul>
@@ -23,7 +23,7 @@
     <li><strong>普通聊天列表与完整分页历史读取</strong>：<code>wechat_chat_list</code> 与 <code>wechat_chat_history</code> 支持按联系人/群聊逐页回溯全部历史消息，自动解析文章链接 XML 与群聊发送人。</li>
     <li><strong>微信内主动分享收件箱</strong>：捕获转发/分享到文件传输助手的文本、链接与公众号文章结构化信息并去重入库。</li>
     <li><strong>联系人草稿、二次确认与严格投递状态区分</strong>：写入微信原生草稿栏并签发一次性 <code>confirmToken</code>；通过 <code>wechat_message_delivery</code> 明确区分本地已提交（<code>submitted_local</code>）、微信服务端已确认分配 <code>mesSvrID</code>（<code>server_confirmed</code>）、发送失败（<code>send_failed</code>）与被对方拒收（<code>rejected_by_recipient</code>），并如实标注微信协议不提供对方已读回执。</li>
-    <li><strong>朋友圈图文 MCP 直接发布与二次确认</strong>：支持文案 + 最多 9 张图片校验暂存与多次编辑，二次确认后可直接通过 <code>WCUploadMgr</code> / <code>WCUploadMedia</code> 提交文字或带图朋友圈（<code>action: publish</code>），也保留调起原生编辑器确认（<code>open_composer</code>）。</li>
+    <li><strong>朋友圈图文 MCP 直接发布与二次确认</strong>：支持文案 + 最多 9 张图片校验暂存与多次编辑，二次确认后可直接通过 <code>WCUploadMgr</code> / <code>WCUploadMedia</code> 提交文字或带图朋友圈（<code>action: publish</code>），并由 <code>wechat_moments_status</code> 实时核验 <code>WCUploadMgr</code> 队列严格区分 <code>submitted_local</code> / <code>upload_queued</code> / <code>published_confirmed</code>（带 <code>serverID</code>）/ <code>upload_failed</code>，绝不将任务提交误标为已发表；同时保留调起原生编辑器确认（<code>open_composer</code>）。</li>
     <li><strong>微信官方授权渠道与后台任务队列</strong>：守护进程内支持企业微信自建应用 / 群机器人 / 微信公众号官方 HTTPS API 及持久化后台任务队列（微信重连后自动唤醒）。</li>
   </ul>
 
@@ -38,7 +38,7 @@
 
   <hr>
   <h2>English summary</h2>
-  <p>Standalone rootless WeChat MCP daemon, in-process WeChat plugin, and native Settings panel for iOS / iPadOS 16–17 (<code>arm64</code> + <code>arm64e</code>, 22 MCP tools). Includes background keep-alive, full paginated chat history for any contact/group, strict delivery state tracking (local submitted vs server confirmed vs rejected), actively shared inbox, native contact drafts with one-time confirmation tokens, direct text &amp; photo Moments publishing via <code>WCUploadMgr</code> / <code>WCUploadMedia</code>, official WeCom/Official Account channels, and a persistent task queue. Source code remains private.</p>
+  <p>Standalone rootless WeChat MCP daemon, in-process WeChat plugin, and native Settings panel for iOS / iPadOS 16–17 (<code>arm64</code> + <code>arm64e</code>, 23 MCP tools). Includes background keep-alive, full paginated chat history for any contact/group, strict delivery state tracking (local submitted vs server confirmed vs rejected), actively shared inbox, native contact drafts with one-time confirmation tokens, direct text &amp; photo Moments publishing via <code>WCUploadMgr</code> / <code>WCUploadMedia</code>, official WeCom/Official Account channels, and a persistent task queue. Source code remains private.</p>
   <p><a href="../">Tony Repo</a></p>
 </body>
 </html>
