@@ -14,6 +14,6 @@ original defaults select landscape. TonySpeedSettings keeps the original
 Enabled switch and moves the restart notice to its footer. There is only
 one PreferenceLoader entry per package.
 
-The +settings2 builds retain the original SpringBoard binaries. The other
-+icons1 updates change packaging and Settings resources only. Older
+The +settings3 builds retain the original SpringBoard binaries. The other
++icons2 updates change packaging and Settings resources only. Older
 source snapshots in this repository predate the new artwork.
