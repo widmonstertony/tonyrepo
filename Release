@@ -8,14 +8,14 @@ Components: main
 Description: Original jailbreak hacks, fixes, tools, and experiments by tony
 Date: Tue, 29 Dec 2026 00:33:35 GMT
 MD5Sum:
- 83b81a5ae6979c15b133649d86a13f0e 16709 Packages
- 45fce8d5fd7d87105fbf2f851cab3bac 6351 Packages.gz
- 2e7dfe5339c476cd6874b3a4da9a2304 6093 Packages.bz2
+ adc41feb8f3b939087f1d5a348958e57 16709 Packages
+ 2f153ce578e23dce71aa766e009c6c89 6351 Packages.gz
+ a9efe06d7cad3cf78b96ad021dfb29c9 6089 Packages.bz2
 SHA1:
- 21054d1c175f47a6e0c06ea7bc5c1843b96e0f50 16709 Packages
- fa033d3aea307ceec2f3a84baecfa2deaab5203b 6351 Packages.gz
- dc8e180ab982e39149864d239bc6fc9b62a35636 6093 Packages.bz2
+ 0f41b36ade72992d4db58203ba33e07f3760f3aa 16709 Packages
+ c59d45fefbb6925202680c4cb0d1661aeb19a3c3 6351 Packages.gz
+ 8d96a3831b52eb57bb82a2ed6c586b93e2cdc00e 6089 Packages.bz2
 SHA256:
- d1ee21e860ebfbeff71dc115e0fe310acbd7ef044c835d331357b77323b7d92c 16709 Packages
- dbd7c211cd34c8444c28bd4a1378751e336bbd46272432945566e6d7d5fab266 6351 Packages.gz
- 5f2943c17c3668887b083548c61fa334b23fa31d21fcd26dcba035d695b75e76 6093 Packages.bz2
+ 96a8ca8e2c4dce70f13043eb136136b94f6a8c3ec8ffcc9579ec579c2174f46c 16709 Packages
+ b77d122b683f4ab163e59f565cd417ed086ca562b81e9087912e0ec48eade96e 6351 Packages.gz
+ 97de1bc8988afb082f385151488ce3b6ded25405f0beaf66ce2d6c487e7fb96a 6089 Packages.bz2
