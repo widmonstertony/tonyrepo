@@ -325,7 +325,7 @@ SHA1: b70bc05763e207e7bbdefa815802d74743fe1009
 SHA256: 3c98212cd0dce85a2d5d1c96e90b439e9ea07ea2bfe4595d04bfdd8debf1e404
 
 Package: com.tony.wechatmcp
-Version: 0.5.0-5
+Version: 0.6.0-1
 Name: WeChat MCP
 Architecture: iphoneos-arm64
 Author: widmonstertony
@@ -335,8 +335,8 @@ Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit, libssl3, preferenceloader
 Description: Standalone WeChat MCP daemon, Settings UI (QR code & one-tap copy), and in-process WeChat plugin with background keep-alive, share inbox, contact drafts, Moments confirm, official channels, and background task queue.
-Filename: debs/com.tony.wechatmcp_0.5.0-5_iphoneos-arm64.deb
-Size: 173340
-MD5sum: 4f83fe5c60b0da8d8dac73e6b763a80d
-SHA1: c027e87c1a50d849fb93592bdb7f95164f7863c0
-SHA256: 2cff7083a4da630ea6b78d62594abf9c6d6e818a9559940d4ae99d5bfad3da92
+Filename: debs/com.tony.wechatmcp_0.6.0-1_iphoneos-arm64.deb
+Size: 179350
+MD5sum: 3a56f4df31fb53b231850165567f9f7f
+SHA1: f1e6b7f7b01d14676c789dc984f7261cbbc89562
+SHA256: 83cd05583e505e5f0459a77a569ea00eec52e31c300a7f8815b55e8ef38c3d78
