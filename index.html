@@ -7,118 +7,109 @@
 <meta name="description" content="Tony Repo 提供 iPhone 与 iPad 的 Rootless 插件。查看功能与兼容性，在 Sileo 打开或直接下载 .deb 安装包。">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light dark;--bg:#f5f7fc;--panel:#fff;--ink:#131f3b;--sub:#53617a;--line:#dee4f0;--blue:#2352d8;--tint:#ecf2ff;--muted:#71809b}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main,footer{width:min(1160px,92%);margin:auto}
+:root{color-scheme:dark;--bg:#090e1b;--ink:#fffaf1;--cream:#fff1cf;--accent:#ff9a80;--sub:#b7b8c5;--line:#ffffff2b;--rail:min(86vw,1350px);--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main,footer{width:var(--rail);margin:auto}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,input{font:inherit;border:0;background:none;color:inherit;padding:0}
-button,a,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-:focus-visible{outline:3px solid #ffae31;outline-offset:3px}
+button,a,summary{touch-action:manipulation}
+a:hover,button:hover,summary:hover,footer a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 svg{display:block;flex:none}
 [hidden],html[lang=zh-CN] .en,html[lang=en] .zh{display:none!important}
 h1,h2,h3,p{margin:0}
-.flex,.btn,nav,.search,.brand,.actions,.filters,.hero-buttons,.app{display:flex;align-items:center;gap:9px}
-nav,.flex{justify-content:space-between}
-nav{min-height:76px}
-.brand{font-size:21px;font-weight:760;letter-spacing:-.65px}
-nav .flex{gap:20px}
-nav a,nav button,summary,footer a,.plain{display:inline-flex;align-items:center;gap:6px;font-weight:550;min-height:42px}
-nav button{color:var(--blue)}
-nav a:hover,summary:hover,footer a:hover,.plain:hover{color:var(--blue)}
-.hero{isolation:isolate;position:relative;overflow:hidden;padding:36px 48px 32px;border-radius:26px;color:white;background:radial-gradient(ellipse at 78% 120%,#548bff,transparent 60%),linear-gradient(110deg,#142e96,#304eec 60%,#4858ed);box-shadow:0 9px 26px #193dc11a}
-.art{width:51%;height:100%;position:absolute;right:0;top:0;z-index:-1}
-.eyebrow{font-size:12px;letter-spacing:1.9px;font-weight:650;color:#cfe0ff}
-h1{font-size:clamp(34px,4vw,52px);line-height:1.18;letter-spacing:-.035em;margin:10px 0 18px}
-.btn{justify-content:center;min-height:44px;padding:10px 18px;line-height:1.3;border-radius:12px;font-weight:620;background:var(--blue);color:white;text-align:center}
-.btn:hover{filter:brightness(.94)}
-.btn:active{transform:scale(.98)}
-.hero .btn{background:white;color:#2345c2;padding:13px 22px}
-.hero .secondary{color:white;background:#ffffff19;border:1px solid #ffffff65;padding:12px 21px}
-.address{background:none;display:flex;align-items:center;gap:9px;min-height:40px;margin-top:8px;color:#edf3ff;font:14px/1.3 ui-monospace,monospace}
+.flex,.btn,nav,.search,.brand,.actions,.filters,.hero-buttons,.app,.meta,.address,.install{display:flex;align-items:center;gap:9px}
+nav,.flex,.meta{justify-content:space-between}
+nav,.meta{width:var(--rail);margin:auto}
+nav{height:clamp(64px,6vw,96px)}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.7px}
+nav .flex{gap:24px}
+nav a,nav button,summary,footer a,.plain{display:inline-flex;align-items:center;gap:6px;font-weight:500;min-height:42px}
+.hero{isolation:isolate;position:relative;overflow:hidden;height:min(49vw,82svh,920px);min-height:445px;background:#14233e;color:#fffaf0}
+.hero:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(#050f30b8,#23377560 35%,#cc3b5033 62%,#090e1b 100%),url(assets/dusk.webp) center 55%/cover}
+.meta{font-size:clamp(12px,1.07vw,17px);font-weight:550;letter-spacing:.02em}
+h1{position:absolute;top:max(16%,96px);left:3%;width:94%;height:36%;color:var(--cream);z-index:-1}
+h1 svg{width:100%;height:100%;overflow:visible}
+h1 text{font:1000 289px 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.067em;fill:currentColor;stroke:currentColor;stroke-width:4px;paint-order:stroke fill}
+.car{width:min(66vw,112svh,1240px);position:absolute;left:50%;top:61%;transform:translate(-50%,-50%);pointer-events:none;z-index:-1}
+.car img{width:100%;display:block;filter:drop-shadow(0 12px 8px #0b0713b0)}
+.car:before{content:"";position:absolute;inset:50% 5% 9% 3%;transform:rotate(9deg);background:#080511dd;border-radius:55%;filter:blur(14px)}
+.hero-buttons{position:absolute;bottom:2.6%;left:0;right:0;justify-content:center;gap:32px}
+.btn{min-height:44px;justify-content:center;line-height:1.3;font-weight:600}
+.hero .btn{font-size:16px;text-shadow:0 1px 6px #180b17}
+.hero .btn svg,.brand svg{color:var(--accent)}
+.install{justify-content:space-between;padding:14px 0 20px;gap:18px;border-bottom:1px solid var(--line)}
+.address{min-height:44px;line-height:1.3;justify-content:space-between;color:var(--cream);font:14px var(--mono)}
 .address span{overflow-wrap:anywhere;text-align:left}
-.note{font-size:13px;color:#f4f7ff}
-.catalog{padding:35px 0 20px}
-h2{font-size:26px;line-height:1.25;letter-spacing:-.6px}
-output{font-size:14px;color:var(--sub);font-weight:600;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:2px 10px;letter-spacing:0;vertical-align:middle}
-.search{width:300px;height:44px;padding:0 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;color:var(--sub)}
-.search:focus-within{box-shadow:0 0 0 2px #3d71ff}
-input{min-width:0;width:100%;outline:none!important;font-size:16px;color:var(--ink)}
-input::placeholder{color:var(--muted);font-size:14px}
-.filters{flex-wrap:wrap;margin-top:18px;gap:6px}
-.filters button{padding:9px 16px;border-radius:20px;color:var(--sub);font-weight:550;font-size:14px;white-space:nowrap}
-.filters button:hover{color:var(--blue);background:var(--tint)}
-.filters button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
-article{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:21px;box-shadow:0 3px 8px #17357704;display:flex;flex-direction:column;min-height:100%;overflow-wrap:anywhere}
-.app{gap:13px;min-height:58px}
-.icon{width:54px;height:54px;padding:11px;border-radius:15px;color:white;flex:none;box-shadow:inset 0 1px 2px #ffffff58,0 3px 7px #162f6414}
-h3{font-size:18px;line-height:1.23;letter-spacing:-.35px}
-.version{font-size:13px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
-.desc{font-size:14px;line-height:1.7;color:var(--sub);margin:15px 0 12px;flex:1}
-summary{display:flex;list-style:none;color:var(--sub);font-size:13px;line-height:1.4;justify-content:space-between}
+.note{font-size:13px;color:var(--sub)}
+.catalog{padding:40px 0 0}
+h2{font-size:clamp(30px,3vw,48px);font-weight:800;letter-spacing:-.055em;color:var(--cream);line-height:1.2}
+output{font:500 15px var(--mono);vertical-align:top;color:var(--accent);display:inline-block;margin:5px 0 0 5px}
+.search{width:min(36%,360px);height:44px;border-bottom:1px solid #ffffff66;color:var(--sub)}
+.search:focus-within{border-color:var(--accent)}
+input{min-width:0;width:100%;outline:none!important;font-size:16px}
+input::placeholder{color:var(--sub);font-size:14px}
+.filters{flex-wrap:wrap;margin-top:15px;gap:0 28px;border-bottom:1px solid var(--line)}
+.filters button{padding:12px 0;font-size:14px;font-weight:550;white-space:nowrap;color:var(--sub);border-bottom:2px solid transparent}
+.filters button:hover,.filters button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5vw;counter-reset:pkg}
+article{position:relative;display:flex;flex-direction:column;padding:30px 0 24px 42px;overflow-wrap:anywhere;border-bottom:1px solid var(--line);counter-increment:pkg;scroll-margin-top:18px}
+article:before{content:counter(pkg,decimal-leading-zero);font:italic 600 15px var(--mono);color:var(--accent);position:absolute;left:0;top:36px}
+h3{font-size:clamp(21px,1.9vw,30px);line-height:1.22;letter-spacing:-.04em}
+.version{color:var(--sub);margin-top:6px;font:12px/1.4 var(--mono)}
+.desc{color:#e2e0e2;font-size:15px;line-height:1.75;margin:14px 0 3px;flex:1}
+summary{color:var(--sub);font-size:13px;line-height:1.45;list-style:none;cursor:pointer}
 summary::-webkit-details-marker{display:none}
-summary svg{transition:transform .15s}
 details[open] summary svg{transform:rotate(180deg)}
-.more{font-size:14px;border-top:1px solid var(--line);padding:12px 0 5px}
-.more p+p{margin-top:8px}
+.more{font-size:14px;border-left:2px solid var(--accent);padding:0 0 0 14px;margin:6px 0 15px;color:#e1e1e6}
+.more p+p{margin-top:9px}
 .more code{color:var(--sub);font-size:12px;user-select:all}
-.more a,footer a,.plain{color:var(--blue)}
-.warning{color:#9c5400}
-.actions{margin-top:10px}
-.actions .btn{flex:1;white-space:nowrap;font-size:14px;padding:10px 5px;gap:6px}
-.actions .deb{background:var(--tint);color:var(--blue)}
+.more a,footer a,.plain{color:var(--accent);margin-right:14px}
+.warning{color:var(--cream)}
+.actions{margin-top:8px;gap:26px}
+.actions .btn{font-size:14px;color:var(--cream);white-space:nowrap}
+.actions .btn:first-child{background:var(--cream);padding:10px 20px;color:var(--bg);border-radius:4px}
+.actions .btn:first-child:hover{background:var(--accent)}
+.deb:hover{color:var(--accent)}
 #nothing{text-align:center;padding:50px 0}
-footer{padding:36px 0 40px}
-footer section{padding:20px 0;border-top:1px solid var(--line)}
-footer p{font-size:14px;color:var(--sub);max-width:820px}
-footer a{font-size:14px;margin-right:14px}
+footer{padding:18px 0 32px}
+footer section{padding:20px 0;border-bottom:1px solid var(--line)}
+footer section:last-child{border:0}
+footer h3{font-size:20px;margin-bottom:8px}
+footer p{font-size:14px;color:var(--sub);max-width:860px}
+footer a{font-size:14px}
 footer .flex{flex-wrap:wrap}
-@media(max-width:1030px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:30px}.art{width:46%}.filters button{padding:9px 12px}}
-@media(max-width:720px){main,footer{width:calc(100% - 32px)}nav{min-height:62px}.brand{font-size:19px}nav .flex{gap:14px;font-size:14px}.hero{padding:23px 20px;border-radius:20px}.art{width:176px;height:116px;right:-20px;top:-5px}.eyebrow{font-size:10px;letter-spacing:1px}h1{margin:7px 0 24px;font-size:29px;max-width:65%}.hero-buttons{gap:8px}.hero .btn,.hero .secondary{padding:11px 4px;font-size:14px;flex:1;gap:6px}.address{font-size:12px;justify-content:space-between;width:100%;letter-spacing:-.3px}.note{font-size:12px}.catalog{padding:24px 0 12px}.catalog .flex{align-items:stretch;flex-direction:column;gap:14px}.search{width:100%}h2{font-size:22px}.filters{margin-top:10px;gap:3px}.filters button{font-size:13px;padding:11px 11px}.grid{grid-template-columns:minmax(0,1fr);gap:13px}article{padding:18px}.desc{margin:12px 0 4px}.actions{margin-top:6px}.icon{width:49px;height:49px}.app{min-height:50px}.btn{min-height:46px}}
-@media(max-width:380px){.hero{padding:18px 14px}.art{width:142px;right:-18px;top:-11px}h1{font-size:25px}.brand{font-size:17px}nav .flex{gap:10px}.address{font-size:11px}article{padding:15px}.actions .btn{font-size:13px}.hero-buttons svg{display:none}.filters button{padding:11px 9px}.actions svg{width:15px}}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1220;--panel:#181f30;--ink:#f0f4ff;--sub:#b7c4dd;--line:#2e3951;--blue:#97baff;--tint:#263559;--muted:#9fadca}.actions .btn:not(.deb){background:#315cdb}.warning{color:#ffbf75}}
-
+@media(max-width:960px){:root{--rail:90vw}.install{align-items:flex-start;flex-direction:column;gap:0}.grid{column-gap:4vw}article{padding-left:32px}.actions{gap:16px}.actions .btn:first-child{padding:10px 13px}.filters{gap:0 19px}article:before{top:34px}.hero{height:58vw}.car{width:72vw;top:62%}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{height:72vw;min-height:362px}.meta{font-size:11px}.car{width:83vw;top:60%}h1{top:max(22%,83px);height:31%}.hero-buttons{bottom:1%}.catalog{padding-top:26px}.catalog .flex{flex-direction:column;align-items:stretch}.filters{margin-top:6px;gap:0 21px}.search{width:100%}.filters button{font-size:13px;padding:10px 0}.address{font-size:13px}.install{padding:8px 0 16px}.note{font-size:12px}article{padding:23px 0 21px 31px}article:before{font-size:13px;top:28px}.actions{gap:24px}.actions .btn:first-child{padding:10px 17px}.desc{font-size:14px;margin-top:10px}nav .flex{gap:14px}nav a,nav button{font-size:14px}}
+@media(max-width:540px){.hero{height:97vw;min-height:345px}h1{top:24%;height:26%;width:96%;left:2%}.car{width:96vw;top:62%}.hero-buttons{bottom:2%;gap:22px}.hero .btn{font-size:15px}.brand{font-size:17px;gap:5px}.brand svg{width:27px}.address{font-size:clamp(10px,2.9vw,14px);width:100%}.filters{gap:0 17px}.filters button{min-height:44px}.note{font-size:12px}.meta{font-size:10px}.actions{gap:18px}}
+@media(max-width:378px){nav .flex{gap:9px}nav a,nav button{font-size:13px}.actions .btn{font-size:13px}.actions .btn:first-child{padding:10px 12px}.actions{gap:14px}}
+@media(prefers-reduced-motion:no-preference){.car{animation:arrive .75s ease-out}h1{animation:focus .8s ease-out}@keyframes arrive{from{opacity:.25;transform:translate(-54%,-50%)}}@keyframes focus{from{opacity:.2;scale:1.1;filter:blur(6px)}}}
 </style>
 <noscript><style>.js,.filters,.search{display:none}.address{user-select:all}</style></noscript>
 </head>
 <body>
-<main id="top">
+<header id="top" class="hero">
 <nav>
-  <a href="#top" class="brand"><span style="color:var(--blue)"><svg aria-hidden="true" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg></span>Tony Repo</a>
-  <div class="flex"><a href="https://github.com/widmonstertony/tonyrepo">GitHub <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg></a><button class="js" id="lang">English</button></div>
+  <a href="https://tonytan.me/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M1 5h14l-2 3H8L4 19H1L5 8H0M13 10l3-5h8l-1 3h-4l-4 11h-4l4-9z"/></svg>Tony Tan</a>
+  <div class="flex">
+    <a href="https://tonytan.me/"><span class="zh">个人主页</span><span class="en">Portfolio</span> ↗</a>
+    <a href="https://github.com/widmonstertony/tonyrepo">GitHub ↗</a>
+    <button class="js" id="lang">English</button>
+  </div>
 </nav>
-<header class="hero">
-  <svg class="art" viewBox="0 0 520 300" aria-hidden="true">
-<defs>
-  <linearGradient id="sky" x2="1" y2=".6"><stop stop-color="#66e5ff"/><stop offset="1" stop-color="#2979ff"/></linearGradient>
-  <linearGradient id="ice" x2=".7" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#d4ecff"/></linearGradient>
-  <linearGradient id="edge"><stop stop-color="#76c7ff"/><stop offset=".5" stop-color="#cceaff"/><stop offset=".52" stop-color="#95c5ff"/><stop offset="1" stop-color="#6299f6"/></linearGradient>
-  <linearGradient id="deep"><stop stop-color="#252ec6"/><stop offset=".48" stop-color="#437aff"/><stop offset=".53" stop-color="#214bd5"/><stop offset="1" stop-color="#1935c7"/></linearGradient>
-  <path id="tile" d="M-119-12L-21-60Q0-70 21-60L119-12Q141 0 119 12L21 60Q0 70-21 60L-119 12Q-141 0-119-12"/>
-  <path id="side" d="M-130 0V17Q-130 24-119 29L-21 77Q0 87 21 77L119 29Q130 24 130 17V0Z"/>
-  <path id="star" d="M0-15Q2-2 12 0Q2 1 0 15Q-2 2-12 0Q-2-2 0-15" fill="#fafcff"/>
-</defs>
-<g transform="translate(246 148)">
-  <g stroke="#cbefff" stroke-opacity=".35" fill="none"><ellipse rx="228" ry="83" transform="rotate(-21)"/><ellipse rx="258" ry="110" transform="rotate(-21)" stroke-dasharray="4 7"/></g>
-  <circle cx="196" cy="-108" r="6" fill="#63f1eb"/><circle cx="-211" cy="86" r="7" fill="#fcac54"/>
-  <use href="#star" x="-157" y="-73"/><use href="#star" x="147" y="73"/><use href="#star" transform="translate(155 -55) scale(.58)"/>
-  <g transform="translate(0 49)"><use href="#side" fill="url(#deep)"/><use href="#tile" fill="#677aff" stroke="#9cbfff" stroke-width="2"/></g>
-  <g transform="translate(0 -4)"><use href="#side" fill="#1680ee"/><use href="#tile" fill="url(#sky)" stroke="#90eaff" stroke-width="2"/></g>
-  <g transform="translate(0 -61)"><use href="#side" fill="url(#edge)"/><use href="#tile" fill="url(#ice)" stroke="#fff" stroke-width="2"/>
-    <g transform="matrix(.95 .46 -.95 .46 0 0)" fill="none" stroke="#385beb" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M0-37V9m-22-21L0 10l22-22M-39 14v16q0 7 7 7h64q7 0 7-7V14"/>
-    </g>
-  </g>
-</g></svg>
-  <div class="eyebrow">ROOTLESS &nbsp; / &nbsp; iOS + iPadOS</div>
-  <h1><span class="zh">插件下载中心</span><span class="en" lang="en">Tweak Library</span></h1>
-  <div class="hero-buttons">
+<div class="meta"><span>iOS · iPadOS</span><span>Rootless · <span class="zh">插件源</span><span class="en">APT Source</span></span></div>
+<h1 aria-label="Tony Repo"><svg viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true"><text x="23" y="221" textLength="1153" lengthAdjust="spacingAndGlyphs" transform="skewX(-8) translate(18 0)">TONY REPO</text></svg></h1>
+<div class="car"><img src="assets/pm-mustang-front.webp" width="1264" height="520" style="height:auto" alt="" fetchpriority="high"></div>
+<div class="hero-buttons">
     <a class="btn" href="sileo://source/https://widmonstertony.github.io/tonyrepo/"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 4v16M4 12h16"/></svg><span class="zh">添加到 Sileo</span><span class="en" lang="en">Add to Sileo</span></a>
     <a class="btn secondary" href="zbra://sources/add/https://widmonstertony.github.io/tonyrepo/"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 4v16M4 12h16"/></svg><span class="zh">添加到 Zebra</span><span class="en" lang="en">Add to Zebra</span></a>
   </div>
+</header>
+<main>
+<div class="install">
   <button class="address" id="copy" aria-label="复制源地址"><span aria-live="polite">https://widmonstertony.github.io/tonyrepo/</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M9 9h12v12H9zM5 15H3V3h12v2"/></svg></button>
   <p class="note"><span class="zh">首次使用请先添加并刷新软件源，再从下方打开插件。</span><span class="en" lang="en">Add and refresh this source before opening a package in Sileo.</span></p>
-</header>
+</div>
 <section class="catalog">
   <div class="flex"><h2><span class="zh">插件目录</span><span class="en" lang="en">Packages</span> <output aria-live="polite">19</output></h2>
     <label class="search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M17 17l4 4M3 11a8 8 0 1 1 16 0 8 8 0 1 1-16 0"/></svg><input type="search" placeholder="搜索插件、功能或包名" aria-label="搜索插件、功能或包名"></label>
@@ -131,10 +122,9 @@ footer .flex{flex-wrap:wrap}
   <button value="4" aria-pressed="false"><span class="zh">游戏</span><span class="en" lang="en">Games</span></button>
   <button value="5" aria-pressed="false"><span class="zh">虚拟机与兼容</span><span class="en" lang="en">Compatibility</span></button></div>
 </section>
-<div class="grid">
+<div class="grid" id="packages">
   <article id="com.tony.wechatmcp" data-category="0" aria-labelledby="name18">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#42da90,#00a060)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M15 8c-1-6-13-5-13 2q0 3 3 5l-1 3 4-2m14-2a6 5 0 1 0-3 4.4l2 1.6-.5-3q1.5-1 1.5-3M6 9h.2m3.8 0h.2m4 5h.1m3.2 0h.1"/></svg></div>
       <div><h3 id="name18">WeChat MCP</h3><div class="version">0.7.13-1 &nbsp;·&nbsp; 233 KB</div></div>
     </div>
     <p class="desc"><span class="zh">用 25 个 MCP 工具查看聊天记录、接收实时消息、确认发送草稿和发布朋友圈。</span><span class="en" lang="en">Use 25 MCP tools to read chat history, follow live messages, confirm drafts and publish Moments posts.</span></p>
@@ -156,7 +146,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.iosmcp-safecapture" data-category="0" aria-labelledby="name15">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#b28afa,#7640df)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0"/></svg></div>
       <div><h3 id="name15">iOS MCP SafeCapture</h3><div class="version">1.0.0 &nbsp;·&nbsp; 25 KB</div></div>
     </div>
     <p class="desc"><span class="zh">限制 iOS MCP 单次截图的处理量，使用软件编码 JPEG，降低截图卡顿风险。</span><span class="en" lang="en">Bound iOS MCP screenshot work and encode JPEGs in software to reduce capture stalls.</span></p>
@@ -178,7 +167,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.iosmcp-safevision" data-category="0" aria-labelledby="name8">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#42bfea,#1965d9)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 9h8m-4 0v7m-2 0h4"/></svg></div>
       <div><h3 id="name8">iOS MCP SafeVision</h3><div class="version">1.0.1 &nbsp;·&nbsp; 20 KB</div></div>
     </div>
     <p class="desc"><span class="zh">把 iOS MCP 的文字识别移到独立进程，降低 OCR 卡住时影响主屏幕的风险。</span><span class="en" lang="en">Run iOS MCP text recognition in a separate process to keep OCR stalls isolated from SpringBoard.</span></p>
@@ -200,7 +188,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.wallpapermachine" data-category="1" aria-labelledby="name16">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#fc81b1,#8947e8)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-5 5 6M13 8h.2"/></svg></div>
       <div><h3 id="name16">Tony WallpaperMachine</h3><div class="version">2.3.0-44 &nbsp;·&nbsp; 6.0 MB</div></div>
     </div>
     <p class="desc"><span class="zh">从 Steam 创意工坊下载动态壁纸。主屏与锁屏支持触摸、声音、屏保和自动暂停。</span><span class="en" lang="en">Browse Steam Workshop and play interactive wallpapers with audio, screensaver mode and automatic pause.</span></p>
@@ -222,7 +209,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.windowboost" data-category="1" aria-labelledby="name14">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#5aaaff,#2755e7)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M2 9h20M9 9v11"/></svg></div>
       <div><h3 id="name14">Tony WindowBoost</h3><div class="version">3.3.17-1 &nbsp;·&nbsp; 90 KB</div></div>
     </div>
     <p class="desc"><span class="zh">增强台前调度，更细致地调整窗口尺寸，避开 Dock，并用顶部菜单管理窗口。</span><span class="en" lang="en">Resize Stage Manager windows in finer steps and manage them from the top menu without covering the Dock.</span></p>
@@ -244,7 +230,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.macpointer" data-category="1" aria-labelledby="name11">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#707d96,#24324d)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 3l16 10-7 1 4 6-3 2-4-7-4 5z"/></svg></div>
       <div><h3 id="name11">Tony MacPointer</h3><div class="version">1.0.0-1 &nbsp;·&nbsp; 28 KB</div></div>
     </div>
     <p class="desc"><span class="zh">把圆形指针换成可调大小的黑白箭头，保留吸附、文本选择与自动隐藏。</span><span class="en" lang="en">Choose a black or white arrow pointer, resize it and retain native hover and text selection.</span></p>
@@ -266,7 +251,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.protools" data-category="1" aria-labelledby="name13">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#559afc,#3644ce)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 7h4m4 0h10M7 7a2 2 0 1 1 4 0 2 2 0 1 1-4 0M3 17h10m4 0h4M13 17a2 2 0 1 1 4 0 2 2 0 1 1-4 0"/></svg></div>
       <div><h3 id="name13">Tony ProTools</h3><div class="version">1.0.0-1 &nbsp;·&nbsp; 31 KB</div></div>
     </div>
     <p class="desc"><span class="zh">按应用控制后台任务和刷新率，锁定麦克风输入源，调整界面过渡速度。</span><span class="en" lang="en">Manage background tasks and refresh rates per app, lock microphone input and speed up transitions.</span></p>
@@ -288,7 +272,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.chargelimit" data-category="2" aria-labelledby="name5">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#36d5a0,#00936f)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 6H4Q2 6 2 8v8q0 2 2 2h4m6-12h3q2 0 2 2v8q0 2-2 2h-3m8-8v4M12 4l-5 9h7l-5 7"/></svg></div>
       <div><h3 id="name5">ChargeLimitControl</h3><div class="version">1.1.0-5 &nbsp;·&nbsp; 94 KB</div></div>
     </div>
     <p class="desc"><span class="zh">设定停充和回充阈值，查看电池健康度、循环次数与实时功率，也可临时充满。</span><span class="en" lang="en">Set charge limits, check battery health and power, or allow a one-time full charge.</span></p>
@@ -310,7 +293,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.thermalcontrol" data-category="2" aria-labelledby="name6">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#ffae46,#f05232)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M9 5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0zM12 10v8m7-13h2m-2 4h1"/></svg></div>
       <div><h3 id="name6">ThermalLightControl</h3><div class="version">3.9.6-2 &nbsp;·&nbsp; 148 KB</div></div>
     </div>
     <p class="desc"><span class="zh">查看设备热状态、屏幕亮度和面板上限。iPhone 可在降温后恢复亮度。</span><span class="en" lang="en">Check thermal state, brightness and panel limits. Restore brightness after cooling on iPhone.</span></p>
@@ -332,7 +314,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.reversevolume" data-category="2" aria-labelledby="name4">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#fc84b9,#cb327e)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg></div>
       <div><h3 id="name4">Tony Reverse Volume Keys</h3><div class="version">1.0.1 &nbsp;·&nbsp; 13 KB</div></div>
     </div>
     <p class="desc"><span class="zh">横屏时对调实体音量键，竖屏时保持原方向。按整个屏幕的方向判断。</span><span class="en" lang="en">Swap volume buttons in landscape while keeping portrait controls unchanged.</span></p>
@@ -354,7 +335,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.netstatus" data-category="3" aria-labelledby="name3">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#52bfff,#2560dc)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 18a10 10 0 1 1 18 0M12 15l5-6M11 15a1 1 0 1 1 2 0 1 1 0 1 1-2 0M6 13h1m5-6v1"/></svg></div>
       <div><h3 id="name3">Tony Native Network Speed</h3><div class="version">1.1.4 &nbsp;·&nbsp; 38 KB</div></div>
     </div>
     <p class="desc"><span class="zh">在系统状态栏实时显示网速，避免重复悬浮窗遮挡应用内容。</span><span class="en" lang="en">Check live network speed in the system status bar without a floating overlay.</span></p>
@@ -376,7 +356,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.p2pguard" data-category="3" aria-labelledby="name17">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#38cfd4,#008885)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM7 12h3l2-4 2 8 2-4h2"/></svg></div>
       <div><h3 id="name17">TonTon P2PGuard</h3><div class="version">0.6.2-24.1 &nbsp;·&nbsp; 5.9 MB</div></div>
     </div>
     <p class="desc"><span class="zh">按应用过滤明文 BT 流量，查看拦截次数与连接地区。加密流量可能无法识别。</span><span class="en" lang="en">Filter plaintext BitTorrent per app and review blocked transfers. Encrypted traffic may pass.</span></p>
@@ -398,7 +377,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.webcompat" data-category="3" aria-labelledby="name10">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#3ce1dd,#008caa)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0m0 0h18M12 3q-8 9 0 18 8-9 0-18"/></svg></div>
       <div><h3 id="name10">Tony Web &amp; Login Compat</h3><div class="version">1.2.0-1 &nbsp;·&nbsp; 23 KB</div></div>
     </div>
     <p class="desc"><span class="zh">为 Safari 和应用内登录页补充缺少的网页接口，内置脚本加载器。</span><span class="en" lang="en">Fill missing web APIs in Safari and in-app login pages using the built-in loader.</span></p>
@@ -420,7 +398,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.gamemode" data-category="4" aria-labelledby="name12">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#9c86fc,#6441dc)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 6h8q4 0 5 6l1 5q0 5-5 1l-2-2H9l-2 2q-5 4-5-1l1-5q1-6 5-6zM6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg></div>
       <div><h3 id="name12">Tony GameMode</h3><div class="version">1.0.0-4 &nbsp;·&nbsp; 71 KB</div></div>
     </div>
     <p class="desc"><span class="zh">识别前台游戏，降低后台索引和照片分析等任务的优先级，支持手动开关。</span><span class="en" lang="en">Prioritize games over background indexing and photo analysis, automatically or manually.</span></p>
@@ -442,7 +419,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="local.pogo.go-info" data-category="4" aria-labelledby="name0">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#fcac35,#f36126)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M3 12h6m6 0h6M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0"/></svg></div>
       <div><h3 id="name0"><span class="zh">GO 信息显示</span><span class="en" lang="en">GO Info</span></h3><div class="version">0.6.34 &nbsp;·&nbsp; 264 KB</div></div>
     </div>
     <p class="desc"><span class="zh">显示宝可梦 IV、攻防体与体型，提供路线编辑、GPX 导入导出和 Discord 面板。</span><span class="en" lang="en">View IVs, stats and sizes, edit routes, exchange GPX files and open Discord in game.</span></p>
@@ -464,7 +440,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.clashstability" data-category="4" aria-labelledby="name7">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#ffba49,#d26914)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6"/></svg></div>
       <div><h3 id="name7">Clash Stability</h3><div class="version">1.2.8 &nbsp;·&nbsp; 367 KB</div></div>
     </div>
     <p class="desc"><span class="zh">改善《部落冲突》启动稳定性，安装前自动核对机型、系统和越狱版本。</span><span class="en" lang="en">Improve Clash of Clans startup stability on verified device, OS and Dopamine builds.</span></p>
@@ -486,7 +461,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.mac.virtual" data-category="5" aria-labelledby="name1">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#8997ff,#5045ce)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M8 21h8M12 18v3M10 8v6m4-6v6"/></svg></div>
       <div><h3 id="name1">Virtual Mac</h3><div class="version">2:1.2.3+609.pause2 &nbsp;·&nbsp; 17.8 MB</div></div>
     </div>
     <p class="desc"><span class="zh">在兼容的 M 系列 iPad 上暂停虚拟机，随后从内存中的原状态继续工作。</span><span class="en" lang="en">Pause a running virtual machine and resume from memory on a compatible M-series iPad.</span></p>
@@ -508,7 +482,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.virtualmac.mediaexperiencefix" data-category="5" aria-labelledby="name2">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#60cbec,#0074c8)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 10v4m4-8v12m5-15v18M17 6v12m4-8v4"/></svg></div>
       <div><h3 id="name2">VirtualMac Audio Stability Fix</h3><div class="version">1.0.2 &nbsp;·&nbsp; 48 KB</div></div>
     </div>
     <p class="desc"><span class="zh">媒体服务中断后恢复虚拟机的麦克风和扬声器，减少关闭媒体控制时的崩溃。</span><span class="en" lang="en">Restore microphone and speaker audio after interruptions and address a media control crash.</span></p>
@@ -530,7 +503,6 @@ footer .flex{flex-wrap:wrap}
   </article>
   <article id="com.tony.shadowcompatpin" data-category="5" aria-labelledby="name9">
     <div class="app">
-      <div class="icon" style="background:linear-gradient(145deg,#79869f,#313c5c)"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 3h8m-7 0v7l-4 4v2h14v-2l-4-4V3m-3 13v6"/></svg></div>
       <div><h3 id="name9">Shadow 3 Compatibility Pin</h3><div class="version">2.0.1 &nbsp;·&nbsp; 1 KB</div></div>
     </div>
     <p class="desc"><span class="zh">为 Shadow 3.7.6 固定兼容的 HookKit 版本，避免自动更新导致依赖不匹配。</span><span class="en" lang="en">Pin HookKit to the version required by Shadow 3.7.6 to prevent dependency mismatches.</span></p>
