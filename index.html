@@ -165,11 +165,18 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
 #shot::backdrop{background:#030713c9}
 #shot header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #shot h2{font-size:19px;letter-spacing:-.01em;overflow-wrap:anywhere}
-#shot button{font:28px/1 system-ui;min-height:44px;min-width:44px}
-#shot img{display:block;margin:12px auto 0;max-width:100%;max-height:64vh;border-radius:12px}
+#shot header button{font:28px/1 system-ui;min-height:44px;min-width:44px}
+#shot>img{display:block;margin:12px auto 0;max-width:100%;max-height:64vh;border-radius:12px}
 #shot p{font-size:14px;color:var(--sub)}
 html:has(#shot[open]){overflow:hidden}
 @media(max-width:480px),(min-width:761px) and (max-width:960px){.pkg-icon{width:42px;height:42px}.app{gap:9px}.app h3{font-size:19px}.preview img{width:74px;height:50px}.way{font-size:13px}.version{font-size:11px}}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.thumbs button{min-width:0;font-size:13px;font-weight:600;line-height:1.3;color:var(--sub)}
+.thumbs img{display:block;width:100%;height:clamp(36px,10vh,82px);border-radius:6px;object-fit:cover;object-position:center;margin-bottom:6px}
+.thumbs [aria-pressed=true]{color:var(--accent)}
+.thumbs [aria-pressed=true] img{outline:2px solid var(--accent)}
+#shot.album>img{max-height:54vh}
+.preview[data-album] img{object-position:center}
 </style>
 <noscript><style>.js,.filters,.search{display:none}.address{user-select:all}</style></noscript>
 </head>
@@ -288,7 +295,7 @@ html:has(#shot[open]){overflow:hidden}
       <div><h3 id="name16">Tony WallpaperMachine</h3><div class="version">2.3.0-44+icons1 &nbsp;·&nbsp; 6.0 MB</div></div>
     </div>
     <p class="desc"><span class="zh">从 Steam 创意工坊下载动态壁纸。主屏与锁屏支持触摸、声音、屏保和自动暂停。</span><span class="tw" lang="zh-Hant">從 Steam 工作坊下載動態桌布。支援主畫面與鎖定畫面觸控、音效、螢幕保護程式及自動暫停。</span><span class="en" lang="en">Download live wallpapers from Steam Workshop. Add sound and touch to both screens, use the Lock Screen as a screensaver and pause playback automatically.</span></p>
-    <div class="way"><div><strong><span class="zh">设置 → WallpaperMachine</span><span class="tw" lang="zh-Hant">設定 → WallpaperMachine</span><span class="en" lang="en">Settings → WallpaperMachine</span></strong><span class="zh">在壁纸库选好壁纸，再选择主屏、锁屏和自动暂停条件。</span><span class="tw" lang="zh-Hant">在圖庫選好桌布，再設定主畫面、鎖定畫面與自動暫停條件。</span><span class="en" lang="en">Pick a wallpaper in the library, then choose screens and automatic pause rules.</span></div><a class="preview" href="assets/screenshots/wallpapermachine.jpg"><img src="assets/screenshots/wallpapermachine.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
+    <div class="way"><div><strong><span class="zh">设置 → WallpaperMachine</span><span class="tw" lang="zh-Hant">設定 → WallpaperMachine</span><span class="en" lang="en">Settings → WallpaperMachine</span></strong><span class="zh">在壁纸库选好壁纸，再选择主屏、锁屏和自动暂停条件。</span><span class="tw" lang="zh-Hant">在圖庫選好桌布，再設定主畫面、鎖定畫面與自動暫停條件。</span><span class="en" lang="en">Pick a wallpaper in the library, then choose screens and automatic pause rules.</span></div><a class="preview" data-album="wallpaper" href="assets/screenshots/wm-preview.jpg"><img src="assets/screenshots/wm-preview.jpg" loading="lazy" alt=""><span class="zh">4 张截图</span><span class="tw" lang="zh-Hant">4 張截圖</span><span class="en" lang="en">4 screenshots</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17</span><span class="en" lang="en">iOS / iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -433,7 +440,7 @@ html:has(#shot[open]){overflow:hidden}
   <article id="com.tony.reversevolume" data-category="2" aria-labelledby="name4">
     <div class="app">
       <img class="pkg-icon" width="52" height="52" src="assets/icons/reversevolume.png" alt="">
-      <div><h3 id="name4">Tony Reverse Volume Keys</h3><div class="version">1.0.1+settings1 &nbsp;·&nbsp; 29 KB</div></div>
+      <div><h3 id="name4">Tony Reverse Volume Keys</h3><div class="version">1.0.1+settings2 &nbsp;·&nbsp; 29 KB</div></div>
     </div>
     <p class="desc"><span class="zh">把两个开关合成一个方向选项，按 iPad 的实际朝向决定是否对调实体音量键。</span><span class="tw" lang="zh-Hant">將兩個開關合併為一個方向選項，依 iPad 的實際方向決定是否對調實體音量鍵。</span><span class="en" lang="en">Use one control to decide when to swap the volume keys based on the orientation of the iPad.</span></p>
     <div class="way"><div><strong><span class="zh">设置 → 音量键方向</span><span class="tw" lang="zh-Hant">設定 → 音量鍵方向</span><span class="en" lang="en">Settings → Volume keys</span></strong><span class="zh">选择关闭、仅横屏或所有方向。默认仅横屏反转。</span><span class="tw" lang="zh-Hant">選擇關閉、僅橫向或所有方向。預設僅橫向反轉。</span><span class="en" lang="en">Choose Off, Landscape or All. The default swaps the keys in landscape.</span></div></div>
@@ -451,13 +458,13 @@ html:has(#shot[open]){overflow:hidden}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/reverse-volume-1.0.1" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.0.1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.reversevolume" aria-label="Sileo · Tony Reverse Volume Keys"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb" aria-label="Tony Reverse Volume Keys · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings2_iphoneos-arm64.deb" aria-label="Tony Reverse Volume Keys · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.netstatus" data-category="3" aria-labelledby="name3">
     <div class="app">
       <img class="pkg-icon" width="52" height="52" src="assets/icons/netstatus.png" alt="">
-      <div><h3 id="name3">Tony Native Network Speed</h3><div class="version">1.1.4+settings1 &nbsp;·&nbsp; 53 KB</div></div>
+      <div><h3 id="name3">Tony Native Network Speed</h3><div class="version">1.1.4+settings2 &nbsp;·&nbsp; 53 KB</div></div>
     </div>
     <p class="desc"><span class="zh">在系统状态栏实时显示网速，避免重复悬浮窗遮挡应用内容。</span><span class="tw" lang="zh-Hant">在系統狀態欄即時顯示網速，避免重複懸浮窗遮擋 App 內容。</span><span class="en" lang="en">Show live network speed in the system status bar. A single reading keeps duplicate overlays out of your apps.</span></p>
     <div class="way"><div><strong><span class="zh">设置 → 实时网速</span><span class="tw" lang="zh-Hant">設定 → 即時網速</span><span class="en" lang="en">Settings → Network speed</span></strong><span class="zh">在这里开关网速显示，重载提示也在同一页。</span><span class="tw" lang="zh-Hant">在這裡開關網速顯示，重新載入提示也在同一頁。</span><span class="en" lang="en">Toggle the speed indicator and check when to restart SpringBoard.</span></div></div>
@@ -475,7 +482,7 @@ html:has(#shot[open]){overflow:hidden}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.1.4 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.netstatus" aria-label="Sileo · Tony Native Network Speed"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb" aria-label="Tony Native Network Speed · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings2_iphoneos-arm64.deb" aria-label="Tony Native Network Speed · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.p2pguard" data-category="3" aria-labelledby="name17">
@@ -484,7 +491,7 @@ html:has(#shot[open]){overflow:hidden}
       <div><h3 id="name17">TonTon P2PGuard</h3><div class="version">0.6.2-24.1 &nbsp;·&nbsp; 5.9 MB</div></div>
     </div>
     <p class="desc"><span class="zh">按应用过滤明文 BT 流量，查看拦截次数与连接地区。加密流量可能无法识别。</span><span class="tw" lang="zh-Hant">按 App 過濾明文 BT 流量，查看攔截次數與連線地區。加密流量可能無法辨識。</span><span class="en" lang="en">Filter plaintext BitTorrent traffic per app. See blocked transfer counts and estimated connection regions. Encrypted traffic can go undetected.</span></p>
-    <div class="way"><div><strong><span class="zh">主屏幕 → TonTon P2PGuard</span><span class="tw" lang="zh-Hant">主畫面 → TonTon P2PGuard</span><span class="en" lang="en">Home Screen → TonTon P2PGuard</span></strong><span class="zh">在应用内选取要过滤的 App，再查看新连接的统计。</span><span class="tw" lang="zh-Hant">在 App 內選擇要過濾的 App，再查看新連線統計。</span><span class="en" lang="en">Select apps in P2PGuard and check the counters for new connections.</span></div></div>
+    <div class="way"><div><strong><span class="zh">主屏幕 → TonTon P2PGuard</span><span class="tw" lang="zh-Hant">主畫面 → TonTon P2PGuard</span><span class="en" lang="en">Home Screen → TonTon P2PGuard</span></strong><span class="zh">在应用内选取要过滤的 App，再查看新连接的统计。</span><span class="tw" lang="zh-Hant">在 App 內選擇要過濾的 App，再查看新連線統計。</span><span class="en" lang="en">Select apps in P2PGuard and check the counters for new connections.</span></div><a class="preview" href="assets/screenshots/p2pguard.jpg"><img src="assets/screenshots/p2pguard.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16.1–16.x 或 17.7.11</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16.1–16.x 或 17.7.11</span><span class="en" lang="en">iOS / iPadOS 16.1–16.x or 17.7.11</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -686,7 +693,7 @@ html:has(#shot[open]){overflow:hidden}
   </section>
   <section class="flex"><p>Tony Repo · widmonstertony</p><a href="#top"><span class="zh">回到顶部</span><span class="tw" lang="zh-Hant">回到頁首</span><span class="en" lang="en">Back to top</span> ↑</a></section>
 </footer>
-<dialog id="shot" aria-labelledby="shot-name"><header><h2 id="shot-name"></h2><button type="button" autofocus><span aria-hidden="true">×</span><span class="sr-only"><span class="zh">关闭</span><span class="tw" lang="zh-Hant">關閉</span><span class="en" lang="en">Close</span></span></button></header><p></p><img alt=""></dialog>
+<dialog id="shot" aria-labelledby="shot-name"><header><h2 id="shot-name"></h2><button type="button" autofocus><span aria-hidden="true">×</span><span class="sr-only"><span class="zh">关闭</span><span class="tw" lang="zh-Hant">關閉</span><span class="en" lang="en">Close</span></span></button></header><p></p><img alt=""><div class="thumbs" hidden><button type="button" data-src="assets/screenshots/wm-preview.jpg"><img alt="" loading="lazy" src="assets/screenshots/wm-preview.jpg"><span class="zh">场景预览</span><span class="tw" lang="zh-Hant">場景預覽</span><span class="en" lang="en">Scene preview</span></button><button type="button" data-src="assets/screenshots/wm-library.jpg"><img alt="" loading="lazy" src="assets/screenshots/wm-library.jpg"><span class="zh">本地壁纸库</span><span class="tw" lang="zh-Hant">本機桌布庫</span><span class="en" lang="en">Local library</span></button><button type="button" data-src="assets/screenshots/wm-video.jpg"><img alt="" loading="lazy" src="assets/screenshots/wm-video.jpg"><span class="zh">视频预览</span><span class="tw" lang="zh-Hant">影片預覽</span><span class="en" lang="en">Video preview</span></button><button type="button" data-src="assets/screenshots/wallpapermachine.jpg"><img alt="" loading="lazy" src="assets/screenshots/wallpapermachine.jpg"><span class="zh">系统设置</span><span class="tw" lang="zh-Hant">系統設定</span><span class="en" lang="en">Settings</span></button></div></dialog>
 <script>
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const lang=$('#lang'), search=$('input'), cards=all('article'), tabs=all('.filters button')
@@ -701,10 +708,25 @@ all('.preview').forEach(link=>link.addEventListener('click',event=>{
   const image=$('#shot img')
   image.alt=title+' · '+link.innerText
   image.src=link.href
+  const album=link.dataset.album==='wallpaper'
+  shot.classList.toggle('album',album)
+  $('.thumbs').hidden=!album
+  if(album){
+    const items=all('.thumbs button')
+    const choose=selected=>{
+      items.forEach(item=>item.setAttribute('aria-pressed',String(selected===item)))
+      image.src=selected.dataset.src
+      image.alt=title+' · '+selected.querySelector(tr('.zh','.tw','.en')).textContent
+      $('#shot h2').textContent=image.alt
+    }
+    items.forEach(item=>item.onclick=()=>choose(item))
+    choose(items[0])
+  }
   shot.showModal()
 }))
 $('#shot button').onclick=()=>shot.close()
 shot.addEventListener('click',event=>{
+  if(event.target!==shot)return
   const r=shot.getBoundingClientRect()
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)shot.close()
 })

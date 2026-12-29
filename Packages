@@ -62,7 +62,7 @@ Homepage: https://widmonstertony.github.io/tonyrepo/
 
 Package: com.tony.netstatus
 Name: Tony Native Network Speed
-Version: 1.1.4+settings1
+Version: 1.1.4+settings2
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
@@ -75,15 +75,15 @@ Description: One live outer-system-status-bar network label. Qualified iPad14,6 
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html
 Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/netstatus.png
-Filename: debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb
-Size: 54190
-MD5sum: 7da44d472939ca05277deafb16036506
-SHA1: 7f8c5b693fe944146ed77845f1434a94a4916997
-SHA256: fd5dc3a804479cba90fe2a4cd566cb999a488e2f30fadcc3e800153b96d03b44
+Filename: debs/com.tony.netstatus_1.1.4+settings2_iphoneos-arm64.deb
+Size: 54264
+MD5sum: 8362195de65782b4dfba7d61d9c3dee7
+SHA1: d3421440b3fa53a2884cd27d4a3dc49aace92585
+SHA256: ab84ae1875248dcce722cfbeb5e3284611ebec2b982b5b4c9c800984ef1100d0
 
 Package: com.tony.reversevolume
 Name: Tony Reverse Volume Keys
-Version: 1.0.1+settings1
+Version: 1.0.1+settings2
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
@@ -93,11 +93,11 @@ Description: Reverses hardware volume keys in landscape and preserves portrait o
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html
 Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/reversevolume.png
-Filename: debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb
-Size: 29382
-MD5sum: fa348eb7cebb9e7eba155e9bbe428ab8
-SHA1: e540cd3028ea1a2027bbf15ae9e21600b7fc2d8a
-SHA256: 00b5de6b3f1f8f80b941d9de00582d7288399013da0083693db69e6e5d75c3b3
+Filename: debs/com.tony.reversevolume_1.0.1+settings2_iphoneos-arm64.deb
+Size: 29456
+MD5sum: 5f71f62e03dc7030fde9454875854814
+SHA1: bf431cc570e899c423820218fa5f4ebb13a909c5
+SHA256: b2ce75365a30f848c7baceec79b9810603fbd1cf6cee0521e0513761531ddf3c
 
 Package: com.tony.chargelimit
 Name: ChargeLimitControl

@@ -40,7 +40,7 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 - **Tony WallpaperMachine** `2.3.0-44+icons1` · iOS / iPadOS 16–17<br>
   Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Both the Home Screen and Lock Screen support sound and touch. You can keep the Lock Screen awake or switch to a screensaver. Playback can pause automatically when you open a full-screen app or game. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/) · [Screenshot](assets/screenshots/wallpapermachine.jpg)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/) · [Scene preview](assets/screenshots/wm-preview.jpg) · [Library](assets/screenshots/wm-library.jpg) · [Video](assets/screenshots/wm-video.jpg) · [Settings](assets/screenshots/wallpapermachine.jpg)
 
 - **Tony WindowBoost** `3.3.17-1+icons1` · iPadOS 16–17<br>
   Resize and arrange Stage Manager windows in finer steps, keep windows clear of the Dock and switch apps from the recent apps strip. The top menu shows the active app and window controls. Includes Stage Manager support for compatible non-M iPads such as A10X. Each app determines whether its content reflows as you resize the window.<br>
@@ -64,19 +64,19 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
   One package for iPhone and iPad. On iPhone, check battery temperature, thermal state, actual brightness and panel limit, and optionally restore brightness after cooling. On iPad, view and adjust brightness limits. The panel limit and actual brightness appear separately. Save your work and shut down VirtualMac before restarting userspace.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [Source snapshot 3.9.4](sources/thermallight-3.9.4/) · [Screenshot](assets/screenshots/thermalcontrol.jpg)
 
-- **Tony Reverse Volume Keys** `1.0.1+settings1` · iPad7,2 · iPadOS 17.7.11<br>
+- **Tony Reverse Volume Keys** `1.0.1+settings2` · iPad7,2 · iPadOS 17.7.11<br>
   Swap the hardware volume buttons in landscape and keep their normal behavior in portrait. Follows the orientation of the display even when an app stays in portrait. Install separately from the network speed indicator.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [Source snapshot 1.0.1](sources/reverse-volume-1.0.1/README.md)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings2_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [Source snapshot 1.0.1](sources/reverse-volume-1.0.1/README.md)
 
 ### Network and web
 
-- **Tony Native Network Speed** `1.1.4+settings1` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
+- **Tony Native Network Speed** `1.1.4+settings2` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
   Shows one live network speed indicator in the system status bar. Other model and OS combinations stay inactive. Follow the manual SpringBoard restart prompt after installation.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings2_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x or 17.7.11<br>
   Select apps to filter plaintext BitTorrent over TCP and uTP locally. Review blocked uploads, downloads and estimated connection regions. No apps are selected initially. Encrypted traffic may pass. Back up your data and remove the old IPA before switching to the package.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.p2pguard_0.6.2-24.1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html) · [Release notes](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.p2pguard_0.6.2-24.1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html) · [Release notes](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1) · [Screenshot](assets/screenshots/p2pguard.jpg)
 
 - **Tony Web & Login Compat** `1.2.0-1` · iOS / iPadOS 16–17<br>
   Adds missing web APIs used by some sites and sign-in pages in Safari and WKWebView, including popovers, stylesheets, URL parsing and newer JavaScript methods. The included loader needs no additional source or separate Polyfills installation. You can keep an existing copy of Polyfills. Reopen the affected app after installation. Some APIs have partial support.<br>
@@ -179,7 +179,7 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 - **Tony WallpaperMachine** `2.3.0-44+icons1` · iOS / iPadOS 16–17<br>
   扫码登录 Steam，浏览创意工坊，订阅、收藏和下载壁纸。支持视频、网页和场景壁纸，可全屏预览、编辑属性、创建播放列表。主屏和锁屏支持声音与触摸，锁屏还可常亮或进入屏保。全屏应用和游戏可自动暂停播放。本地导入目录为 `/var/mobile/Media/WallpaperMachine/`。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/) · [实机截图](assets/screenshots/wallpapermachine.jpg)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/) · [场景预览](assets/screenshots/wm-preview.jpg) · [壁纸库](assets/screenshots/wm-library.jpg) · [视频预览](assets/screenshots/wm-video.jpg) · [系统设置](assets/screenshots/wallpapermachine.jpg)
 
 - **Tony WindowBoost** `3.3.17-1+icons1` · iPadOS 16–17<br>
   增强台前调度，可更细致地拖动窗口边角调整大小，排列时避开 Dock。顶部菜单显示当前应用和窗口控制，侧边栏可切换最近使用的应用。兼容部分非 M 系列 iPad，包括 A10X。窗口内容能否随尺寸重排取决于应用。<br>
@@ -203,19 +203,19 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
   iPhone 和 iPad 共用一个安装包。手机可查看电池温度、热状态、实际亮度和面板上限，并选择降温后恢复亮度。iPad 可查看和调整亮度限制。面板上限与当前亮度分开显示。重启用户空间前请先保存工作并关闭 VirtualMac。<br>
   [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [源码快照 3.9.4](sources/thermallight-3.9.4/) · [实机截图](assets/screenshots/thermalcontrol.jpg)
 
-- **Tony Reverse Volume Keys** `1.0.1+settings1` · 仅 iPad7,2 · iPadOS 17.7.11<br>
+- **Tony Reverse Volume Keys** `1.0.1+settings2` · 仅 iPad7,2 · iPadOS 17.7.11<br>
   横屏时对调实体音量键，竖屏时保持原方向。按整个屏幕的朝向判断，即使窗口内的应用保持竖屏也能区分。与网速显示插件分开安装。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [源码快照 1.0.1](sources/reverse-volume-1.0.1/README.md)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings2_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [源码快照 1.0.1](sources/reverse-volume-1.0.1/README.md)
 
 ### 网络与网页
 
-- **Tony Native Network Speed** `1.1.4+settings1` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
+- **Tony Native Network Speed** `1.1.4+settings2` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
   在系统状态栏显示实时网速，避免同一屏幕出现多个读数。只对上述机型和系统组合生效。安装后按提示手动重载 SpringBoard。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings2_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x 或 17.7.11<br>
   按应用过滤明文 BitTorrent 流量，支持 TCP 与 uTP，可查看上传和下载拦截次数及连接地区估算。首次安装需自行选择应用，加密流量可能无法识别。从旧 IPA 迁移时先保留数据并卸载旧版。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.p2pguard_0.6.2-24.1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html) · [版本说明](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.p2pguard_0.6.2-24.1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html) · [版本说明](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1) · [实机截图](assets/screenshots/p2pguard.jpg)
 
 - **Tony Web & Login Compat** `1.2.0-1` · iOS / iPadOS 16–17<br>
   为 Safari 和应用内网页补充部分登录页所需的弹出层、样式表、网址解析及新版 JavaScript 接口。自带加载器，无需添加其他源或另装 Polyfills，已有 Polyfills 可保留。安装后重新打开相关应用。部分接口仅提供基础兼容。<br>
