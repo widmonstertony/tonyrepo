@@ -84,6 +84,13 @@ footer .flex{flex-wrap:wrap}
 @media(max-width:540px){.hero{height:97vw;min-height:345px}h1{top:24%;height:26%;width:96%;left:2%}.car{width:96vw;top:62%}.hero-buttons{bottom:2%;gap:22px}.hero .btn{font-size:15px}.brand{font-size:17px;gap:5px}.brand svg{width:27px}.address{font-size:clamp(10px,2.9vw,14px);width:100%}.filters{gap:0 17px}.filters button{min-height:44px}.note{font-size:12px}.meta{font-size:10px}.actions{gap:18px}}
 @media(max-width:378px){nav .flex{gap:9px}nav a,nav button{font-size:13px}.actions .btn{font-size:13px}.actions .btn:first-child{padding:10px 12px}.actions{gap:14px}}
 @media(prefers-reduced-motion:no-preference){.car{animation:arrive .75s ease-out}h1{animation:focus .8s ease-out}@keyframes arrive{from{opacity:.25;transform:translate(-54%,-50%)}}@keyframes focus{from{opacity:.2;scale:1.1;filter:blur(6px)}}}
+.app{justify-content:space-between;align-items:flex-start}
+.app>div{min-width:0}
+.share{flex:none;display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-height:44px;min-width:72px;margin-top:-7px;color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+.share:hover,.share.copied{color:var(--cream)}
+.share.copied svg{display:none}
+.share.copied:before{content:"✓"}
+@media(max-width:480px){.share{font-size:13px;min-width:59px;gap:4px;margin-top:-10px}}
 </style>
 <noscript><style>.js,.filters,.search{display:none}.address{user-select:all}</style></noscript>
 </head>
@@ -542,9 +549,63 @@ footer .flex{flex-wrap:wrap}
 <script>
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const lang=$('#lang'), search=$('input'), cards=all('article'), tabs=all('.filters button')
+const searchable=cards.map(card=>card.textContent.toLowerCase())
+const sourceURL=$('#copy span').textContent
+const shareIcon='<svg width="17" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l4-4 4 4M12 2v13M7 10H4v11h16V10h-3"/></svg>'
+const shareButtons=cards.map(card=>{
+  const button=document.createElement('button')
+  button.type='button'
+  button.className='share'
+  button.innerHTML=shareIcon+'<span aria-live="polite"></span>'
+  const link=sourceURL+'#'+card.id
+  const label=button.querySelector('span')
+  let reset
+  button.onclick=async()=>{
+    if(!await copyLink(link))return
+    clearTimeout(reset)
+    button.classList.add('copied')
+    label.textContent=document.documentElement.lang==='en'?'Copied':'已复制'
+    reset=setTimeout(()=>{
+      button.classList.remove('copied')
+      label.textContent=document.documentElement.lang==='en'?'Share':'分享'
+    },1800)
+  }
+  card.querySelector('.app').append(button)
+  return button
+})
+async function copyLink(link){
+  try{
+    await navigator.clipboard.writeText(link)
+    return true
+  }catch{
+    const field=document.createElement('textarea')
+    const previous=document.activeElement
+    field.value=link
+    field.readOnly=true
+    field.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'
+    document.body.append(field)
+    try{
+      field.select()
+      field.setSelectionRange(0,link.length)
+      if(document.execCommand('copy'))return true
+    }catch{}finally{
+      field.remove()
+      previous?.focus({preventScroll:true})
+    }
+    window.prompt(document.documentElement.lang==='en'?'Copy this link':'请复制此链接',link)
+    return false
+  }
+}
 let active='all'
 function setLanguage(en){
   document.documentElement.lang=en?'en':'zh-CN'
+  shareButtons.forEach((button,i)=>{
+    const heading=cards[i].querySelector('h3')
+    const title=(heading.querySelector(en?'.en':'.zh')||heading).textContent
+    button.title=en?'Copy direct link to '+title:'复制「'+title+'」的直达链接'
+    button.setAttribute('aria-label',(en?'Share ':'分享 ')+title)
+    button.querySelector('span').textContent=button.classList.contains('copied')?(en?'Copied':'已复制'):(en?'Share':'分享')
+  })
   search.placeholder=en?'Search packages, features or IDs':'搜索插件、功能或包名'
   search.setAttribute('aria-label',search.placeholder)
   lang.textContent=en?'中文':'English'
@@ -559,8 +620,8 @@ lang.onclick=()=>{
 function filter(){
   const terms=search.value.toLowerCase().trim().split(/\s+/)
   let count=0
-  for(const card of cards){
-    card.hidden=(active!=='all'&&active!==card.dataset.category)||!terms.every(s=>card.textContent.toLowerCase().includes(s))
+  for(const [i,card] of cards.entries()){
+    card.hidden=(active!=='all'&&active!==card.dataset.category)||!terms.every(s=>searchable[i].includes(s))
     if(!card.hidden)count++
   }
   $('output').textContent=count
@@ -571,14 +632,13 @@ tabs.forEach(tab=>tab.onclick=()=>{active=tab.value;filter()})
 search.oninput=filter
 $('#reset').onclick=()=>{active='all';search.value='';filter();search.focus()}
 let timer
-const copy=$('#copy span'),url=copy.textContent
+const copy=$('#copy span')
 $('#copy').onclick=async()=>{
-  try{
-    await navigator.clipboard.writeText(url)
+  if(await copyLink(sourceURL)){
     copy.textContent=document.documentElement.lang==='en'?'Copied!':'源地址已复制'
     clearTimeout(timer)
-    timer=setTimeout(()=>{copy.textContent=url},1600)
-  }catch{window.prompt(document.documentElement.lang==='en'?'Copy source URL':'复制源地址',url)}
+    timer=setTimeout(()=>{copy.textContent=sourceURL},1600)
+  }
 }
 function reveal(){
   const card=document.getElementById(location.hash.slice(1))
