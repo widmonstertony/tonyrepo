@@ -1,7 +1,22 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clash Stability 1.2.8</title><style>body{font-family:system-ui;max-width:760px;margin:36px auto;padding:0 20px;line-height:1.6}code{overflow-wrap:anywhere}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clash Stability 1.2.8 · Universal package · Tony Repo</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<main>
+<article lang="zh-CN">
 <h1>Clash Stability 1.2.8 — 通用安装包</h1>
 <p>三台设备共用一个 <code>com.tony.clashstability</code> 包。安装时核对型号、系统构建和完整越狱文件散列，选择一份原样保留程序与签名的已验收版本，不同时加载多套钩子。</p>
-<ul><li>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64e <code>systemhook.dylib</code>、<code>gen/dyld</code> 与 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 适配）。</li><li>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.11：保留原 1.0.58。</li><li>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code> 与 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 适配）。</li><li>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.10：保留原 1.1.0。</li><li>iPhone10,6 / 16.7.16 (20H392) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code>、<code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 与旧 <code>/var/cache/apt</code> 目录兼容）。</li></ul>
+<p>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64e <code>systemhook.dylib</code>、<code>gen/dyld</code> 与 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 适配）。</p>
+<p>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.11：保留原 1.0.58。</p>
+<p>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code> 与 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 适配）。</p>
+<p>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.10：保留原 1.1.0。</p>
+<p>iPhone10,6 / 16.7.16 (20H392) / Dopamine 3.0.13：适配 CoC 19.32.24 及后续兼容版本（仅校验 <code>magicx</code> 指纹，无版本字符串硬编码；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code>、<code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 与旧 <code>/var/cache/apt</code> 目录兼容）。</p>
 <p>已在 iPad14,6 / iPadOS 16.1 (20B82)、iPad7,2 / iPadOS 17.7.11 (21H461) 与 iPhone10,6 / iOS 16.7.16 (20H392) 三台 Dopamine 3.0.13 设备上实测 CoC 19.32.24 稳定运行。未重启 SpringBoard、设备或退出越狱。</p>
 <h2>安装与迁移</h2>
 <p>退出 CoC，安装本包，再打开游戏。旧 iOS16 包直接升级；旧 iOS17 包与本包互斥，Sileo 迁移需确认移除旧包。Choicy 允许列表仍允许 <strong>ClashTraceDiagnostic</strong>。无需重启 SpringBoard，没有重启命令或完成动作。</p>
@@ -11,7 +26,47 @@
 <p>APT 只留一个 CoC 入口，旧正式文件保留供回退：<a href="../debs/com.codex.clashstability_1.0.58_iphoneos-arm64.deb">iOS16 原版</a> · <a href="../debs/com.codex.clashstability17_1.1.0_iphoneos-arm64.deb">iOS17 原版</a>。回退前先移除当前互斥包。</p>
 <p><a href="clash-stability-legacy-ios16.html">历史 iOS16 验收</a> · <a href="clash-stability-ios17.html">历史 iOS17 验收</a>。</p>
 <p>原指纹兼容逻辑保留：已知文件完全不变时不受版本号变化限制，文件改变则拒绝启用。不保证所有未来游戏更新、其他设备环境、账号安全或永久稳定。</p>
-<h2>English</h2>
-<p>One installer selects exactly one verified runtime for iPad14,6/16.1/20B82 (Dopamine 3.0.13 fingerprint-gated CoC or Dopamine 3.0.11), iPad7,2/17.7.11/21H461 (Dopamine 3.0.13 fingerprint-gated CoC or Dopamine 3.0.10), or iPhone10,6/16.7.16/20H392 (Dopamine 3.0.13 fingerprint-gated CoC), verified by full jailbreak-file SHA-256 fingerprints. No new runtime loader; signatures preserved.</p>
-<p>Close CoC, install, reopen. Allow ClashTraceDiagnostic in Choicy. The old iOS16 ID upgrades; the old iOS17 ID is replaced with confirmation. No respring/reboot or game/config changes. Unknown profiles refused. Historical accepted rollback files remain; only one active CoC APT entry. Future compatibility is not guaranteed.</p>
-</body></html>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="zh-Hant">
+<h1>Clash Stability 1.2.8 — 通用安裝套件</h1>
+<p>三台裝置共用一個 <code>com.tony.clashstability</code> 包。安裝時核對型號、系統構建和完整越獄檔案散列，選擇一份原樣保留程式與簽名的已驗收版本，不同時載入多套鈎子。</p>
+<p>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.13：適配 CoC 19.32.24 及後續相容版本（僅驗證 <code>magicx</code> 指紋，無版本字元串硬編碼；含 Dopamine 3.0.13 arm64e <code>systemhook.dylib</code>、<code>gen/dyld</code> 與 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 適配）。</p>
+<p>iPad14,6 / 16.1 (20B82) / Dopamine 3.0.11：保留原 1.0.58。</p>
+<p>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.13：適配 CoC 19.32.24 及後續相容版本（僅驗證 <code>magicx</code> 指紋，無版本字元串硬編碼；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code> 與 <code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 適配）。</p>
+<p>iPad7,2 / 17.7.11 (21H461) / Dopamine 3.0.10：保留原 1.1.0。</p>
+<p>iPhone10,6 / 16.7.16 (20H392) / Dopamine 3.0.13：適配 CoC 19.32.24 及後續相容版本（僅驗證 <code>magicx</code> 指紋，無版本字元串硬編碼；含 Dopamine 3.0.13 arm64 <code>systemhook.dylib</code>、<code>gen/dyld</code>、<code>sandyd</code>/<code>idownloadd</code>/<code>startup</code> 與舊 <code>/var/cache/apt</code> 目錄相容）。</p>
+<p>已在 iPad14,6 / iPadOS 16.1 (20B82)、iPad7,2 / iPadOS 17.7.11 (21H461) 與 iPhone10,6 / iOS 16.7.16 (20H392) 三台 Dopamine 3.0.13 裝置上實測 CoC 19.32.24 穩定執行。未重新啟動 SpringBoard、裝置或退出越獄。</p>
+<h2>安裝與遷移</h2>
+<p>退出 CoC，安裝本包，再開啟遊戲。舊 iOS16 包直接升級；舊 iOS17 包與本包互斥，Sileo 遷移需確認移除舊包。Choicy 允許列表仍允許 <strong>ClashTraceDiagnostic</strong>。無需重新啟動 SpringBoard，沒有重新啟動命令或完成動作。</p>
+<p>只注入一份原始程式及原 filter。只讀副本位於非注入目錄；安裝器檢查完整散列後原子選擇。未知型號、構建或越獄檔案拒絕安裝；異常中斷的安裝須先重新設定完成。</p>
+<h2>下載與回退</h2>
+<p><a href="../debs/com.tony.clashstability_1.2.8_iphoneos-arm64.deb">正式 1.2.8 DEB</a> · <a href="../debs/com.tony.clashstability_1.2.7_iphoneos-arm64.deb">舊版 1.2.7 DEB</a> · <a href="../debs/com.codex.clashstability_1.2.6_iphoneos-arm64.deb">舊版 1.2.6 DEB</a> · <a href="../debs/com.codex.clashstability_1.2.5_iphoneos-arm64.deb">舊版 1.2.5 DEB</a> · <a href="../debs/com.codex.clashstability_1.2.0_iphoneos-arm64.deb">舊版 1.2.0 DEB</a>。</p>
+<p>APT 只留一個 CoC 入口，舊正式檔案保留供回退：<a href="../debs/com.codex.clashstability_1.0.58_iphoneos-arm64.deb">iOS16 原版</a> · <a href="../debs/com.codex.clashstability17_1.1.0_iphoneos-arm64.deb">iOS17 原版</a>。回退前先移除目前互斥包。</p>
+<p><a href="clash-stability-legacy-ios16.html">歷史 iOS16 驗收</a> · <a href="clash-stability-ios17.html">歷史 iOS17 驗收</a>。</p>
+<p>原指紋相容邏輯保留：已知檔案完全不變時不受版本編號變化限制，檔案改變則拒絕啟用。不保證所有未來遊戲更新、其他裝置環境、帳號安全或永久穩定。</p>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="en">
+<h1>Clash Stability 1.2.8 · Universal package</h1>
+<p>One <code>com.tony.clashstability</code> package covers three devices. The installer checks the model, OS build and full jailbreak file hashes to select one verified runtime. It retains the original program and signature and loads only one set of hooks.</p>
+<p><strong>iPad14,6 · 16.1 (20B82) · Dopamine 3.0.13</strong> supports Clash of Clans 19.32.24 and compatible updates. The build checks the magicx fingerprint and includes the arm64e variants of the Dopamine components.</p>
+<p><strong>iPad14,6 · 16.1 (20B82) · Dopamine 3.0.11</strong> retains release 1.0.58.</p>
+<p><strong>iPad7,2 · 17.7.11 (21H461) · Dopamine 3.0.13</strong> supports Clash of Clans 19.32.24 and compatible updates with the same fingerprint check and the arm64 components.</p>
+<p><strong>iPad7,2 · 17.7.11 (21H461) · Dopamine 3.0.10</strong> retains release 1.1.0.</p>
+<p><strong>iPhone10,6 · 16.7.16 (20H392) · Dopamine 3.0.13</strong> supports Clash of Clans 19.32.24 and compatible updates. This arm64 profile also supports the older <code>/var/cache/apt</code> layout. All three 3.0.13 profiles include compatibility for systemhook.dylib, gen/dyld, sandyd, idownloadd and startup.</p>
+<p>Clash of Clans 19.32.24 ran successfully on all three listed Dopamine 3.0.13 configurations. The tests required no SpringBoard restart, reboot or exit from the jailbroken state.</p>
+<h2>Installation and migration</h2>
+<p>Quit Clash of Clans, install the package and reopen the game. The old iOS 16 package upgrades directly. For the old iOS 17 package, confirm its removal in Sileo. Keep <code>ClashTraceDiagnostic</code> on your Choicy allowlist if you use one. Installation leaves SpringBoard running.</p>
+<p>The installer selects a single original binary and filter after checking the complete hashes. It keeps the read-only copies outside the active directory. Unknown devices, builds or jailbreak files are rejected. Complete any interrupted package configuration before trying again.</p>
+<h2>Downloads and rollback</h2>
+<p><a href="../debs/com.tony.clashstability_1.2.8_iphoneos-arm64.deb">Release 1.2.8</a> · <a href="../debs/com.tony.clashstability_1.2.7_iphoneos-arm64.deb">Previous 1.2.7</a> · <a href="../debs/com.codex.clashstability_1.2.6_iphoneos-arm64.deb">Previous 1.2.6</a> · <a href="../debs/com.codex.clashstability_1.2.5_iphoneos-arm64.deb">Previous 1.2.5</a> · <a href="../debs/com.codex.clashstability_1.2.0_iphoneos-arm64.deb">Previous 1.2.0</a></p>
+<p>APT lists one active package. Older releases remain available for rollback. Remove the conflicting package first. <a href="../debs/com.codex.clashstability_1.0.58_iphoneos-arm64.deb">Original iOS 16 build</a> · <a href="../debs/com.codex.clashstability17_1.1.0_iphoneos-arm64.deb">Original iOS 17 build</a></p>
+<p><a href="clash-stability-legacy-ios16.html">iOS 16 test record</a> · <a href="clash-stability-ios17.html">iOS 17 test record</a></p>
+<p>The file check allows version-number changes when the verified files stay identical. Changed files prevent activation. Future updates, other devices, account safety and long-term stability remain unverified.</p>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+</main>
+<script src="guide.js"></script>
+</body>
+</html>

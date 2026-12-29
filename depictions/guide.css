@@ -1,0 +1,21 @@
+:root{color-scheme:light dark;font:16px/1.72 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;--bg:light-dark(#fff9ed,#090e1b);--text:light-dark(#36271f,#fffaf1);--link:light-dark(#843f26,#ffb698)}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+body{margin:0 auto;max-width:44rem;padding:0 20px 32px;color:var(--text);background:var(--bg);overflow-wrap:anywhere}
+nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:12px 0;border-bottom:1px solid currentColor}
+nav{justify-content:space-between}
+nav a{font-weight:750;text-decoration:none}
+footer{border-top:1px solid currentColor;border-bottom:none}
+nav a,footer a,select{line-height:44px;min-height:44px}
+select{font:inherit;border:0;background:transparent;color:inherit}
+h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.23;letter-spacing:-.025em}
+h2{font-size:1.18rem;margin:1.7em 0 .5em}
+p{margin:.85em 0}
+code{font-size:.91em}
+a{color:var(--link);text-underline-offset:3px}
+img{vertical-align:middle;border-radius:12px}
+html[data-theme][lang=en] article:not([lang=en]),html[data-theme][lang=zh-CN] article:not([lang=zh-CN]),html[data-theme][lang=zh-Hant] article:not([lang=zh-Hant]){display:none}
+@supports not (color:light-dark(black,white)){
+  body{background:Canvas;color:CanvasText}
+  a{color:LinkText}
+}

@@ -1,18 +1,51 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tony Web &amp; Login Compat 1.2.0</title>
-<style>body{color-scheme:light dark;margin:1.2rem auto;padding:0 1rem;max-width:42rem;font:1rem/1.65 system-ui}h1{font-size:1.5rem}code{overflow-wrap:anywhere}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tony Web &amp; Login Compat 1.2.0 · Tony Repo</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<main>
+<article lang="zh-CN">
 <h1>Tony Web &amp; Login Compat 1.2.0</h1>
 <p>在 Sileo 安装 <code>com.tony.webcompat</code>，然后退出并重新打开 Safari 或使用 WKWebView 的应用。内置加载器会在网页开始运行前补充缺失的 JavaScript 和网页 API。兼容范围包含部分样式表、弹出层、URL、Promise、数组和集合功能。部分接口为简化实现，不能替代新版 WebKit。</p>
 <h2>安装条件</h2>
-<ul>
-<li>iOS 或 iPadOS 16–17，rootless。需要系统已安装提供 <code>mobilesubstrate (&gt;= 0.9.5000)</code> 的兼容运行环境，例如 ElleKit。</li>
-<li>1.2.0 自带本包脚本的加载器，无需另加源、安装配置描述文件或下载外部脚本。无需单独安装 Polyfills、Polyfills RegExp 或 CustomSecHeaders。</li>
-<li>已有 Polyfills 可保留。若它在当前应用中已加载，内置加载器让出执行权，沿用原有脚本目录。系统原生支持的 API 优先。</li>
-</ul>
+<p>iOS 或 iPadOS 16–17，rootless。需要系统已安装提供 <code>mobilesubstrate (&gt;= 0.9.5000)</code> 的兼容运行环境，例如 ElleKit。</p>
+<p>1.2.0 自带本包脚本的加载器，无需另加源、安装配置描述文件或下载外部脚本。无需单独安装 Polyfills、Polyfills RegExp 或 CustomSecHeaders。</p>
+<p>已有 Polyfills 可保留。若它在当前应用中已加载，内置加载器让出执行权，沿用原有脚本目录。系统原生支持的 API 优先。</p>
 <h2>旧版 1.1.0 的依赖</h2>
 <p>旧版仅提供脚本，需要 <code>com.ps.polyfills</code>。以 Polyfills 2.33.0 为例，它还依赖 PreferenceLoader 和 Polyfills RegExp 1.3.1 以上。系统低于 16.4 时还需 CustomSecHeaders。升级本包不会卸载这些独立插件。WindowBoost 与键盘功能不依赖它们。</p>
 <p>内置加载器不读取输入、登录信息或浏览历史。它只加载随包提供的脚本，不替代其他 Polyfills 扩展。</p>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="zh-Hant">
+<h1>Tony Web &amp; Login Compat 1.2.0</h1>
+<p>在 Sileo 安裝 <code>com.tony.webcompat</code>，然後退出並重新開啟 Safari 或使用 WKWebView 的應用。內建載入器會在網頁開始執行前補充缺失的 JavaScript 和網頁 API。相容範圍包含部分樣式表、彈出層、URL、Promise、陣列和集合功能。部分介面為簡化實現，不能替代新版 WebKit。</p>
+<h2>安裝條件</h2>
+<p>iOS 或 iPadOS 16–17，rootless。需要系統已安裝提供 <code>mobilesubstrate (&gt;= 0.9.5000)</code> 的相容執行環境，例如 ElleKit。</p>
+<p>1.2.0 自帶本包腳本的載入器，無需另加源、安裝設定描述檔案或下載外部腳本。無需單獨安裝 Polyfills、Polyfills RegExp 或 CustomSecHeaders。</p>
+<p>已有 Polyfills 可保留。若它在目前應用中已載入，內建載入器讓出執行權，沿用原有腳本目錄。系統原生支援的 API 優先。</p>
+<h2>舊版 1.1.0 的依賴</h2>
+<p>舊版僅提供腳本，需要 <code>com.ps.polyfills</code>。以 Polyfills 2.33.0 為例，它還依賴 PreferenceLoader 和 Polyfills RegExp 1.3.1 以上。系統低於 16.4 時還需 CustomSecHeaders。升級本包不會移除這些獨立外掛。WindowBoost 與鍵盤功能不依賴它們。</p>
+<p>內建載入器不讀取輸入、登入資訊或瀏覽歷史。它只載入隨包提供的腳本，不替代其他 Polyfills 擴展。</p>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="en">
+<h1>Tony Web &amp; Login Compat 1.2.0</h1>
+<p>Install <code>com.tony.webcompat</code> in Sileo. Quit and reopen Safari or the affected WKWebView app. Before pages run, the built-in loader fills gaps in JavaScript and web APIs, including some stylesheet, popover, URL, Promise, array and collection features. Some implementations are partial. Sites that require a newer WebKit engine may still fail.</p>
+<h2>Requirements</h2>
+<p>Rootless iOS or iPadOS 16–17 with a runtime such as ElleKit that provides <code>mobilesubstrate (&gt;= 0.9.5000)</code>.</p>
+<p>Version 1.2.0 includes its own loader. It requires no extra repository, configuration profile, external script download or separate installation of Polyfills, Polyfills RegExp or CustomSecHeaders.</p>
+<p>You can keep an existing Polyfills installation. If it is already active in the app, the built-in loader defers to it and the existing scripts directory stays in use. Native browser APIs take priority.</p>
+<h2>Dependencies in version 1.1.0</h2>
+<p>Version 1.1.0 supplied scripts only and required <code>com.ps.polyfills</code>. Polyfills 2.33.0 also required PreferenceLoader and Polyfills RegExp 1.3.1 or later, plus CustomSecHeaders on systems before 16.4. Updating WebCompat leaves these independent packages installed. WindowBoost and keyboard features do not require them.</p>
+<p>The built-in loader reads no typed input, login details or browsing history. It only loads scripts shipped with this package. Other Polyfills extensions remain separate.</p>
+<footer> <a href="../">Tony Repo ↗</a></footer>
+</article>
+</main>
+<script src="guide.js"></script>
+</body>
 </html>

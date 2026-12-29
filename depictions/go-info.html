@@ -1,78 +1,87 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GO 信息显示 / GO Info</title>
-  <style>
-    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; padding: 18px; line-height: 1.6; }
-    .note { border-left: 4px solid #316dca; padding-left: 12px; }
-    .warning { border-left: 4px solid #e49b0f; padding-left: 12px; }
-    code { overflow-wrap: anywhere; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GO Info · Compatibility preview · Tony Repo</title>
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
-  <h1>GO 信息显示 · 自动适配预览版</h1>
-  <p>原版 Pokémon GO 的 rootless 运行时插件，不重打包 IPA、不修改游戏文件，
-    不永久重命名宝可梦。可在 Sileo 或 Zebra 单独卸载。</p>
-  <h2>功能</h2>
-  <ul>
-    <li>捕捉画面、背包列表和详情显示 IV 百分比、攻／防／体，3★ 橙色、4★ 红色加粗；
-      支持闪光和 XXS／XXL 提示，关闭开关后恢复原显示。</li>
-    <li>游戏内 Discord 面板；自行登录、选择频道或在设置中填写频道链接。
-      不包含账号、密码、token 或私人频道配置。</li>
-    <li>支持地图选点、编辑路线、往返、循环、暂停、导入 Android 路线及 GPX 导入导出。</li>
-    <li>长按可移动摇杆。拖动速度条快速调速，点速度数字可手动输入。关闭模拟后恢复系统定位。</li>
-  </ul>
-  <h2>兼容性与已知限制</h2>
-  <p>要求 iOS/iPadOS 15+ rootless 越狱、ElleKit 1.2+、PreferenceLoader 2.2.8+。
-    <strong>不再按游戏版本号或 UnityFramework UUID 白名单拦截</strong>。
-    按运行时对象、字段类型和方法签名自动查找 IV 数据入口；
-    仍检查符号所属的已加载框架、可执行地址和主线程。
-    入口缺失、类型不符或匹配有歧义时停用对应功能，不猜测数值。
-    游戏内部结构实质变化时仍可能需要维护，不保证兼容所有未来版本。</p>
-  <p>当前版本以 Sileo 显示为准。跨设备兼容性和长时间运行仍待完整验证。</p>
-  <p class="warning">此包不是越狱隐藏或游戏启动兼容补丁。
-    iPad 上的验证不能代表所有 iPhone 或 iPad 均已适配；不能用于保证其他设备的游戏启动兼容性。
-    注入与违规定位可能导致账号处罚，不能保证安全。</p>
-  <p>路线仅在游戏前台执行；锁屏或切换 App 后暂停，
-    不做自动抓捕，不保证后台行走。游戏重开后模拟定位关闭。</p>
-  <h2>安装与开关</h2>
-  <ol>
-    <li>退出游戏，在包管理器安装本插件。</li>
-    <li>进入「设置 → GO 信息显示」，按需开启「启用信息显示」及各功能。
-      总 IV 开关默认关闭；模拟定位默认关闭，使用摇杆前请留意定位状态。</li>
-    <li>重新打开游戏加载插件。如 Choicy 使用自定义允许列表，允许 <strong>GOInfo</strong>。
-      安装不要求自动重启 SpringBoard；如设置入口未刷新，可关闭并重开「设置」。</li>
-    <li>随包安装的 mobile 用户配置服务每五秒恢复自身已保存的开关状态，
-      无需手动输入命令或反复打开设置。已验证清空状态后自动恢复；完整设备重启仍待验收。</li>
-  </ol>
-  <p class="note">在游戏中通过插件面板使用 Discord，
-    首次登录由你手动完成，不导出 Discord 会话。关闭定位恢复系统定位。</p>
-  <h2>卸载与隐私</h2>
-  <p>先关闭显示／定位开关，在 Sileo 或 Zebra 卸载「GO 信息显示」，再重开游戏。
-    已加载的 dylib 不能从运行中的游戏热卸载。配置服务随包停用并移除；不会卸载原游戏。</p>
-  <p>配置服务仅读取本插件自身的固定偏好文件，以 mobile 用户运行，不读取其他 App 数据，
-    不修改全局越狱设置或扩大游戏沙盒权限。
-    安装包只包含原创插件、设置界面与配置服务，不含原版游戏二进制、元数据、截图、账号容器或凭据。
-    本插件使用 MIT 许可证，许可证随安装包附带。</p>
-  <hr>
-  <h2>English summary</h2>
-  <p>GO Info is a rootless runtime preview for the original Pokémon GO app.
-    Reversible bag/detail IV labels, 3★/4★ emphasis, in-game Discord, per-app
-    positioning, route editing, Android route import, speed slider, numeric speed entry,
-    movable joystick and GPX import/export. No IPA repackaging.</p>
-  <p>Requires iOS 15+, ElleKit 1.2+ and PreferenceLoader 2.2.8+.
-    Runtime object types and signatures replace game-version and UUID allowlists.
-    Missing or ambiguous interfaces are disabled; executable-image ownership and main-thread checks remain.
-    See Sileo for the latest version. Long-running and cross-device tests are incomplete.
-    This is not a jailbreak-hiding or startup-crash fix. Injection/spoofing can risk your account.</p>
-  <p>Configure Settings → GO 信息显示; reopen the game after installation.
-    Allow GOInfo in a Choicy custom allowlist. A bundled non-root mobile service restores this
-    package's saved configuration every five seconds; cleared-state recovery was verified,
-    while full-device reboot verification is pending. The service is removed with the package.
-    Routes pause when the app resigns active. Uninstall the package and reopen the game to remove it.</p>
-  <p><a href="../">Tony Repo</a> · <a href="../licenses/GOInfo-MIT.txt">MIT license</a></p>
+<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<main>
+<article lang="zh-CN">
+<h1>GO 信息显示 · 自动适配预览版</h1>
+<p>原版 Pokémon GO 的 rootless 运行时插件，不重打包 IPA、不修改游戏文件， 不永久重命名宝可梦。可在 Sileo 或 Zebra 单独卸载。</p>
+<h2>功能</h2>
+<p>捕捉画面、背包列表和详情显示 IV 百分比、攻／防／体，3★ 橙色、4★ 红色加粗； 支持闪光和 XXS／XXL 提示，关闭开关后恢复原显示。</p>
+<p>游戏内 Discord 面板；自行登录、选择频道或在设置中填写频道链接。 不包含账号、密码、token 或私人频道配置。</p>
+<p>支持地图选点、编辑路线、往返、循环、暂停、导入 Android 路线及 GPX 导入导出。</p>
+<p>长按可移动摇杆。拖动速度条快速调速，点速度数字可手动输入。关闭模拟后恢复系统定位。</p>
+<h2>兼容性与已知限制</h2>
+<p>要求 iOS/iPadOS 15+ rootless 越狱、ElleKit 1.2+、PreferenceLoader 2.2.8+。 <strong>不再按游戏版本号或 UnityFramework UUID 白名单拦截</strong>。 按运行时对象、字段类型和方法签名自动查找 IV 数据入口； 仍检查符号所属的已加载框架、可执行地址和主线程。 入口缺失、类型不符或匹配有歧义时停用对应功能，不猜测数值。 游戏内部结构实质变化时仍可能需要维护，不保证兼容所有未来版本。</p>
+<p>当前版本以 Sileo 显示为准。跨设备兼容性和长时间运行仍待完整验证。</p>
+<p>此包不是越狱隐藏或游戏启动兼容补丁。 iPad 上的验证不能代表所有 iPhone 或 iPad 均已适配；不能用于保证其他设备的游戏启动兼容性。 注入与违规定位可能导致账号处罚，不能保证安全。</p>
+<p>路线仅在游戏前台执行；锁屏或切换 App 后暂停， 不做自动抓捕，不保证后台行走。游戏重开后模拟定位关闭。</p>
+<h2>安装与开关</h2>
+<p>退出游戏，在包管理器安装本插件。</p>
+<p>进入「设置 → GO 信息显示」，按需开启「启用信息显示」及各功能。 总 IV 开关默认关闭；模拟定位默认关闭，使用摇杆前请留意定位状态。</p>
+<p>重新打开游戏加载插件。如 Choicy 使用自定义允许列表，允许 <strong>GOInfo</strong>。 安装不要求自动重启 SpringBoard；如设置入口未刷新，可关闭并重开「设置」。</p>
+<p>随包安装的 mobile 用户配置服务每五秒恢复自身已保存的开关状态， 无需手动输入命令或反复打开设置。已验证清空状态后自动恢复；完整设备重启仍待验收。</p>
+<p>在游戏中通过插件面板使用 Discord， 首次登录由你手动完成，不导出 Discord 会话。关闭定位恢复系统定位。</p>
+<h2>卸载与隐私</h2>
+<p>先关闭显示／定位开关，在 Sileo 或 Zebra 卸载「GO 信息显示」，再重开游戏。 已加载的 dylib 不能从运行中的游戏热卸载。配置服务随包停用并移除；不会卸载原游戏。</p>
+<p>配置服务仅读取本插件自身的固定偏好文件，以 mobile 用户运行，不读取其他 App 数据， 不修改全局越狱设置或扩大游戏沙盒权限。 安装包只包含原创插件、设置界面与配置服务，不含原版游戏二进制、元数据、截图、账号容器或凭据。 本插件使用 MIT 许可证，许可证随安装包附带。</p>
+<footer><a href="../licenses/GOInfo-MIT.txt">MIT 许可</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="zh-Hant">
+<h1>GO 資訊顯示 · 自動適配預覽版</h1>
+<p>原版 Pokémon GO 的 rootless 執行時外掛，不重打包 IPA、不修改遊戲檔案， 不永久重命名寶可夢。可在 Sileo 或 Zebra 單獨移除。</p>
+<h2>功能</h2>
+<p>捕捉畫面、背包列表和詳情顯示 IV 百分比、攻／防／體，3★ 橙色、4★ 紅色加粗； 支援閃光和 XXS／XXL 提示，關閉開關後恢復原顯示。</p>
+<p>遊戲內 Discord 面板；自行登入、選擇頻道或在設定中填寫頻道連結。 不包含帳號、密碼、token 或私人頻道設定。</p>
+<p>支援地圖選點、編輯路線、往返、循環、暫停、匯入 Android 路線及 GPX 匯入匯出。</p>
+<p>長按可移動搖桿。拖曳速度條快速調速，點速度數字可手動輸入。關閉模擬後恢復系統定位。</p>
+<h2>相容性與已知限制</h2>
+<p>要求 iOS/iPadOS 15+ rootless 越獄、ElleKit 1.2+、PreferenceLoader 2.2.8+。 <strong>不再按遊戲版本編號或 UnityFramework UUID 白名單攔截</strong>。 按執行時對象、字段類型和方法簽名自動查找 IV 資料入口； 仍檢查符號所屬的已載入框架、可執行地址和主線程。 入口缺失、類型不符或匹配有歧義時停用對應功能，不猜測數值。 遊戲內部結構實質變化時仍可能需要維護，不保證相容所有未來版本。</p>
+<p>目前版本以 Sileo 顯示為準。跨裝置相容性和長時間執行仍待完整驗證。</p>
+<p>此包不是越獄隱藏或遊戲啟動相容補丁。 iPad 上的驗證不能代表所有 iPhone 或 iPad 均已適配；不能用於保證其他裝置的遊戲啟動相容性。 注入與違規定位可能導致帳號處罰，不能保證安全。</p>
+<p>路線僅在遊戲前台執行；鎖定畫面或切換 App 後暫停， 不做自動抓捕，不保證背景行走。遊戲重開後模擬定位關閉。</p>
+<h2>安裝與開關</h2>
+<p>退出遊戲，在包管理器安裝本外掛。</p>
+<p>進入「設定 → GO 資訊顯示」，按需開啟「啟用資訊顯示」及各功能。 總 IV 開關預設關閉；模擬定位預設關閉，使用搖桿前請留意定位狀態。</p>
+<p>重新開啟遊戲載入外掛。如 Choicy 使用自定義允許列表，允許 <strong>GOInfo</strong>。 安裝不要求自動重新啟動 SpringBoard；如設定入口未刷新，可關閉並重開「設定」。</p>
+<p>隨包安裝的 mobile 使用者設定服務每五秒恢復自身已儲存的開關狀態， 無需手動輸入命令或反復開啟設定。已驗證清空狀態後自動恢復；完整裝置重新啟動仍待驗收。</p>
+<p>在遊戲中透過外掛面板使用 Discord， 首次登入由你手動完成，不匯出 Discord 會話。關閉定位恢復系統定位。</p>
+<h2>移除與隱私權</h2>
+<p>先關閉顯示／定位開關，在 Sileo 或 Zebra 移除「GO 資訊顯示」，再重開遊戲。 已載入的 dylib 不能從執行中的遊戲熱移除。設定服務隨包停用並移除；不會移除原遊戲。</p>
+<p>設定服務僅讀取本外掛自身的固定偏好檔案，以 mobile 使用者執行，不讀取其他 App 資料， 不修改全局越獄設定或擴大遊戲沙盒權限。 安裝套件只包含原創外掛、設定界面與設定服務，不含原版遊戲二進位、元資料、截圖、帳號容器或憑據。 本外掛使用 MIT 許可證，許可證隨安裝套件附帶。</p>
+<footer><a href="../licenses/GOInfo-MIT.txt">MIT 許可</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="en">
+<h1>GO Info · Compatibility preview</h1>
+<p>GO Info is a rootless runtime plug-in for the original Pokémon GO app. It leaves the IPA, game files and permanent Pokémon names unchanged. Remove it separately in Sileo or Zebra.</p>
+<h2>Features</h2>
+<p>The catch screen, storage list and details page show IV percentages, Attack, Defense and Stamina. Three-star entries appear in orange and four-star entries in bold red. Optional indicators identify shiny, XXS and XXL Pokémon. Turning the display off restores the original labels.</p>
+<p>Sign into the in-game Discord panel yourself. Choose a channel there or enter a channel link in Settings. The package contains no accounts, passwords, tokens or private channel configuration.</p>
+<p>Select points on a map, edit routes, pause, loop or make a round trip. Import Android routes and import or export GPX files.</p>
+<p>Hold the joystick to move it. Drag the speed slider for a quick adjustment or tap the number to enter a value. Turning off simulation restores system positioning.</p>
+<h2>Compatibility and known limitations</h2>
+<p>Requires rootless iOS or iPadOS 15 or later, ElleKit 1.2 or later and PreferenceLoader 2.2.8 or later. Compatibility checks use runtime types, fields and method signatures in place of a fixed game version or UnityFramework UUID list. The plug-in still checks the owning framework, executable address and main thread. Missing, ambiguous or incompatible data disables the relevant feature to avoid incorrect values.</p>
+<p>Check Sileo for the current release. Changes in the game may require updates. Long-running tests and cross-device verification remain incomplete.</p>
+<p>This preview provides no jailbreak concealment or startup-crash fix. Results on one iPad cannot establish compatibility on other iPhones or iPads. Plug-in use and location simulation may lead to account penalties.</p>
+<p>Routes run only while the game is active. Locking the device or switching apps pauses them. There is no automatic catching or guaranteed background movement. Location simulation starts off whenever you reopen the game.</p>
+<h2>Installation and settings</h2>
+<p>Quit the game, then install GO Info in your package manager.</p>
+<p>Open Settings → GO 信息显示 and enable the features you need. The master IV display and simulated location both start off. Check location status before using the joystick.</p>
+<p>Reopen the game. If you use a custom Choicy allowlist, include <code>GOInfo</code>. The installer requires no automatic SpringBoard restart. If the panel is missing, quit and reopen Settings.</p>
+<p>A service running as <code>mobile</code> restores saved switches every five seconds. No manual commands or repeated visits to Settings are required. Recovery after clearing state was tested. Verification after a full reboot is pending.</p>
+<p>Complete your first Discord login inside the plug-in panel. The plug-in does not export your Discord session. Disable simulated location to return to system positioning.</p>
+<h2>Removal and privacy</h2>
+<p>Turn off the display and location options, uninstall GO Info in Sileo or Zebra and reopen the game. A running game retains the loaded library until it quits. Uninstalling removes the settings service and leaves the game installed.</p>
+<p>The service runs as <code>mobile</code> and reads only the plug-in’s own preference file. It leaves other apps’ data, global jailbreak settings and the game sandbox alone. The package contains the plug-in, settings panel, configuration service and MIT license. It includes no original game binaries, metadata, screenshots, account containers or credentials.</p>
+<footer><a href="../licenses/GOInfo-MIT.txt">MIT license</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+</main>
+<script src="guide.js"></script>
 </body>
 </html>

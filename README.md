@@ -25,7 +25,7 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 ### MCP tools
 
 - **WeChat MCP** `0.7.13-1` · iOS / iPadOS 16–17<br>
-  Connect an MCP client to WeChat without installing iOS MCP. The 25 tools cover paginated chat history, the share inbox, message drafts and confirmation, delivery checks, Moments and background tasks. Live events use SSE. Open **Settings → WeChat MCP** to check the service, copy the configuration or scan the QR code. Source is private.<br>
+  Connect an MCP client to WeChat without installing iOS MCP. The 25 tools cover paginated chat history, the share inbox, drafts that require confirmation, delivery checks, text and photo posts to Moments, and background tasks. Live events use SSE. Open **Settings → WeChat MCP** to check the service, copy the configuration or scan the QR code. Source is private.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html)
 
 - **iOS MCP SafeCapture** `1.0.0` · iOS / iPadOS 16–17 · iOS MCP 1.2.7<br>
@@ -34,16 +34,16 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 - **iOS MCP SafeVision** `1.0.1` · iOS MCP · iPadOS 16 (arm64e)<br>
   Moves Vision text recognition into a separate worker. An OCR failure is less likely to freeze or restart SpringBoard. The package declares firmware 16–17, but its documented target is iPadOS 16 on arm64e.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb) · [Source snapshot 1.0.1](sources/iosmcp-safevision-1.0.1/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb) · [Packaging script 1.0.1](sources/iosmcp-safevision-1.0.1/)
 
 ### Desktop and multitasking
 
 - **Tony WallpaperMachine** `2.3.0-44` · iOS / iPadOS 16–17<br>
-  Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Home and Lock Screens support sound, touch and screensaver mode. Full-screen apps and games can pause playback. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
+  Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Both the Home Screen and Lock Screen support sound and touch. You can keep the Lock Screen awake or switch to a screensaver. Playback can pause automatically when you open a full-screen app or game. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/)
 
 - **Tony WindowBoost** `3.3.17-1` · iPadOS 16–17<br>
-  Resize and arrange Stage Manager windows in finer steps, keep windows clear of the Dock and switch apps from the recent apps strip. The top menu shows the active app and window controls. Includes Stage Manager support for compatible non-M iPads such as A10X. App layouts still vary.<br>
+  Resize and arrange Stage Manager windows in finer steps, keep windows clear of the Dock and switch apps from the recent apps strip. The top menu shows the active app and window controls. Includes Stage Manager support for compatible non-M iPads such as A10X. Each app determines whether its content reflows as you resize the window.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/windowboost-1.0.0/)
 
 - **Tony MacPointer** `1.0.0-1` · iPadOS 16–17 · mouse or trackpad<br>
@@ -57,11 +57,11 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 ### Battery, display and buttons
 
 - **ChargeLimitControl** `1.1.0-5` · iOS / iPadOS 16–17<br>
-  Set a charge limit and a recharge threshold in Settings. Defaults are 80% and 75%. Check battery health, cycles, current, power and bypass status, or allow one charge to 100%. The displayed percentage can vary. If an accessory warning appears in manual current-blocking mode, select bypass and check the connection.<br>
+  In Settings → Charge Limit, set the stop and recharge thresholds. Charging stops at 80% and resumes at 75% by default. Check battery health, cycles, current, power and bypass status, or allow one charge to 100%. The displayed percentage can vary. If an accessory warning appears in manual current-blocking mode, select bypass and check the connection.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html) · [Source snapshot 1.1.0](sources/chargelimit-1.1.0/)
 
 - **ThermalLightControl** `3.9.6-2` · iOS / iPadOS 16–17 · Dopamine<br>
-  One package for iPhone and iPad. On iPhone, check battery temperature, thermal state, actual brightness and panel limit, and optionally restore brightness after cooling. On iPad, view and adjust brightness limits. Save your work and shut down VirtualMac before restarting userspace.<br>
+  One package for iPhone and iPad. On iPhone, check battery temperature, thermal state, actual brightness and panel limit, and optionally restore brightness after cooling. On iPad, view and adjust brightness limits. The panel limit and actual brightness appear separately. Save your work and shut down VirtualMac before restarting userspace.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [Source snapshot 3.9.4](sources/thermallight-3.9.4/)
 
 - **Tony Reverse Volume Keys** `1.0.1` · iPad7,2 · iPadOS 17.7.11<br>
@@ -79,7 +79,7 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.p2pguard_0.6.2-24.1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/p2pguard.html) · [Release notes](https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1)
 
 - **Tony Web & Login Compat** `1.2.0-1` · iOS / iPadOS 16–17<br>
-  Adds missing web APIs used by some sites and sign-in pages in Safari and WKWebView, including popovers, stylesheets, URL parsing and newer JavaScript methods. Includes its own loader and works with existing Polyfills. Reopen the affected app after installation. Some APIs have partial support.<br>
+  Adds missing web APIs used by some sites and sign-in pages in Safari and WKWebView, including popovers, stylesheets, URL parsing and newer JavaScript methods. The included loader needs no additional source or separate Polyfills installation. You can keep an existing copy of Polyfills. Reopen the affected app after installation. Some APIs have partial support.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.webcompat_1.2.0-1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/webcompat.html) · [Source snapshot 1.1.0](sources/webcompat-1.1.0/)
 
 ### Games
@@ -100,7 +100,7 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 - **Virtual Mac** `2:1.2.3+609.pause2` · M1 / M2 iPad · iPadOS 14.5–16.3.1<br>
   This modified MIT-licensed Virtual Mac build pauses a running virtual machine in memory and resumes it from the same state. The menu refreshes after startup when pausing becomes available. Requires an upstream-compatible iPad. Incompatible with iPadOS 16.4 and later.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.mac.virtual_1.2.3+609.pause2_all.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/virtualmac-pause.html)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.mac.virtual_1.2.3+609.pause2_all.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/virtualmac-pause.html) · [Source patch](patches/virtualmac-pause-resume-fdc20fd.patch)
 
 - **VirtualMac Audio Stability Fix** `1.0.2` · VirtualMac · iPadOS 16<br>
   Restores microphone and speaker audio after media-service interruptions and addresses an iPadOS 16.1 crash when media controls close. Requires an existing compatible VirtualMac installation. Close VirtualMac before installing or upgrading.<br>
@@ -173,7 +173,7 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 - **iOS MCP SafeVision** `1.0.1` · iOS MCP · iPadOS 16（arm64e）<br>
   负责 iOS MCP 截图后的文字识别。把 Vision OCR 放到独立进程，降低识别卡住或崩溃时影响主屏幕的风险。安装依赖允许 16–17，说明中明确适配的是 iPadOS 16 的 arm64e 设备。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb) · [源码快照 1.0.1](sources/iosmcp-safevision-1.0.1/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb) · [打包脚本 1.0.1](sources/iosmcp-safevision-1.0.1/)
 
 ### 桌面与多任务
 
@@ -239,7 +239,7 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 - **Virtual Mac** `2:1.2.3+609.pause2` · M1 / M2 iPad · iPadOS 14.5–16.3.1<br>
   基于 MIT 许可的 Virtual Mac 修改版。可将运行中的虚拟机暂停在内存中，随后从原状态继续。虚拟机启动后菜单会自动刷新可用操作。仅限上游支持的 iPad，系统须低于 iPadOS 16.4。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.mac.virtual_1.2.3+609.pause2_all.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/virtualmac-pause.html)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.mac.virtual_1.2.3+609.pause2_all.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/virtualmac-pause.html) · [源码补丁](patches/virtualmac-pause-resume-fdc20fd.patch)
 
 - **VirtualMac Audio Stability Fix** `1.0.2` · VirtualMac · iPadOS 16<br>
   在媒体服务中断后恢复麦克风与扬声器，并处理 iPadOS 16.1 关闭媒体控制时可能导致虚拟机退出的问题。需要已安装兼容的 VirtualMac，安装或升级补丁前先关闭虚拟机。<br>

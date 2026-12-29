@@ -1,29 +1,51 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TonTon P2PGuard · Tony Repo</title>
-<style>
-:root{color-scheme:light dark; font:16px/1.6 -apple-system,BlinkMacSystemFont,sans-serif}
-body{max-width:680px;margin:auto;padding:24px 20px 60px}
-header{display:flex;align-items:center;gap:16px;margin:24px 0}
-img{width:74px;border-radius:17px}
-h1,h2,p{margin:0 0 10px}h1{font-size:clamp(20px,5vw,30px)}h2{margin-top:26px;font-size:19px}
-a{color:#1476dd;text-underline-offset:3px}.cta{display:inline-block;color:white;background:#0868cf;padding:10px 16px;margin:6px 5px 7px 0;text-decoration:none;border-radius:12px;font-weight:600}
-aside{border-left:4px solid #e2a135;padding:12px;background:#e2a13513;margin:18px 0}
-code{font-size:13px;overflow-wrap:anywhere}small{opacity:.8}li{margin-bottom:8px}
-@media(prefers-color-scheme:dark){a{color:#7bbaff}.cta{color:white}}
-</style>
-<a href="../">‹ Tony Repo</a>
-<header><img src="p2pguard.png" alt=""><div><h1>TonTon P2PGuard</h1><small>iPhone 和 iPad · 0.6.2-24.1 · rootless 16.1–16.x 和 17.7.11</small></div></header>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<main>
+<article lang="zh-CN">
+<h1><img width="55" height="55" alt="" src="p2pguard.png"> TonTon P2PGuard</h1>
+<p>iPhone 和 iPad · 0.6.2-24.1 · rootless 16.1–16.x 和 17.7.11</p>
 <p>在应用列表打开目标应用的开关。护栏会在本机后台识别新连接中的明文 BT 文件请求和数据块，不需要开发者账号或手动配置代理。</p>
-<a class="cta" href="sileo://source/https://widmonstertony.github.io/tonyrepo/">添加 Tony Repo</a>
-<a href="https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1">GitHub 版本说明</a>
 <p>本次修正软件包的系统版本依赖。A10X iPad Pro（iPad7,2）已实测 iPadOS 17.7.11，其他 17.x 版本暂不支持。应用内构建号仍为 24。</p>
 <h2>安装与使用</h2>
 <p>在 Sileo 中安装 TonTon P2PGuard。软件包包含一个应用和一个具有系统权限的本地后台服务。首次安装不选中任何应用。旧 IPA 与新版标识相同，请先保留所需数据并卸载旧 IPA。</p>
 <p>选中应用后发起新连接，确认出现检查记录。点顶部应用名查看 BT 上传和下载的拒绝次数。地图按地区显示连接，位置为估算。服务离线时请勿依赖拦截。</p>
-<aside>仅适用于兼容的 rootless 环境。支持识别明文 TCP 和 µTP。系统代建连接、子进程、进程匹配前或已建立的连接、加密和私有传输可能漏过。计数按连接统计。</aside>
+<p>仅适用于兼容的 rootless 环境。支持识别明文 TCP 和 µTP。系统代建连接、子进程、进程匹配前或已建立的连接、加密和私有传输可能漏过。计数按连接统计。</p>
 <p>设备测试使用独立合成样本。具体下载器是否交给主进程传输，需要单独验证。只保存本地规则、计数、时间和地区，不保存数据包内容。</p>
-<p><a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b24.1/iPad">查看源码和兼容性说明</a></p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1">GitHub 版本说明</a> <a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b24.1/iPad">源码与兼容性说明</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="zh-Hant">
+<h1><img width="55" height="55" alt="" src="p2pguard.png"> TonTon P2PGuard</h1>
+<p>iPhone 和 iPad · 0.6.2-24.1 · rootless 16.1–16.x 和 17.7.11</p>
+<p>在應用列表開啟目標應用的開關。護欄會在本機背景識別新連接中的明文 BT 檔案請求和資料塊，不需要開發者帳號或手動設定代理。</p>
+<p>本次修正套件的系統版本依賴。A10X iPad Pro（iPad7,2）已實測 iPadOS 17.7.11，其他 17.x 版本暫不支援。應用內構建號仍為 24。</p>
+<h2>安裝與使用</h2>
+<p>在 Sileo 中安裝 TonTon P2PGuard。套件包含一個應用和一個具有系統權限的本機背景服務。首次安裝不選中任何應用。舊 IPA 與新版標識相同，請先保留所需資料並移除舊 IPA。</p>
+<p>選中應用後發起新連接，確認出現檢查記錄。點頂部應用名查看 BT 上傳和下載的拒絕次數。地圖按地區顯示連接，位置為估算。服務離線時請勿依賴攔截。</p>
+<p>僅適用於相容的 rootless 環境。支援識別明文 TCP 和 µTP。系統代建連接、子程序、程序匹配前或已建立的連接、加密和私有傳輸可能漏過。計數按連接統計。</p>
+<p>裝置測試使用獨立合成樣本。具體下載工具是否交給主程序傳輸，需要單獨驗證。只儲存本機規則、計數、時間和地區，不儲存資料包內容。</p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1">GitHub 版本說明</a> <a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b24.1/iPad">原始碼與相容性說明</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+<article lang="en">
+<h1><img width="55" height="55" alt="" src="p2pguard.png"> TonTon P2PGuard</h1>
+<p>iPhone and iPad · 0.6.2-24.1 · rootless 16.1–16.x and 17.7.11</p>
+<p>Turn on the switch for an app in the list. The local background service checks new connections for plaintext BitTorrent file requests and data blocks. It requires no developer account or manual proxy setup.</p>
+<p>This release corrects the package’s OS dependency. The A10X iPad Pro (iPad7,2) was tested on iPadOS 17.7.11. Other 17.x releases are unsupported. The app still shows build 24.</p>
+<h2>Installation and use</h2>
+<p>Install TonTon P2PGuard in Sileo. It includes an app and a local service with system privileges. No apps are selected at first. The older IPA uses the same identifier, so save the data you need and remove it before installing.</p>
+<p>Select an app, start a new connection and check for an inspection record. Tap the app’s name at the top to see blocked uploads and downloads. Map regions are estimates. Filtering requires the service to be online.</p>
+<p>Requires a compatible rootless environment. The service recognizes plaintext TCP and µTP. It may miss connections from system services or child processes, existing connections, traffic before the app is identified, and encrypted or proprietary transfers. Counts are per connection.</p>
+<p>Tests used independent synthetic samples. Check each downloader separately to see whether its main process handles transfers. Local storage holds rules, counts, timestamps and regions only. Packet contents are discarded.</p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Add Tony Repo to Sileo</a> <a href="https://github.com/widmonstertony/thunder-guard/releases/tag/mobile-v0.6.2-b24.1">GitHub release notes</a> <a href="https://github.com/widmonstertony/thunder-guard/tree/mobile-v0.6.2-b24.1/iPad">Source and compatibility</a> <a href="../">Tony Repo ↗</a></footer>
+</article>
+</main>
+<script src="guide.js"></script>
+</body>
 </html>
