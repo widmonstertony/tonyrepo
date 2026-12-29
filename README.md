@@ -24,9 +24,9 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 ### MCP tools
 
-- **WeChat MCP** `0.8.2-1+icons2` · iOS / iPadOS 16–17<br>
+- **WeChat MCP** `0.8.2-1` · iOS / iPadOS 16–17<br>
   Connect an MCP client to WeChat without installing iOS MCP. The 25 tools cover paginated chat history, the share inbox, drafts that require confirmation, delivery checks, text and photo posts to Moments, and background tasks. Live events use SSE. Open **Settings → WeChat MCP** to check the service, copy the configuration or scan the QR code. Source is private.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.8.2-1+icons2_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [Screenshot (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.8.2-1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [Screenshot (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
 
 - **iOS MCP SafeCapture** `1.0.0` · iOS / iPadOS 16–17 · iOS MCP 1.2.7<br>
   Encodes iOS MCP screenshots as JPEG in software with a bounded workload to reduce stalls during capture. Requires the exact iOS MCP version listed above.<br>
@@ -163,9 +163,9 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 ### MCP 工具
 
-- **WeChat MCP** `0.8.2-1+icons2` · iOS / iPadOS 16–17<br>
+- **WeChat MCP** `0.8.2-1` · iOS / iPadOS 16–17<br>
   独立运行，无需安装 iOS MCP。提供 25 个工具和实时消息事件流，可分页查看聊天记录、处理分享收件箱、确认发送草稿、核对投递状态、发布图文朋友圈和查询后台任务。在「设置 → WeChat MCP」查看连接状态、复制配置或扫码接入。源码保持私有。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.8.2-1+icons2_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [实机截图 (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.8.2-1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [实机截图 (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
 
 - **iOS MCP SafeCapture** `1.0.0` · iOS / iPadOS 16–17 · 仅配合 iOS MCP 1.2.7<br>
   负责 iOS MCP 截图。通过软件编码 JPEG 并限制单次处理量，降低截图卡住的风险。需要指定版本的 iOS MCP。<br>
