@@ -3,36 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tony Native Network Speed 1.1.4 · Tony Repo</title>
+<title>Tony Native Network Speed 1.1.4+settings1 · Tony Repo</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
 <main>
 <article lang="zh-CN">
-<h1>Tony Native Network Speed 1.1.4</h1>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.4+settings1</h1>
+<p><strong>设置 → 实时网速</strong><br>在这里开关网速显示，重载提示也在同一页。</p>
 <p>同一安装包与 arm64/arm64e 二进制保留已核验的设备配置：iPad14,6 / iPadOS 16.1 与 iPad7,2 / iPadOS 17.7.11。其他组合不启用，不表示所有 iOS 16–17 均已支持。</p>
-<p>1.1.4 仅更新提示，运行代码、注入过滤和原有开关与 1.1.3 逐字节一致。安装完成时在详情日志里打印中英文手动重启说明；设置列表常驻「网速更新后请手动重启 SpringBoard」。这是提示，不是 Sileo 原生重启按钮或弹窗。不执行重启，不发送重启完成信号，不改 Sileo 设置；原有功能不变。本轮 .72 安装前后 SpringBoard 进程保持不变，提示实机可见，.89 未操作。</p>
+
 <p>1.1.3 修复 YouTube 普通全屏 App 首页、视频及推荐页看不到网速的问题。旧版将系统场景容器误当快照；新版只接受可见、未遮挡、且屏幕坐标与最外层原生栏完全重合的系统状态栏。缩小或偏移的 App 窗口仍排除，始终只移动同一个标签，不创建悬浮窗。</p>
 <p>下载/上传速度只嵌入最外层右侧原生状态栏，不在 App 窗口重复，不创建悬浮窗。每秒更新；修复合法短路由记录导致冻结的问题，读取失败清除旧值。避开定位、Wi-Fi、电池等原生图标，保留至少 7 点间距。K/M 为 KiB/s 与 MiB/s，低于 1 KiB/s 显示 0K。系统状态栏隐藏时网速也隐藏，不强制盖住游戏。只注入 SpringBoard，不注入 CoC 或其他游戏，也不包含音量反转。</p>
-<p>默认开启，在设置的「右上角实时网速 / Network speed」开关关闭。加载新的运行代码时需手动重启一次 SpringBoard；若此设备正在运行虚拟 Mac，请先保存并关闭虚拟 Mac。包内 postinst 仅打印提示，不重启，也不发出 GUI 重启完成动作。Sileo 原生完成动作可能被其自动完成设置直接执行，因此本版不使用那个动作。</p>
+<p>默认开启，在设置的「实时网速 / Network speed」开关关闭。加载新的运行代码时需手动重启一次 SpringBoard；若此设备正在运行虚拟 Mac，请先保存并关闭虚拟 Mac。包内 postinst 仅打印提示，不重启，也不发出 GUI 重启完成动作。Sileo 原生完成动作可能被其自动完成设置直接执行，因此本版不使用那个动作。</p>
 <p>2026-10-13 的 1.1.3 实机验收：iPad7,2 /17.7.11，YouTube 21.41.5 横屏左，首页、普通播放页与结束后重开均显示一份；9 次采样持续更新，画面数值变化，原生图标间距 7 点。CoC 18.647.2 实际进村庄，小窗口内无重复，CoC 插件哈希保持原样。本轮未修改运行虚拟 Mac 的 iPad14,6，也未在其上安装或实测 1.1.3；其此前 1.1.0 记录保留。未宣称其他方向或组合均已验收。失败候选与诊断包不发布。</p>
 <footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">源码与验收</a> <a href="reverse-volume.html">独立音量插件</a> <a href="../">Tony Repo ↗</a></footer>
 </article>
 <article lang="zh-Hant">
-<h1>Tony Native Network Speed 1.1.4</h1>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.4+settings1</h1>
+<p><strong>設定 → 即時網速</strong><br>在這裡開關網速顯示，重新載入提示也在同一頁。</p>
 <p>同一安裝套件與 arm64/arm64e 二進位保留已核驗的裝置設定：iPad14,6 / iPadOS 16.1 與 iPad7,2 / iPadOS 17.7.11。其他組合不啟用，不表示所有 iOS 16–17 均已支援。</p>
-<p>1.1.4 僅更新提示，執行程式碼、注入過濾和原有開關與 1.1.3 逐字節一致。安裝完成時在詳情日誌里列印中英文手動重新啟動說明；設定列表常駐「網速更新後請手動重新啟動 SpringBoard」。這是提示，不是 Sileo 原生重新啟動按鈕或彈窗。不執行重新啟動，不發送重新啟動完成信號，不改 Sileo 設定；原有功能不變。本輪 .72 安裝前後 SpringBoard 程序保持不變，提示實機可見，.89 未操作。</p>
+
 <p>1.1.3 修復 YouTube 普通全屏 App 首頁、影片及推薦頁看不到網速的問題。舊版將系統場景容器誤當快照；新版只接受可見、未遮擋、且螢幕坐標與最外層原生欄完全重合的系統狀態列。縮小或偏移的 App 視窗仍排除，始終只移動同一個標籤，不建立懸浮窗。</p>
 <p>下載/上傳速度只嵌入最外層右側原生狀態列，不在 App 視窗重復，不建立懸浮窗。每秒更新；修復合法短路由記錄導致凍結的問題，讀取失敗清除舊值。避開定位、Wi-Fi、電池等原生圖示，保留至少 7 點間距。K/M 為 KiB/s 與 MiB/s，低於 1 KiB/s 顯示 0K。系統狀態列隱藏時網速也隱藏，不強制蓋住遊戲。只注入 SpringBoard，不注入 CoC 或其他遊戲，也不包含音量反轉。</p>
-<p>預設開啟，在設定的「右上角即時網速 / Network speed」開關關閉。載入新的執行程式碼時需手動重新啟動一次 SpringBoard；若此裝置正在執行虛擬 Mac，請先儲存並關閉虛擬 Mac。包內 postinst 僅列印提示，不重新啟動，也不發出 GUI 重新啟動完成動作。Sileo 原生完成動作可能被其自動完成設定直接執行，因此本版不使用那個動作。</p>
+<p>預設開啟，在設定的「即時網速 / Network speed」開關關閉。載入新的執行程式碼時需手動重新啟動一次 SpringBoard；若此裝置正在執行虛擬 Mac，請先儲存並關閉虛擬 Mac。包內 postinst 僅列印提示，不重新啟動，也不發出 GUI 重新啟動完成動作。Sileo 原生完成動作可能被其自動完成設定直接執行，因此本版不使用那個動作。</p>
 <p>2026-10-13 的 1.1.3 實機驗收：iPad7,2 /17.7.11，YouTube 21.41.5 橫向左，首頁、普通播放頁與結束後重開均顯示一份；9 次採樣持續更新，畫面數值變化，原生圖示間距 7 點。CoC 18.647.2 實際進村莊，小視窗內無重復，CoC 外掛哈希保持原樣。本輪未修改執行虛擬 Mac 的 iPad14,6，也未在其上安裝或實測 1.1.3；其此前 1.1.0 記錄保留。未宣稱其他方向或組合均已驗收。失敗候選與診斷包不發佈。</p>
 <footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">原始碼與驗收</a> <a href="reverse-volume.html">獨立音量外掛</a> <a href="../">Tony Repo ↗</a></footer>
 </article>
 <article lang="en">
-<h1>Tony Native Network Speed 1.1.4</h1>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.4+settings1</h1>
+<p><strong>Settings → Network speed</strong><br>Toggle the speed indicator and check when to restart SpringBoard.</p>
 <p>One arm64 and arm64e package supports two verified setups, iPad14,6 on iPadOS 16.1 and iPad7,2 on iPadOS 17.7.11. Other device and OS combinations stay inactive.</p>
-<p><strong>1.1.4</strong> changes the instructions only. Its runtime, filter and existing switch are byte-for-byte identical to 1.1.3. The installation log includes a bilingual reminder to restart SpringBoard manually. A permanent reminder also appears in Settings. It displays no Sileo dialog or restart button, runs no restart command and leaves Sileo preferences unchanged. On test device .72, the reminder was visible and the SpringBoard process stayed the same throughout installation. Device .89 was left untouched.</p>
+
 <p><strong>1.1.3</strong> restores the indicator on the YouTube home, video and recommendation screens when the app fills the display. An earlier check mistook the system scene host for a snapshot. The indicator now follows a visible, unobstructed native status bar whose screen coordinates match the outermost bar. Smaller or offset windows are excluded. A single label moves between eligible bars.</p>
 <p>Download and upload speeds update every second on the right of the outer system bar. The indicator leaves at least seven points around Location, Wi-Fi and battery icons. K and M mean KiB/s and MiB/s. Speeds below 1 KiB/s show 0K. Short route records no longer freeze the counter. Failed reads clear old values. The label hides with the bar, including in games. It runs only in SpringBoard, with no floating overlays, duplicate labels, game hooks or volume changes.</p>
 <p>The indicator starts enabled. Turn it off under Settings → Network speed. Save your work and shut down any VirtualMac guest before restarting SpringBoard to load new code. The installer only prints a reminder. Sileo can execute its finish action automatically, so the package leaves that action unset.</p>

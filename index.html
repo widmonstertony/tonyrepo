@@ -150,6 +150,26 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
 .source{display:flex;align-items:center;gap:8px;align-self:flex-start;min-height:42px;font-size:14px;color:var(--accent)}
 .source span:last-child{font:12px var(--mono);color:var(--sub)}
 .source:hover{text-decoration:underline}
+.sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.grid article{padding-left:0}
+.grid article:before{content:none}
+.app{gap:13px}
+.app>div{flex:1}
+.pkg-icon{flex:none;border-radius:23%;width:52px;height:52px;box-shadow:0 2px 9px #0002}
+.way{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 10px;font-size:14px;color:var(--sub);line-height:1.45}
+.way strong{color:var(--ink);font-weight:600;font-size:14px;display:block;margin-bottom:3px}
+.preview{display:flex;align-items:center;flex-direction:column;gap:4px;flex:none;font-size:12px;color:var(--accent)}
+.preview img{height:54px;width:88px;border-radius:7px;object-fit:cover;object-position:top;box-shadow:0 1px 6px #0002}
+.preview:hover img{outline:2px solid var(--accent)}
+#shot{margin:auto;width:min(94vw,730px);max-height:94vh;max-height:94dvh;padding:14px 18px 18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px}
+#shot::backdrop{background:#030713c9}
+#shot header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#shot h2{font-size:19px;letter-spacing:-.01em;overflow-wrap:anywhere}
+#shot button{font:28px/1 system-ui;min-height:44px;min-width:44px}
+#shot img{display:block;margin:12px auto 0;max-width:100%;max-height:64vh;border-radius:12px}
+#shot p{font-size:14px;color:var(--sub)}
+html:has(#shot[open]){overflow:hidden}
+@media(max-width:480px),(min-width:761px) and (max-width:960px){.pkg-icon{width:42px;height:42px}.app{gap:9px}.app h3{font-size:19px}.preview img{width:74px;height:50px}.way{font-size:13px}.version{font-size:11px}}
 </style>
 <noscript><style>.js,.filters,.search{display:none}.address{user-select:all}</style></noscript>
 </head>
@@ -192,9 +212,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
 <div class="grid" id="packages">
   <article id="com.tony.wechatmcp" data-category="0" aria-labelledby="name18">
     <div class="app">
-      <div><h3 id="name18">WeChat MCP</h3><div class="version">0.7.13-1 &nbsp;·&nbsp; 233 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/wechatmcp.png" alt="">
+      <div><h3 id="name18">WeChat MCP</h3><div class="version">0.7.13-1+icons1 &nbsp;·&nbsp; 239 KB</div></div>
     </div>
     <p class="desc"><span class="zh">用 25 个 MCP 工具查看聊天记录、接收实时消息、确认发送草稿和发布朋友圈。</span><span class="tw" lang="zh-Hant">用 25 個 MCP 工具查看聊天記錄、接收即時訊息、確認發送草稿和發佈朋友圈。</span><span class="en" lang="en">Use 25 MCP tools to browse WeChat history, receive live messages, confirm drafts before sending and publish posts to Moments.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → WeChat MCP</span><span class="tw" lang="zh-Hant">設定 → WeChat MCP</span><span class="en" lang="en">Settings → WeChat MCP</span></strong><span class="zh">查看服务是否运行。配对码和连接配置请勿公开分享。</span><span class="tw" lang="zh-Hant">查看服務是否執行中。請勿公開分享配對碼和連線設定。</span><span class="en" lang="en">Check service status. Keep the pairing code and connection settings private.</span></div><a class="preview" href="assets/screenshots/wechatmcp.jpg"><img src="assets/screenshots/wechatmcp.jpg" loading="lazy" alt=""><span class="zh">实机 0.8.2-1</span><span class="tw" lang="zh-Hant">實機 0.8.2-1</span><span class="en" lang="en">iPad 0.8.2-1</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17</span><span class="en" lang="en">iOS / iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -208,14 +230,16 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     </details>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.wechatmcp" aria-label="Sileo · WeChat MCP"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1_iphoneos-arm64.deb" aria-label="WeChat MCP · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1+icons1_iphoneos-arm64.deb" aria-label="WeChat MCP · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.iosmcp-safecapture" data-category="0" aria-labelledby="name15">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/iosmcp-safecapture.png" alt="">
       <div><h3 id="name15">iOS MCP SafeCapture</h3><div class="version">1.0.0 &nbsp;·&nbsp; 25 KB</div></div>
     </div>
     <p class="desc"><span class="zh">限制 iOS MCP 单次截图的处理量，使用软件编码 JPEG，降低截图卡顿风险。</span><span class="tw" lang="zh-Hant">限制 iOS MCP 單次截圖的處理量，使用軟體編碼 JPEG，降低截圖卡住風險。</span><span class="en" lang="en">Reduce screenshot stalls in iOS MCP by limiting the work per capture and encoding each JPEG in software.</span></p>
+    <div class="way"><div><strong><span class="zh">iOS MCP 截图时自动生效</span><span class="tw" lang="zh-Hant">iOS MCP 截圖時自動生效</span><span class="en" lang="en">Automatic during iOS MCP capture</span></strong><span class="zh">从 iOS MCP 请求一次截图，检查是否返回 JPEG。</span><span class="tw" lang="zh-Hant">從 iOS MCP 要求一次截圖，檢查是否傳回 JPEG。</span><span class="en" lang="en">Request a screenshot from iOS MCP and check for a JPEG response.</span></div></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17 · 仅配合 iOS MCP 1.2.7</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17 · 僅配合 iOS MCP 1.2.7</span><span class="en" lang="en">iOS / iPadOS 16–17 · iOS MCP 1.2.7</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -225,6 +249,7 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), ellekit, com.witchan.ios-mcp (= 1.2.7)</code></p>
         
         
+        <a class="plain" href="depictions/iosmcp-safecapture.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <div class="actions">
@@ -234,9 +259,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.iosmcp-safevision" data-category="0" aria-labelledby="name8">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/iosmcp-safevision.png" alt="">
       <div><h3 id="name8">iOS MCP SafeVision</h3><div class="version">1.0.1 &nbsp;·&nbsp; 20 KB</div></div>
     </div>
     <p class="desc"><span class="zh">把 iOS MCP 的文字识别移到独立进程，降低 OCR 卡住时影响主屏幕的风险。</span><span class="tw" lang="zh-Hant">把 iOS MCP 的文字辨識移到獨立程序，降低 OCR 卡住時影響主畫面的風險。</span><span class="en" lang="en">Run text recognition for iOS MCP in a separate process so a stalled OCR request is less likely to freeze the Home Screen.</span></p>
+    <div class="way"><div><strong><span class="zh">iOS MCP 识别文字时自动生效</span><span class="tw" lang="zh-Hant">iOS MCP 辨識文字時自動生效</span><span class="en" lang="en">Automatic during iOS MCP OCR</span></strong><span class="zh">在 iOS MCP 发起文字识别，检查返回的文字。</span><span class="tw" lang="zh-Hant">在 iOS MCP 啟動文字辨識，檢查傳回的文字。</span><span class="en" lang="en">Request OCR from iOS MCP and review the returned text.</span></div></div>
     <details>
       <summary><span class="zh">iOS MCP · iPadOS 16（arm64e）</span><span class="tw" lang="zh-Hant">iOS MCP · iPadOS 16（arm64e）</span><span class="en" lang="en">iOS MCP · iPadOS 16 (arm64e)</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -246,6 +273,7 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), mobilesubstrate</code></p>
         
         
+        <a class="plain" href="depictions/iosmcp-safevision.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/iosmcp-safevision-1.0.1" class="source" target="_blank" rel="noopener"><span class="zh">打包脚本</span><span class="tw" lang="zh-Hant">打包腳本</span><span class="en" lang="en">Packaging script</span> <span>1.0.1 ↗</span></a>
@@ -256,9 +284,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.wallpapermachine" data-category="1" aria-labelledby="name16">
     <div class="app">
-      <div><h3 id="name16">Tony WallpaperMachine</h3><div class="version">2.3.0-44 &nbsp;·&nbsp; 6.0 MB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/wallpapermachine.png" alt="">
+      <div><h3 id="name16">Tony WallpaperMachine</h3><div class="version">2.3.0-44+icons1 &nbsp;·&nbsp; 6.0 MB</div></div>
     </div>
     <p class="desc"><span class="zh">从 Steam 创意工坊下载动态壁纸。主屏与锁屏支持触摸、声音、屏保和自动暂停。</span><span class="tw" lang="zh-Hant">從 Steam 工作坊下載動態桌布。支援主畫面與鎖定畫面觸控、音效、螢幕保護程式及自動暫停。</span><span class="en" lang="en">Download live wallpapers from Steam Workshop. Add sound and touch to both screens, use the Lock Screen as a screensaver and pause playback automatically.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → WallpaperMachine</span><span class="tw" lang="zh-Hant">設定 → WallpaperMachine</span><span class="en" lang="en">Settings → WallpaperMachine</span></strong><span class="zh">在壁纸库选好壁纸，再选择主屏、锁屏和自动暂停条件。</span><span class="tw" lang="zh-Hant">在圖庫選好桌布，再設定主畫面、鎖定畫面與自動暫停條件。</span><span class="en" lang="en">Pick a wallpaper in the library, then choose screens and automatic pause rules.</span></div><a class="preview" href="assets/screenshots/wallpapermachine.jpg"><img src="assets/screenshots/wallpapermachine.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17</span><span class="en" lang="en">iOS / iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -268,19 +298,22 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), ellekit (&gt;= 1.2), preferenceloader</code></p>
         
         
+        <a class="plain" href="depictions/wallpapermachine.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/wallpapermachine-2.0.0" class="source" target="_blank" rel="noopener"><span class="zh">历史源码</span><span class="tw" lang="zh-Hant">歷史原始碼</span><span class="en" lang="en">Earlier source</span> <span>2.2.3-1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.wallpapermachine" aria-label="Sileo · Tony WallpaperMachine"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44_iphoneos-arm64.deb" aria-label="Tony WallpaperMachine · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb" aria-label="Tony WallpaperMachine · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.windowboost" data-category="1" aria-labelledby="name14">
     <div class="app">
-      <div><h3 id="name14">Tony WindowBoost</h3><div class="version">3.3.17-1 &nbsp;·&nbsp; 90 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/windowboost.png" alt="">
+      <div><h3 id="name14">Tony WindowBoost</h3><div class="version">3.3.17-1+icons1 &nbsp;·&nbsp; 96 KB</div></div>
     </div>
     <p class="desc"><span class="zh">增强台前调度，更细致地调整窗口尺寸，避开 Dock，并用顶部菜单管理窗口。</span><span class="tw" lang="zh-Hant">增強幕前調度，更細緻地調整視窗尺寸，避開 Dock，並用上方選單管理視窗。</span><span class="en" lang="en">Drag Stage Manager windows to finer sizes, keep them clear of the Dock and manage them from the top menu.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 窗口与菜单栏</span><span class="tw" lang="zh-Hant">設定 → 視窗與選單列</span><span class="en" lang="en">Settings → Window Boost</span></strong><span class="zh">开启台前调度后，拖动窗口边角测试缩放。</span><span class="tw" lang="zh-Hant">開啟幕前調度後，拖曳視窗邊角測試縮放。</span><span class="en" lang="en">Enable Stage Manager, then drag a window corner to test resizing.</span></div><a class="preview" href="assets/screenshots/windowboost.jpg"><img src="assets/screenshots/windowboost.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iPadOS 16–17</span><span class="tw" lang="zh-Hant">iPadOS 16–17</span><span class="en" lang="en">iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -290,19 +323,22 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), ellekit (&gt;= 1.2), preferenceloader</code></p>
         
         
+        <a class="plain" href="depictions/windowboost.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/windowboost-1.1.0" class="source" target="_blank" rel="noopener"><span class="zh">历史源码</span><span class="tw" lang="zh-Hant">歷史原始碼</span><span class="en" lang="en">Earlier source</span> <span>3.2.1-1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.windowboost" aria-label="Sileo · Tony WindowBoost"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb" aria-label="Tony WindowBoost · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1+icons1_iphoneos-arm64.deb" aria-label="Tony WindowBoost · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.macpointer" data-category="1" aria-labelledby="name11">
     <div class="app">
-      <div><h3 id="name11">Tony MacPointer</h3><div class="version">1.0.0-1 &nbsp;·&nbsp; 28 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/macpointer.png" alt="">
+      <div><h3 id="name11">Tony MacPointer</h3><div class="version">1.0.0-1+icons1 &nbsp;·&nbsp; 34 KB</div></div>
     </div>
     <p class="desc"><span class="zh">把圆形指针换成可调大小的黑白箭头，保留吸附、文本选择与自动隐藏。</span><span class="tw" lang="zh-Hant">把圓形指標換成可調大小的黑白箭頭，保留吸附、文字選取與自動隱藏。</span><span class="en" lang="en">Replace the round pointer with a resizable black or white arrow. Keep button snapping, text selection and automatic hiding.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 箭头指针</span><span class="tw" lang="zh-Hant">設定 → 箭頭指標</span><span class="en" lang="en">Settings → Mac Pointer</span></strong><span class="zh">连接鼠标或触控板后，调整指针大小和描边。</span><span class="tw" lang="zh-Hant">連接滑鼠或觸控式軌跡板後，調整指標大小與外框。</span><span class="en" lang="en">Connect a mouse or trackpad and choose an outline and size.</span></div><a class="preview" href="assets/screenshots/macpointer.jpg"><img src="assets/screenshots/macpointer.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iPadOS 16–17 · 鼠标或触控板</span><span class="tw" lang="zh-Hant">iPadOS 16–17 · 滑鼠或觸控板</span><span class="en" lang="en">iPadOS 16–17 · mouse or trackpad</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -312,19 +348,22 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), ellekit (&gt;= 1.2), preferenceloader</code></p>
         
         
+        <a class="plain" href="depictions/macpointer.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/macpointer-1.0.0" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.0.0-1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.macpointer" aria-label="Sileo · Tony MacPointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1_iphoneos-arm64.deb" aria-label="Tony MacPointer · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1+icons1_iphoneos-arm64.deb" aria-label="Tony MacPointer · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.protools" data-category="1" aria-labelledby="name13">
     <div class="app">
-      <div><h3 id="name13">Tony ProTools</h3><div class="version">1.0.0-1 &nbsp;·&nbsp; 31 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/protools.png" alt="">
+      <div><h3 id="name13">Tony ProTools</h3><div class="version">1.0.0-1+icons1 &nbsp;·&nbsp; 39 KB</div></div>
     </div>
     <p class="desc"><span class="zh">按应用控制后台任务和刷新率，锁定麦克风输入源，调整界面过渡速度。</span><span class="tw" lang="zh-Hant">按 App 控制背景任務和更新率，鎖定麥克風輸入來源，調整介面過渡速度。</span><span class="en" lang="en">Choose which apps can keep working in the background, set their refresh rates, lock the microphone input and shorten transitions.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 效率增强</span><span class="tw" lang="zh-Hant">設定 → 效率增強</span><span class="en" lang="en">Settings → Pro Tools</span></strong><span class="zh">调整后台任务、刷新率、音频输入和动画速度。</span><span class="tw" lang="zh-Hant">調整背景作業、更新頻率、音訊輸入和動畫速度。</span><span class="en" lang="en">Adjust background tasks, refresh rate, audio input and animation speed.</span></div><a class="preview" href="assets/screenshots/protools.jpg"><img src="assets/screenshots/protools.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iPadOS 16–17</span><span class="tw" lang="zh-Hant">iPadOS 16–17</span><span class="en" lang="en">iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -334,19 +373,22 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), ellekit (&gt;= 1.2), preferenceloader</code></p>
         
         
+        <a class="plain" href="depictions/protools.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/protools-1.0.0" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.0.0-1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.protools" aria-label="Sileo · Tony ProTools"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1_iphoneos-arm64.deb" aria-label="Tony ProTools · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1+icons1_iphoneos-arm64.deb" aria-label="Tony ProTools · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.chargelimit" data-category="2" aria-labelledby="name5">
     <div class="app">
-      <div><h3 id="name5">ChargeLimitControl</h3><div class="version">1.1.0-5 &nbsp;·&nbsp; 94 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/chargelimit.png" alt="">
+      <div><h3 id="name5">ChargeLimitControl</h3><div class="version">1.1.0-5+icons1 &nbsp;·&nbsp; 101 KB</div></div>
     </div>
     <p class="desc"><span class="zh">设定停充和回充阈值，查看电池健康度、循环次数与实时功率，也可临时充满。</span><span class="tw" lang="zh-Hant">設定停充和回充門檻，查看電池健康度、循環次數與即時功率，也可臨時充滿。</span><span class="en" lang="en">Set when charging stops and resumes. Check battery health, cycle count and live power, or allow a one-time full charge.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 充电上限</span><span class="tw" lang="zh-Hant">設定 → 充電上限</span><span class="en" lang="en">Settings → Charge Limit</span></strong><span class="zh">设定停止充电和恢复充电的电量。</span><span class="tw" lang="zh-Hant">設定停止充電與恢復充電的電量。</span><span class="en" lang="en">Choose when to stop and resume charging.</span></div><a class="preview" href="assets/screenshots/chargelimit.jpg"><img src="assets/screenshots/chargelimit.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17</span><span class="en" lang="en">iOS / iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -361,14 +403,16 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.1.0-5 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.chargelimit" aria-label="Sileo · ChargeLimitControl"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb" aria-label="ChargeLimitControl · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5+icons1_iphoneos-arm64.deb" aria-label="ChargeLimitControl · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.thermalcontrol" data-category="2" aria-labelledby="name6">
     <div class="app">
-      <div><h3 id="name6">ThermalLightControl</h3><div class="version">3.9.6-2 &nbsp;·&nbsp; 148 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/thermalcontrol.png" alt="">
+      <div><h3 id="name6">ThermalLightControl</h3><div class="version">3.9.6-2+icons1 &nbsp;·&nbsp; 156 KB</div></div>
     </div>
     <p class="desc"><span class="zh">查看设备热状态、屏幕亮度和面板上限。iPhone 可在降温后恢复亮度。</span><span class="tw" lang="zh-Hant">查看裝置熱狀態、螢幕亮度和面板上限。iPhone 可在降溫後恢復亮度。</span><span class="en" lang="en">See the thermal state, actual brightness and panel limit separately. On iPhone, optionally restore brightness when the device cools.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → ThermalLightControl</span><span class="tw" lang="zh-Hant">設定 → ThermalLightControl</span><span class="en" lang="en">Settings → ThermalLightControl</span></strong><span class="zh">查看热状态和当前亮度上限。可用读数取决于设备。</span><span class="tw" lang="zh-Hant">查看溫度狀態與目前亮度上限。可用讀數依裝置而異。</span><span class="en" lang="en">Check thermal status and brightness limits. Available readings vary by device.</span></div><a class="preview" href="assets/screenshots/thermalcontrol.jpg"><img src="assets/screenshots/thermalcontrol.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17 · Dopamine</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17 · Dopamine</span><span class="en" lang="en">iOS / iPadOS 16–17 · Dopamine</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -383,18 +427,20 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>3.9.6-2 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.thermalcontrol" aria-label="Sileo · ThermalLightControl"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb" aria-label="ThermalLightControl · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb" aria-label="ThermalLightControl · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.reversevolume" data-category="2" aria-labelledby="name4">
     <div class="app">
-      <div><h3 id="name4">Tony Reverse Volume Keys</h3><div class="version">1.0.1 &nbsp;·&nbsp; 13 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/reversevolume.png" alt="">
+      <div><h3 id="name4">Tony Reverse Volume Keys</h3><div class="version">1.0.1+settings1 &nbsp;·&nbsp; 29 KB</div></div>
     </div>
-    <p class="desc"><span class="zh">横屏时对调实体音量键，竖屏时保持原方向。按整个屏幕的方向判断。</span><span class="tw" lang="zh-Hant">橫向時對調實體音量鍵，直向時保持原方向。按整個螢幕的方向判斷。</span><span class="en" lang="en">Swap the physical volume buttons in landscape and keep their usual order in portrait. The controls follow the whole display’s orientation.</span></p>
+    <p class="desc"><span class="zh">把两个开关合成一个方向选项，按 iPad 的实际朝向决定是否对调实体音量键。</span><span class="tw" lang="zh-Hant">將兩個開關合併為一個方向選項，依 iPad 的實際方向決定是否對調實體音量鍵。</span><span class="en" lang="en">Use one control to decide when to swap the volume keys based on the orientation of the iPad.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 音量键方向</span><span class="tw" lang="zh-Hant">設定 → 音量鍵方向</span><span class="en" lang="en">Settings → Volume keys</span></strong><span class="zh">选择关闭、仅横屏或所有方向。默认仅横屏反转。</span><span class="tw" lang="zh-Hant">選擇關閉、僅橫向或所有方向。預設僅橫向反轉。</span><span class="en" lang="en">Choose Off, Landscape or All. The default swaps the keys in landscape.</span></div></div>
     <details>
       <summary><span class="zh">仅 iPad7,2 · iPadOS 17.7.11</span><span class="tw" lang="zh-Hant">僅 iPad7,2 · iPadOS 17.7.11</span><span class="en" lang="en">iPad7,2 · iPadOS 17.7.11</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
-        <p><span class="zh">横屏时对调实体音量键，竖屏时保持原方向。按整个屏幕的朝向判断，即使窗口内的应用保持竖屏也能区分。与网速显示插件分开安装。</span><span class="tw" lang="zh-Hant">橫向時對調實體音量鍵，直向時保持原方向。按整個螢幕的朝向判斷，即使視窗內的 App 保持直向也能區分。與網速顯示外掛分開安裝。</span><span class="en" lang="en">Swap the hardware volume buttons in landscape and keep their normal behavior in portrait. Follows the orientation of the display even when an app stays in portrait. Install separately from the network speed indicator.</span></p>
+        <p><span class="zh">默认仅在横屏反转。台前调度里的应用即使仍是竖屏，也按整块屏幕判断。升级时沿用原有选择。</span><span class="tw" lang="zh-Hant">預設僅在橫向反轉。即使幕前調度的 App 仍為直向，也會依整個螢幕判斷。升級時沿用原有選擇。</span><span class="en" lang="en">The default swaps the keys in landscape. Even if a Stage Manager window is portrait, the tweak uses the orientation of the full display. Your existing choice carries over.</span></p>
         
         <p><code>com.tony.reversevolume</code></p>
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 17.7.11), firmware (&lt;&lt; 17.7.12), mobilesubstrate, preferenceloader</code></p>
@@ -405,14 +451,16 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/reverse-volume-1.0.1" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.0.1 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.reversevolume" aria-label="Sileo · Tony Reverse Volume Keys"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1_iphoneos-arm64.deb" aria-label="Tony Reverse Volume Keys · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb" aria-label="Tony Reverse Volume Keys · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.netstatus" data-category="3" aria-labelledby="name3">
     <div class="app">
-      <div><h3 id="name3">Tony Native Network Speed</h3><div class="version">1.1.4 &nbsp;·&nbsp; 38 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/netstatus.png" alt="">
+      <div><h3 id="name3">Tony Native Network Speed</h3><div class="version">1.1.4+settings1 &nbsp;·&nbsp; 53 KB</div></div>
     </div>
     <p class="desc"><span class="zh">在系统状态栏实时显示网速，避免重复悬浮窗遮挡应用内容。</span><span class="tw" lang="zh-Hant">在系統狀態欄即時顯示網速，避免重複懸浮窗遮擋 App 內容。</span><span class="en" lang="en">Show live network speed in the system status bar. A single reading keeps duplicate overlays out of your apps.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 实时网速</span><span class="tw" lang="zh-Hant">設定 → 即時網速</span><span class="en" lang="en">Settings → Network speed</span></strong><span class="zh">在这里开关网速显示，重载提示也在同一页。</span><span class="tw" lang="zh-Hant">在這裡開關網速顯示，重新載入提示也在同一頁。</span><span class="en" lang="en">Toggle the speed indicator and check when to restart SpringBoard.</span></div></div>
     <details>
       <summary><span class="zh">iPad14,6 · 16.1 或 iPad7,2 · 17.7.11</span><span class="tw" lang="zh-Hant">iPad14,6 · 16.1 或 iPad7,2 · 17.7.11</span><span class="en" lang="en">iPad14,6 · 16.1 / iPad7,2 · 17.7.11</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -427,14 +475,16 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>1.1.4 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.netstatus" aria-label="Sileo · Tony Native Network Speed"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4_iphoneos-arm64.deb" aria-label="Tony Native Network Speed · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb" aria-label="Tony Native Network Speed · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.p2pguard" data-category="3" aria-labelledby="name17">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="depictions/p2pguard.png" alt="">
       <div><h3 id="name17">TonTon P2PGuard</h3><div class="version">0.6.2-24.1 &nbsp;·&nbsp; 5.9 MB</div></div>
     </div>
     <p class="desc"><span class="zh">按应用过滤明文 BT 流量，查看拦截次数与连接地区。加密流量可能无法识别。</span><span class="tw" lang="zh-Hant">按 App 過濾明文 BT 流量，查看攔截次數與連線地區。加密流量可能無法辨識。</span><span class="en" lang="en">Filter plaintext BitTorrent traffic per app. See blocked transfer counts and estimated connection regions. Encrypted traffic can go undetected.</span></p>
+    <div class="way"><div><strong><span class="zh">主屏幕 → TonTon P2PGuard</span><span class="tw" lang="zh-Hant">主畫面 → TonTon P2PGuard</span><span class="en" lang="en">Home Screen → TonTon P2PGuard</span></strong><span class="zh">在应用内选取要过滤的 App，再查看新连接的统计。</span><span class="tw" lang="zh-Hant">在 App 內選擇要過濾的 App，再查看新連線統計。</span><span class="en" lang="en">Select apps in P2PGuard and check the counters for new connections.</span></div></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16.1–16.x 或 17.7.11</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16.1–16.x 或 17.7.11</span><span class="en" lang="en">iOS / iPadOS 16.1–16.x or 17.7.11</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -454,9 +504,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.webcompat" data-category="3" aria-labelledby="name10">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/webcompat.png" alt="">
       <div><h3 id="name10">Tony Web &amp; Login Compat</h3><div class="version">1.2.0-1 &nbsp;·&nbsp; 23 KB</div></div>
     </div>
     <p class="desc"><span class="zh">为 Safari 和应用内登录页补充缺少的网页接口，内置脚本加载器。</span><span class="tw" lang="zh-Hant">為 Safari 和 App 內登入頁補充缺少的網頁介面，內建腳本載入器。</span><span class="en" lang="en">Supply missing web APIs for Safari and in-app sign-in pages with a built-in script loader.</span></p>
+    <div class="way"><div><strong><span class="zh">Safari 和应用内网页</span><span class="tw" lang="zh-Hant">Safari 與 App 內網頁</span><span class="en" lang="en">Safari and in-app web views</span></strong><span class="zh">重新打开受影响的浏览器或应用，再试一次原网页。</span><span class="tw" lang="zh-Hant">重新開啟受影響的瀏覽器或 App，再試一次原網頁。</span><span class="en" lang="en">Reopen the browser or affected app and try the same page again.</span></div></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 16–17</span><span class="tw" lang="zh-Hant">iOS / iPadOS 16–17</span><span class="en" lang="en">iOS / iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -476,9 +528,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.gamemode" data-category="4" aria-labelledby="name12">
     <div class="app">
-      <div><h3 id="name12">Tony GameMode</h3><div class="version">1.0.0-4 &nbsp;·&nbsp; 71 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/gamemode.png" alt="">
+      <div><h3 id="name12">Tony GameMode</h3><div class="version">1.0.0-4+icons1 &nbsp;·&nbsp; 78 KB</div></div>
     </div>
     <p class="desc"><span class="zh">识别前台游戏，降低后台索引和照片分析等任务的优先级，支持手动开关。</span><span class="tw" lang="zh-Hant">辨識前景遊戲，降低背景索引和照片分析等任務的優先順序，支援手動開關。</span><span class="en" lang="en">Recognize the active game and lower the priority of background indexing and photo analysis. You can also switch GameMode on or off manually.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → 游戏模式</span><span class="tw" lang="zh-Hant">設定 → 遊戲模式</span><span class="en" lang="en">Settings → Game Mode</span></strong><span class="zh">选择自动模式，再勾选要识别的游戏。</span><span class="tw" lang="zh-Hant">選擇自動模式，再勾選要辨識的遊戲。</span><span class="en" lang="en">Select Auto, then choose which games trigger it.</span></div><a class="preview" href="assets/screenshots/gamemode.jpg"><img src="assets/screenshots/gamemode.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iPadOS 16–17</span><span class="tw" lang="zh-Hant">iPadOS 16–17</span><span class="en" lang="en">iPadOS 16–17</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -488,19 +542,22 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         <p><span class="zh">依赖</span><span class="tw" lang="zh-Hant">相依套件</span><span class="en" lang="en">Dependencies</span><br><code>firmware (&gt;= 16.0), firmware (&lt;&lt; 18.0), preferenceloader</code></p>
         
         
+        <a class="plain" href="depictions/gamemode.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/gamemode-1.0.0" class="source" target="_blank" rel="noopener"><span class="zh">历史源码</span><span class="tw" lang="zh-Hant">歷史原始碼</span><span class="en" lang="en">Earlier source</span> <span>1.0.0-2 ↗</span></a>
     <div class="actions">
       <a class="btn" href="sileo://package/com.tony.gamemode" aria-label="Sileo · Tony GameMode"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4_iphoneos-arm64.deb" aria-label="Tony GameMode · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4+icons1_iphoneos-arm64.deb" aria-label="Tony GameMode · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="local.pogo.go-info" data-category="4" aria-labelledby="name0">
     <div class="app">
-      <div><h3 id="name0"><span class="zh">GO 信息显示</span><span class="tw" lang="zh-Hant">GO 資訊顯示</span><span class="en" lang="en">GO Info</span></h3><div class="version">0.6.34 &nbsp;·&nbsp; 264 KB</div></div>
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/go-info.png" alt="">
+      <div><h3 id="name0"><span class="zh">GO 信息显示</span><span class="tw" lang="zh-Hant">GO 資訊顯示</span><span class="en" lang="en">GO Info</span></h3><div class="version">0.6.34+icons1 &nbsp;·&nbsp; 269 KB</div></div>
     </div>
     <p class="desc"><span class="zh">显示宝可梦 IV、攻防体与体型，提供路线编辑、GPX 导入导出和 Discord 面板。</span><span class="tw" lang="zh-Hant">顯示寶可夢 IV、攻防體與體型，提供路線編輯、GPX 匯入匯出和 Discord 面板。</span><span class="en" lang="en">View Pokémon IVs, Attack, Defense, Stamina and size. Edit routes, import and export GPX files, and open the in-game Discord panel.</span></p>
+    <div class="way"><div><strong><span class="zh">设置 → GO 信息显示</span><span class="tw" lang="zh-Hant">設定 → GO 資訊顯示</span><span class="en" lang="en">Settings → GO 信息显示</span></strong><span class="zh">选择要在背包和详情页显示的数值。</span><span class="tw" lang="zh-Hant">選擇要在背包和詳細資訊頁顯示的數值。</span><span class="en" lang="en">Pick the stats to show in storage and on the details screen.</span></div><a class="preview" href="assets/screenshots/go-info.jpg"><img src="assets/screenshots/go-info.jpg" loading="lazy" alt=""><span class="zh">查看截图</span><span class="tw" lang="zh-Hant">查看截圖</span><span class="en" lang="en">View screenshot</span></a></div>
     <details>
       <summary><span class="zh">iOS / iPadOS 15+ · 预览版</span><span class="tw" lang="zh-Hant">iOS / iPadOS 15+ · 預覽版</span><span class="en" lang="en">iOS / iPadOS 15+ · preview</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -514,14 +571,16 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
     </details>
     <div class="actions">
       <a class="btn" href="sileo://package/local.pogo.go-info" aria-label="Sileo · GO 信息显示"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg><span class="zh">用 Sileo 打开</span><span class="tw" lang="zh-Hant">用 Sileo 開啟</span><span class="en" lang="en">Open in Sileo</span></a>
-      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34_iphoneos-arm64.deb" aria-label="GO 信息显示 · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
+      <a class="btn deb" href="https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34+icons1_iphoneos-arm64.deb" aria-label="GO 信息显示 · .deb"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span class="zh">下载 .deb</span><span class="tw" lang="zh-Hant">下載 .deb</span><span class="en" lang="en">Download .deb</span></a>
     </div>
   </article>
   <article id="com.tony.clashstability" data-category="4" aria-labelledby="name7">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/clashstability.png" alt="">
       <div><h3 id="name7">Clash Stability</h3><div class="version">1.2.8 &nbsp;·&nbsp; 367 KB</div></div>
     </div>
     <p class="desc"><span class="zh">改善《部落冲突》启动稳定性，安装前自动核对机型、系统和越狱版本。</span><span class="tw" lang="zh-Hant">改善《部落衝突》啟動穩定性，安裝前自動核對機型、系統和越獄版本。</span><span class="en" lang="en">Improve Clash of Clans startup stability. The installer checks the device model, OS build and jailbreak version before installing.</span></p>
+    <div class="way"><div><strong><span class="zh">启动《部落冲突》时自动生效</span><span class="tw" lang="zh-Hant">啟動《部落衝突》時自動生效</span><span class="en" lang="en">Automatic at Clash of Clans launch</span></strong><span class="zh">完全退出游戏后重新打开，检查能否进入村庄。</span><span class="tw" lang="zh-Hant">完全結束遊戲後重新開啟，檢查能否進入村莊。</span><span class="en" lang="en">Quit and reopen the game and check that the village loads.</span></div></div>
     <details>
       <summary><span class="zh">部落冲突 · 限指定 Dopamine 设备</span><span class="tw" lang="zh-Hant">部落衝突 · 限指定 Dopamine 裝置</span><span class="en" lang="en">Clash of Clans · selected Dopamine devices</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -540,9 +599,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.mac.virtual" data-category="5" aria-labelledby="name1">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/virtual.png" alt="">
       <div><h3 id="name1">Virtual Mac</h3><div class="version">2:1.2.3+609.pause2 &nbsp;·&nbsp; 17.8 MB</div></div>
     </div>
     <p class="desc"><span class="zh">在兼容的 M 系列 iPad 上暂停虚拟机，随后从内存中的原状态继续工作。</span><span class="tw" lang="zh-Hant">在相容的 M 系列 iPad 上暫停虛擬機器，隨後從記憶體中的原狀態繼續工作。</span><span class="en" lang="en">Pause a running virtual machine on a compatible M-series iPad and resume from the same in-memory state.</span></p>
+    <div class="way"><div><strong><span class="zh">Virtual Mac 应用</span><span class="tw" lang="zh-Hant">Virtual Mac App</span><span class="en" lang="en">Virtual Mac app</span></strong><span class="zh">在虚拟机菜单中暂停或继续。退出应用前先保存工作。</span><span class="tw" lang="zh-Hant">在虛擬機器選單中暫停或繼續。結束 App 前先儲存工作。</span><span class="en" lang="en">Pause or resume from the VM menu. Save your work before quitting.</span></div></div>
     <details>
       <summary><span class="zh">M1 / M2 iPad · iPadOS 14.5–16.3.1</span><span class="tw" lang="zh-Hant">M1 / M2 iPad · iPadOS 14.5–16.3.1</span><span class="en" lang="en">M1 / M2 iPad · iPadOS 14.5–16.3.1</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -562,9 +623,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.virtualmac.mediaexperiencefix" data-category="5" aria-labelledby="name2">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/mediaexperiencefix.png" alt="">
       <div><h3 id="name2">VirtualMac Audio Stability Fix</h3><div class="version">1.0.2 &nbsp;·&nbsp; 48 KB</div></div>
     </div>
     <p class="desc"><span class="zh">媒体服务中断后恢复虚拟机的麦克风和扬声器，减少关闭媒体控制时的崩溃。</span><span class="tw" lang="zh-Hant">媒體服務中斷後恢復虛擬機器的麥克風和揚聲器，減少關閉媒體控制時的崩潰。</span><span class="en" lang="en">Restore a virtual machine’s microphone and speakers after media interruptions and address crashes when closing media controls.</span></p>
+    <div class="way"><div><strong><span class="zh">Virtual Mac 运行时自动生效</span><span class="tw" lang="zh-Hant">執行 Virtual Mac 時自動生效</span><span class="en" lang="en">Automatic in Virtual Mac</span></strong><span class="zh">在虚拟机里检查音频中断后声音能否恢复。</span><span class="tw" lang="zh-Hant">在虛擬機器中檢查音訊中斷後聲音能否恢復。</span><span class="en" lang="en">Check that guest audio resumes after an interruption.</span></div></div>
     <details>
       <summary><span class="zh">VirtualMac · iPadOS 16</span><span class="tw" lang="zh-Hant">VirtualMac · iPadOS 16</span><span class="en" lang="en">VirtualMac · iPadOS 16</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -583,9 +646,11 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </article>
   <article id="com.tony.shadowcompatpin" data-category="5" aria-labelledby="name9">
     <div class="app">
+      <img class="pkg-icon" width="52" height="52" src="assets/icons/shadowcompatpin.png" alt="">
       <div><h3 id="name9">Shadow 3 Compatibility Pin</h3><div class="version">2.0.1 &nbsp;·&nbsp; 1 KB</div></div>
     </div>
     <p class="desc"><span class="zh">为 Shadow 3.7.6 固定兼容的 HookKit 版本，避免自动更新导致依赖不匹配。</span><span class="tw" lang="zh-Hant">為 Shadow 3.7.6 固定相容的 HookKit 版本，避免自動更新導致相依套件不相符。</span><span class="en" lang="en">Keep HookKit at the version compatible with Shadow 3.7.6 so automatic upgrades don’t break the dependency.</span></p>
+    <div class="way"><div><strong><span class="zh">Sileo → HookKit</span><span class="tw" lang="zh-Hant">Sileo → HookKit</span><span class="en" lang="en">Sileo → HookKit</span></strong><span class="zh">刷新软件源后，检查 HookKit 的候选版本。</span><span class="tw" lang="zh-Hant">重新整理軟體來源後，確認 HookKit 的候選版本。</span><span class="en" lang="en">Refresh sources and check the candidate version of HookKit.</span></div></div>
     <details>
       <summary><span class="zh">Rootless iOS / iPadOS · Shadow 3.7.6</span><span class="tw" lang="zh-Hant">Rootless iOS / iPadOS · Shadow 3.7.6</span><span class="en" lang="en">Rootless iOS / iPadOS · Shadow 3.7.6</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="more">
@@ -595,6 +660,7 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
         
         
         
+        <a class="plain" href="depictions/shadowcompatpin.html"><span class="zh">使用说明</span><span class="tw" lang="zh-Hant">使用說明</span><span class="en" lang="en">User guide</span></a>
       </div>
     </details>
     <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/shadow-compat-pin-2.0.1" class="source" target="_blank" rel="noopener"><span class="zh">查看源码</span><span class="tw" lang="zh-Hant">查看原始碼</span><span class="en" lang="en">Source code</span> <span>2.0.1 ↗</span></a>
@@ -620,9 +686,28 @@ html[data-theme=light] .search:focus-within{border-color:var(--accent)}
   </section>
   <section class="flex"><p>Tony Repo · widmonstertony</p><a href="#top"><span class="zh">回到顶部</span><span class="tw" lang="zh-Hant">回到頁首</span><span class="en" lang="en">Back to top</span> ↑</a></section>
 </footer>
+<dialog id="shot" aria-labelledby="shot-name"><header><h2 id="shot-name"></h2><button type="button" autofocus><span aria-hidden="true">×</span><span class="sr-only"><span class="zh">关闭</span><span class="tw" lang="zh-Hant">關閉</span><span class="en" lang="en">Close</span></span></button></header><p></p><img alt=""></dialog>
 <script>
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const lang=$('#lang'), search=$('input'), cards=all('article'), tabs=all('.filters button')
+const shot=$('#shot')
+all('.preview').forEach(link=>link.addEventListener('click',event=>{
+  if(!shot.showModal||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  const card=link.closest('article')
+  const title=card.querySelector('h3').innerText
+  $('#shot h2').textContent=title
+  $('#shot p').textContent=card.querySelector('.way>div').innerText
+  const image=$('#shot img')
+  image.alt=title+' · '+link.innerText
+  image.src=link.href
+  shot.showModal()
+}))
+$('#shot button').onclick=()=>shot.close()
+shot.addEventListener('click',event=>{
+  const r=shot.getBoundingClientRect()
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)shot.close()
+})
 const searchable=cards.map(card=>card.textContent.toLowerCase())
 const sourceURL=$('#copy span').textContent
 const shareIcon='<svg width="17" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l4-4 4 4M12 2v13M7 10H4v11h16V10h-3"/></svg>'

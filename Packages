@@ -1,6 +1,6 @@
 Package: local.pogo.go-info
 Name: GO 信息显示
-Version: 0.6.34
+Version: 0.6.34+icons1
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: Tony Tan
@@ -14,11 +14,12 @@ Description: GO Info preview: runtime-validated IV display, in-game Discord, con
  Finds IV interfaces by runtime types and signatures without game-version or UUID allowlists.
  Missing or ambiguous interfaces are disabled. In-game positioning validation is pending.
  Does not fix game startup crashes or repackage the original app.
-Filename: debs/local.pogo.go-info_0.6.34_iphoneos-arm64.deb
-Size: 270144
-MD5sum: e66ba85f489de197c9ab8f5a336a2c20
-SHA1: b0cac9e118a8c7179ded6d6d05b0f6771871d4f4
-SHA256: a7156a451ffb62d8b88a7eb2a2e8c5fe4391c83648e80c41a4ecee3c6e69ec49
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/go-info.png
+Filename: debs/local.pogo.go-info_0.6.34+icons1_iphoneos-arm64.deb
+Size: 275600
+MD5sum: 5dd81b078e1ca96169ccd34770bb50a4
+SHA1: c5ee1d226a04c95f98b5fd0c7bf7b38b2ea1fcb1
+SHA256: 748bd669a5127f4f00e06d22a1e7a594e99f4cd8e093a13f01a6eb2123595553
 
 Package: com.mac.virtual
 Name: Virtual Mac
@@ -30,6 +31,7 @@ Author: Virtual Mac contributors; pause/resume patch by Tony Repo
 Section: Utilities
 Depends: firmware (>= 14.5), firmware (<< 16.4), ellekit | org.coolstar.libhooker
 Priority: optional
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/virtual.png
 Filename: debs/com.mac.virtual_1.2.3+609.pause2_all.deb
 Size: 18671628
 MD5sum: edfbf061f1712f9c28565a1715afbe79
@@ -49,6 +51,7 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 17.0), ellekit
 Priority: optional
 Rootless: true
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/mediaexperiencefix.png
 Filename: debs/com.tony.virtualmac.mediaexperiencefix_1.0.2_iphoneos-arm64.deb
 Size: 48832
 MD5sum: ccfd7fd6ed87e816c2f6cf5e1cea8794
@@ -59,7 +62,7 @@ Homepage: https://widmonstertony.github.io/tonyrepo/
 
 Package: com.tony.netstatus
 Name: Tony Native Network Speed
-Version: 1.1.4
+Version: 1.1.4+settings1
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
@@ -71,15 +74,16 @@ Provides: com.tony.netstatus17 (= 1.1.4)
 Description: One live outer-system-status-bar network label. Qualified iPad14,6 iPadOS16.1 or iPad7,2 iPadOS17.7.11; others inactive. Identical accepted 1.1.3 runtime. Displays bilingual manual SpringBoard restart instructions after installation and in Settings. No automatic restart or GUI finish-restart signal; no volume/game hooks.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html
-Filename: debs/com.tony.netstatus_1.1.4_iphoneos-arm64.deb
-Size: 38346
-MD5sum: 16e6e8fc4e22df1db0b4de7c3c482b28
-SHA1: 41c92b700b09066724461acd770921883b0d3126
-SHA256: 0b882adf3453d820bf27384a8b4bcd34e570f326f20e1780a873eef5a43e894c
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/netstatus.png
+Filename: debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb
+Size: 54190
+MD5sum: 7da44d472939ca05277deafb16036506
+SHA1: 7f8c5b693fe944146ed77845f1434a94a4916997
+SHA256: fd5dc3a804479cba90fe2a4cd566cb999a488e2f30fadcc3e800153b96d03b44
 
 Package: com.tony.reversevolume
 Name: Tony Reverse Volume Keys
-Version: 1.0.1
+Version: 1.0.1+settings1
 Architecture: iphoneos-arm64
 Maintainer: widmonstertony
 Author: widmonstertony
@@ -88,15 +92,16 @@ Depends: firmware (>= 17.7.11), firmware (<< 17.7.12), mobilesubstrate, preferen
 Description: Reverses hardware volume keys in landscape and preserves portrait on qualified iPad7,2 iPadOS17.7.11, using actual outer-display window orientation instead of embedded app orientation. SpringBoard only; no game injection, audio-session override or restart scripts.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html
-Filename: debs/com.tony.reversevolume_1.0.1_iphoneos-arm64.deb
-Size: 12930
-MD5sum: f2f2abf60d5f4bdbfa94d626b5b93868
-SHA1: 55695612908e50e3e5c2a8690a480955ccf092b9
-SHA256: d6aa9a928e0267da7aa007e7b27ec9012a555ad5a2a3dda6d5be0b43128c2514
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/reversevolume.png
+Filename: debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb
+Size: 29382
+MD5sum: fa348eb7cebb9e7eba155e9bbe428ab8
+SHA1: e540cd3028ea1a2027bbf15ae9e21600b7fc2d8a
+SHA256: 00b5de6b3f1f8f80b941d9de00582d7288399013da0083693db69e6e5d75c3b3
 
 Package: com.tony.chargelimit
 Name: ChargeLimitControl
-Version: 1.1.0-5
+Version: 1.1.0-5+icons1
 Architecture: iphoneos-arm64
 Description: Universal arm64/arm64e battery charge limiter for iPadOS/iOS 16–17 rootless. Backports iPadOS 18/26 Battery Health (maximum capacity %, cycle count, live mA/W bypass telemetry) and one-tap Charge to 100% Once directly into Settings, with current verification and accessory-friendly automatic stopping.
 Maintainer: widmonstertony
@@ -106,15 +111,16 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html
-Filename: debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb
-Size: 95490
-MD5sum: 868329fab5dc1b4f271c783750a1c7cf
-SHA1: 658ce6967bdef655d4c5c1fef50f0ea034e0b674
-SHA256: a4eeb455e6f21c39daeb4c6be034c76c971255310ea33d544ff9323b3bf13ebc
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/chargelimit.png
+Filename: debs/com.tony.chargelimit_1.1.0-5+icons1_iphoneos-arm64.deb
+Size: 102934
+MD5sum: 7aa01dfe8b3d4d2e09d14699ea3d6a6d
+SHA1: 43b2ce480e7c250602efb43271d269a6f721042f
+SHA256: 654064a228a5106b9794be158543d64b263b21c2922001deceb0457fba16a272
 
 Package: com.tony.thermalcontrol
 Name: ThermalLightControl
-Version: 3.9.6-2
+Version: 3.9.6-2+icons1
 Architecture: iphoneos-arm64
 Description: iOS/iPadOS 16–17 · 自动识别设备。支持 AppleARMBacklight 面板驱动上限。手机显示电池温度和热状态，可选降温后恢复亮度。iPad 保留原有亮度控制。
 Provides: com.codex.thermalcontrol (= 3.9.6-1)
@@ -127,11 +133,12 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloa
 Priority: optional
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html
-Filename: debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb
-Size: 150566
-MD5sum: e62d9c6a6289c4481dfa61d2dbcceeea
-SHA1: 00ddba248ed2eb81a8145ac0958ee8a2b4c9a8dd
-SHA256: ed72d79ed962a15c40fd742d391ec8a85b0ee5cc07a0d8633ea0e9c532f1c60c
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/thermalcontrol.png
+Filename: debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb
+Size: 159718
+MD5sum: 96abea1bcee436e4e871913fe8841108
+SHA1: 8b2387d3b26ad6acad33ad2718222c9d2954a4cf
+SHA256: 86154b96592d0dff0a369733709d8dac3d35d4a89c804c62afac4f680531b578
 
 Package: com.tony.clashstability
 Name: Clash Stability
@@ -147,6 +154,7 @@ Replaces: com.codex.clashstability, com.codex.clashstability17, com.codex.clashi
 Description: Single installer for verified iPad14,6/16.1, iPad7,2/17.7.11 and iPhone10,6/16.7.16 profiles (Dopamine 3.0.13 fingerprint-gated CoC & historical 3.0.10/3.0.11). Selects one unchanged accepted runtime; unknown OS/device/jailbreak files refused. Close and reopen CoC; no reboot/respring actions.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/clash-stability.html
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/clashstability.png
 Filename: debs/com.tony.clashstability_1.2.8_iphoneos-arm64.deb
 Size: 375712
 MD5sum: 5bc7b59b3917cf257b15d537eba7345d
@@ -164,6 +172,8 @@ Priority: optional
 Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate
 Description: Out-of-process Vision OCR worker and SpringBoard SafeVision shim for ios-mcp on iPadOS 16 (arm64e). Prevents in-process Vision OCR crashes in SpringBoard.
 Rootless: true
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/iosmcp-safevision.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/iosmcp-safevision.html
 Filename: debs/com.tony.iosmcp-safevision_1.0.1_iphoneos-arm64.deb
 Size: 20068
 MD5sum: 35a4b4dbacddbfa96252b77063687726
@@ -180,6 +190,8 @@ Section: System
 Priority: optional
 Description: Pins HookKit 3.0.5-1 via APT preferences so Shadow 3.7.6 stays compatible on rootless iOS/iPadOS.
 Rootless: true
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/shadowcompatpin.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/shadowcompatpin.html
 Filename: debs/com.tony.shadowcompatpin_2.0.1_iphoneos-arm64.deb
 Size: 760
 MD5sum: 0288579de4a6016ff65dd224f0eadbfd
@@ -198,6 +210,7 @@ Depends: firmware (>= 16.0), firmware (<< 18.0), mobilesubstrate (>= 0.9.5000)
 Description: 自带网页脚本加载器，无需另装 Polyfills 或添加其他源。兼容现有 Polyfills。 Built-in iOS/iPadOS 16-17 WebKit script loader. Uses existing Polyfills if loaded. Backports Safari 16.4/17/18/26 APIs: Constructable Stylesheets, attachInternals, SharedWorker (16.1), Popover, checkVisibility, URL.parse/canParse, AbortSignal.any/timeout, requestIdleCallback, Promise.withResolvers/try, Object/Map.groupBy, Set methods, RegExp.escape, and ES2023 Array shims.
 Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/webcompat.html
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/webcompat.png
 Filename: debs/com.tony.webcompat_1.2.0-1_iphoneos-arm64.deb
 Size: 22902
 MD5sum: b75c096f17da718d8dced6b65b3935dd
@@ -206,7 +219,7 @@ SHA256: 9601978ba3a97f543ff049440bc484ff06644c3069fbf7ff753ff1233dc9d9cf
 
 Package: com.tony.macpointer
 Name: Tony MacPointer
-Version: 1.0.0-1
+Version: 1.0.0-1+icons1
 Architecture: iphoneos-arm64
 Description: Backports iPadOS 26 macOS-style crisp arrow mouse pointer to iPadOS 16-17 rootless (arm64/arm64e). Injects ONLY into pointeruid (never SpringBoard or VirtualMac), preserves native I-beam, magnetic button hover morphing, app-icon lift, and auto-hide, with Settings toggle, color style (black/white), and size scale.
 Maintainer: widmonstertony
@@ -215,15 +228,17 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.macpointer_1.0.0-1_iphoneos-arm64.deb
-Size: 28436
-MD5sum: ac9275598bd6fda82fb05e4012d5d2f7
-SHA1: 700c70292470d328bd1078f6fa44c839c0994e23
-SHA256: c8f11f519160b8ebb479dcd60fdc43572f2698a8c0f4ef4c0986b6027647bf90
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/macpointer.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/macpointer.html
+Filename: debs/com.tony.macpointer_1.0.0-1+icons1_iphoneos-arm64.deb
+Size: 35152
+MD5sum: 83c213623a6d454c4d1304b8724640da
+SHA1: 675730a73199d360ef0e9a64e9f9d6a4991264ec
+SHA256: 869039e9aa79e63c3ed78007d7675b24b4e463a9e9b1a85b9e27da13a6776e70
 
 Package: com.tony.gamemode
 Name: Tony GameMode
-Version: 1.0.0-4
+Version: 1.0.0-4+icons1
 Architecture: iphoneos-arm64
 Description: Backports iPadOS 18/26 Game Mode to iPadOS 16-17 rootless (arm64/arm64e). Automatically deprioritizes noisy background daemons (suggestd, duetexpertd, spotlightknowledged, photoanalysisd, cloudd) while gaming and boosts foreground game CPU scheduling without injecting into SpringBoard or touching VirtualMac. Includes native Settings panel and gamemodectl CLI.
 Maintainer: widmonstertony
@@ -232,15 +247,17 @@ Section: Utilities
 Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.gamemode_1.0.0-4_iphoneos-arm64.deb
-Size: 72196
-MD5sum: 9858569bf1cce68082753ae528e3635b
-SHA1: c5ce06abd449f99a83425b92e483ec6e7a78546d
-SHA256: c8fee7a3fa0304d57782ba30850de9ab24ed6fc7ab67b4fbb662d3626d9dd41a
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/gamemode.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/gamemode.html
+Filename: debs/com.tony.gamemode_1.0.0-4+icons1_iphoneos-arm64.deb
+Size: 79360
+MD5sum: 407929ba4df5b8c2b4f9596bf7030663
+SHA1: 1d1ba2309993805075225789347a9d0343e604df
+SHA256: d7febc220dee25718345aa9c258c9367203b4dd6eb40690c0fa34a51cbeb92a3
 
 Package: com.tony.protools
 Name: Tony ProTools
-Version: 1.0.0-1
+Version: 1.0.0-1+icons1
 Architecture: iphoneos-arm64
 Description: Backports iPadOS 26/27 Background Tasks keep-alive (for downloaders/Filza/Sileo/terminals), per-app ProMotion 60/120Hz refresh rate control (auto-60Hz for video apps), Audio Input Picker mic lock, and iPadOS 27 snappy UI transitions (skipping VirtualMac, games, and video playback).
 Maintainer: widmonstertony
@@ -249,15 +266,17 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.protools_1.0.0-1_iphoneos-arm64.deb
-Size: 31740
-MD5sum: c461dbb4492bbe00783b3fcacc98abb8
-SHA1: 557dc0476679812b6ced1657b74c4259146dcec6
-SHA256: 0adf04e8ee074ca4c76a8c418bcbb9f52942dd313d5b5c93fe9b405d0b2b86db
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/protools.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/protools.html
+Filename: debs/com.tony.protools_1.0.0-1+icons1_iphoneos-arm64.deb
+Size: 39618
+MD5sum: d130695785d68d2bd89f6fbf55904a10
+SHA1: a9f53a985c49e37ac9b534c1537622e2fd459cbf
+SHA256: 4d215d50793acd7b6a8abf3293df5124f14e7f956ab1aa38c6c6658d4844308f
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.3.17-1
+Version: 3.3.17-1+icons1
 Architecture: iphoneos-arm64
 Description: Stage Manager enhancements for iPadOS 16 and 17. Includes a finer native window grid, Dock-aware stage layout, recent apps strip and window controls.
 Maintainer: widmonstertony
@@ -266,11 +285,13 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb
-Size: 91848
-MD5sum: 014adcf43b28d01f3dc9ad666b45856e
-SHA1: a5e45e02712ee3421f4a6d99488219f7954d074d
-SHA256: ba920df0b166a4878b6be91b6936ddcd9d363f98990d0c8b522410b4b2ca66cf
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html
+Filename: debs/com.tony.windowboost_3.3.17-1+icons1_iphoneos-arm64.deb
+Size: 98648
+MD5sum: 08de08bba6b8c5e4e5a0c5057e8d37c7
+SHA1: 69b4bcaca110e8ed72a95279ea79008488a241d8
+SHA256: ac88cc8888ad2f08dcd66c6c6aed787707ba31f22382e0cdd802f1af08e81bed
 
 Package: com.tony.iosmcp-safecapture
 Name: iOS MCP SafeCapture
@@ -282,6 +303,8 @@ Priority: optional
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit, com.witchan.ios-mcp (= 1.2.7)
 Description: Bounded, software-only JPEG screenshot encoding for iOS MCP.
 Rootless: true
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/iosmcp-safecapture.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/iosmcp-safecapture.html
 Filename: debs/com.tony.iosmcp-safecapture_1.0.0_iphoneos-arm64.deb
 Size: 25212
 MD5sum: 4762277ac79ba2efb2d2b8b3c0c3df72
@@ -290,7 +313,7 @@ SHA256: 11e8f1ff12d272990a43d3401d004e8c0890438cd941bb1ad8106b686e777311
 
 Package: com.tony.wallpapermachine
 Name: Tony WallpaperMachine
-Version: 2.3.0-44
+Version: 2.3.0-44+icons1
 Architecture: iphoneos-arm64
 Description: Full iPadOS/iOS 16-17 port of widmonstertony/WallpaperMachine. Includes a standalone WallpaperMachine.app with native Steam QR sign-in, Steam Workshop browser, direct Steam CDN downloads (AppID 431960 & Depot 431961 shared scene assets), real wescene-renderer Metal Scene Engine (Rust naga GLSL-to-MSL, QuickJS SceneScript, VideoToolbox WebM), per-wallpaper Properties Editor, Playlists, and crash-isolated SpringBoard live Home/Lock Screen wallpaper playback coexisting with Stella snow.
 Maintainer: widmonstertony
@@ -299,11 +322,13 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.wallpapermachine_2.3.0-44_iphoneos-arm64.deb
-Size: 6243634
-MD5sum: fcae515b245d6af0cb0257f1a91e5455
-SHA1: 0ff13c6e515396213a5504d5e8034db244de9ed3
-SHA256: 400029ff60ca96372f0df1cd44894419c719da65cf5d48379d915a4cf14fdb6a
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/wallpapermachine.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/wallpapermachine.html
+Filename: debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb
+Size: 6249480
+MD5sum: 8f0885a953c28e6581abf6db484ec1a9
+SHA1: e56a4a3956025707788f442cf0de55302068832c
+SHA256: a63f441c80fd05101484be585a7bc9c9cb9e9dc11154bd239eddf4821e81cf20
 
 Package: com.tony.p2pguard
 Version: 0.6.2-24.1
@@ -325,7 +350,7 @@ SHA1: b70bc05763e207e7bbdefa815802d74743fe1009
 SHA256: 3c98212cd0dce85a2d5d1c96e90b439e9ea07ea2bfe4595d04bfdd8debf1e404
 
 Package: com.tony.wechatmcp
-Version: 0.7.13-1
+Version: 0.7.13-1+icons1
 Name: WeChat MCP
 Architecture: iphoneos-arm64
 Author: widmonstertony
@@ -335,9 +360,9 @@ Rootless: true
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit, libssl3, preferenceloader
 Description: Standalone WeChat MCP daemon, Settings UI (QR code & one-tap copy), and in-process WeChat plugin with background keep-alive, share inbox, contact drafts, Moments confirm, official channels, and background task queue.
-Filename: ./debs/com.tony.wechatmcp_0.7.13-1_iphoneos-arm64.deb
-Size: 237728
-MD5sum: dbda8c60e2a80e984d7c7e17ab256c4d
-SHA1: 2c632620db4b6926af26f9840882cd30c7af0b93
-SHA256: 210a086f7187855fff2b3d5bdf66828d594302d300d6ee53f19e8ad07b24b190
-
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/wechatmcp.png
+Filename: ./debs/com.tony.wechatmcp_0.7.13-1+icons1_iphoneos-arm64.deb
+Size: 245022
+MD5sum: 68d4c82cc41ded5582cc0dc777e6bcf8
+SHA1: c42b5cfb4b30067a6064b96a0c4620916a49e432
+SHA256: 223a0d912e454289f144b91c809bcb7d6aab918baf8e4db65453ca8c798b724d

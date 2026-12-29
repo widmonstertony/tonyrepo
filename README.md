@@ -24,9 +24,9 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 ### MCP tools
 
-- **WeChat MCP** `0.7.13-1` · iOS / iPadOS 16–17<br>
+- **WeChat MCP** `0.7.13-1+icons1` · iOS / iPadOS 16–17<br>
   Connect an MCP client to WeChat without installing iOS MCP. The 25 tools cover paginated chat history, the share inbox, drafts that require confirmation, delivery checks, text and photo posts to Moments, and background tasks. Live events use SSE. Open **Settings → WeChat MCP** to check the service, copy the configuration or scan the QR code. Source is private.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1+icons1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [Screenshot (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
 
 - **iOS MCP SafeCapture** `1.0.0` · iOS / iPadOS 16–17 · iOS MCP 1.2.7<br>
   Encodes iOS MCP screenshots as JPEG in software with a bounded workload to reduce stalls during capture. Requires the exact iOS MCP version listed above.<br>
@@ -38,41 +38,41 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 ### Desktop and multitasking
 
-- **Tony WallpaperMachine** `2.3.0-44` · iOS / iPadOS 16–17<br>
+- **Tony WallpaperMachine** `2.3.0-44+icons1` · iOS / iPadOS 16–17<br>
   Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Both the Home Screen and Lock Screen support sound and touch. You can keep the Lock Screen awake or switch to a screensaver. Playback can pause automatically when you open a full-screen app or game. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/) · [Screenshot](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.3.17-1` · iPadOS 16–17<br>
+- **Tony WindowBoost** `3.3.17-1+icons1` · iPadOS 16–17<br>
   Resize and arrange Stage Manager windows in finer steps, keep windows clear of the Dock and switch apps from the recent apps strip. The top menu shows the active app and window controls. Includes Stage Manager support for compatible non-M iPads such as A10X. Each app determines whether its content reflows as you resize the window.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/windowboost-1.0.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/windowboost-1.0.0/) · [Screenshot](assets/screenshots/windowboost.jpg)
 
-- **Tony MacPointer** `1.0.0-1` · iPadOS 16–17 · mouse or trackpad<br>
+- **Tony MacPointer** `1.0.0-1+icons1` · iPadOS 16–17 · mouse or trackpad<br>
   Replace the round pointer with a black or white arrow and adjust its size in Settings. Text selection, magnetic hover, icon lift and auto-hide keep their native behavior.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/macpointer-1.0.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/macpointer-1.0.0/) · [Screenshot](assets/screenshots/macpointer.jpg)
 
-- **Tony ProTools** `1.0.0-1` · iPadOS 16–17<br>
+- **Tony ProTools** `1.0.0-1+icons1` · iPadOS 16–17<br>
   Keep selected downloaders, file managers and terminals active in the background. Set 60 or 120 Hz per app on supported displays, lock the microphone input and shorten UI transitions. Transition changes skip games, video playback and VirtualMac.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/protools-1.0.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/protools-1.0.0/) · [Screenshot](assets/screenshots/protools.jpg)
 
 ### Battery, display and buttons
 
-- **ChargeLimitControl** `1.1.0-5` · iOS / iPadOS 16–17<br>
+- **ChargeLimitControl** `1.1.0-5+icons1` · iOS / iPadOS 16–17<br>
   In Settings → Charge Limit, set the stop and recharge thresholds. Charging stops at 80% and resumes at 75% by default. Check battery health, cycles, current, power and bypass status, or allow one charge to 100%. The displayed percentage can vary. If an accessory warning appears in manual current-blocking mode, select bypass and check the connection.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html) · [Source snapshot 1.1.0](sources/chargelimit-1.1.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5+icons1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html) · [Source snapshot 1.1.0](sources/chargelimit-1.1.0/) · [Screenshot](assets/screenshots/chargelimit.jpg)
 
-- **ThermalLightControl** `3.9.6-2` · iOS / iPadOS 16–17 · Dopamine<br>
+- **ThermalLightControl** `3.9.6-2+icons1` · iOS / iPadOS 16–17 · Dopamine<br>
   One package for iPhone and iPad. On iPhone, check battery temperature, thermal state, actual brightness and panel limit, and optionally restore brightness after cooling. On iPad, view and adjust brightness limits. The panel limit and actual brightness appear separately. Save your work and shut down VirtualMac before restarting userspace.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [Source snapshot 3.9.4](sources/thermallight-3.9.4/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [Source snapshot 3.9.4](sources/thermallight-3.9.4/) · [Screenshot](assets/screenshots/thermalcontrol.jpg)
 
-- **Tony Reverse Volume Keys** `1.0.1` · iPad7,2 · iPadOS 17.7.11<br>
+- **Tony Reverse Volume Keys** `1.0.1+settings1` · iPad7,2 · iPadOS 17.7.11<br>
   Swap the hardware volume buttons in landscape and keep their normal behavior in portrait. Follows the orientation of the display even when an app stays in portrait. Install separately from the network speed indicator.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [Source snapshot 1.0.1](sources/reverse-volume-1.0.1/README.md)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [Source snapshot 1.0.1](sources/reverse-volume-1.0.1/README.md)
 
 ### Network and web
 
-- **Tony Native Network Speed** `1.1.4` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
+- **Tony Native Network Speed** `1.1.4+settings1` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
   Shows one live network speed indicator in the system status bar. Other model and OS combinations stay inactive. Follow the manual SpringBoard restart prompt after installation.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x or 17.7.11<br>
   Select apps to filter plaintext BitTorrent over TCP and uTP locally. Review blocked uploads, downloads and estimated connection regions. No apps are selected initially. Encrypted traffic may pass. Back up your data and remove the old IPA before switching to the package.<br>
@@ -84,13 +84,13 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 ### Games
 
-- **Tony GameMode** `1.0.0-4` · iPadOS 16–17<br>
+- **Tony GameMode** `1.0.0-4+icons1` · iPadOS 16–17<br>
   Prioritize the foreground game and reduce scheduling priority for background work such as indexing and photo analysis. Supports automatic detection, including supported mainland China releases, and manual activation via Settings or `gamemodectl`.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/gamemode-1.0.0/)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4+icons1_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/gamemode-1.0.0/) · [Screenshot](assets/screenshots/gamemode.jpg)
 
-- **GO Info (GO 信息显示)** `0.6.34` · iOS / iPadOS 15+ · preview<br>
+- **GO Info (GO 信息显示)** `0.6.34+icons1` · iOS / iPadOS 15+ · preview<br>
   Shows Pokémon GO IVs and stats on catch, storage and detail screens, with shiny and size indicators. Includes a Discord panel, route editing, round trips, Android route import, GPX exchange and joystick speed controls. Open **Settings → GO 信息显示**. Source is private.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/go-info.html)
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34+icons1_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/go-info.html) · [Screenshot](assets/screenshots/go-info.jpg)
 
 - **Clash Stability** `1.2.8` · Clash of Clans · selected Dopamine devices<br>
   Addresses startup stability for Clash of Clans. The installer checks the device, OS and jailbreak build. Supported profiles include iPad14,6 on 16.1, iPad7,2 on 17.7.11 and iPhone10,6 on 16.7.16. Dopamine 3.0.13 is supported on verified builds, with legacy profiles for 3.0.11 on iPad14,6 and 3.0.10 on iPad7,2. Reopen the game after installation.<br>
@@ -163,9 +163,9 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 ### MCP 工具
 
-- **WeChat MCP** `0.7.13-1` · iOS / iPadOS 16–17<br>
+- **WeChat MCP** `0.7.13-1+icons1` · iOS / iPadOS 16–17<br>
   独立运行，无需安装 iOS MCP。提供 25 个工具和实时消息事件流，可分页查看聊天记录、处理分享收件箱、确认发送草稿、核对投递状态、发布图文朋友圈和查询后台任务。在「设置 → WeChat MCP」查看连接状态、复制配置或扫码接入。源码保持私有。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wechatmcp_0.7.13-1+icons1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/wechatmcp.html) · [实机截图 (0.8.2-1)](assets/screenshots/wechatmcp.jpg)
 
 - **iOS MCP SafeCapture** `1.0.0` · iOS / iPadOS 16–17 · 仅配合 iOS MCP 1.2.7<br>
   负责 iOS MCP 截图。通过软件编码 JPEG 并限制单次处理量，降低截图卡住的风险。需要指定版本的 iOS MCP。<br>
@@ -177,41 +177,41 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 ### 桌面与多任务
 
-- **Tony WallpaperMachine** `2.3.0-44` · iOS / iPadOS 16–17<br>
+- **Tony WallpaperMachine** `2.3.0-44+icons1` · iOS / iPadOS 16–17<br>
   扫码登录 Steam，浏览创意工坊，订阅、收藏和下载壁纸。支持视频、网页和场景壁纸，可全屏预览、编辑属性、创建播放列表。主屏和锁屏支持声音与触摸，锁屏还可常亮或进入屏保。全屏应用和游戏可自动暂停播放。本地导入目录为 `/var/mobile/Media/WallpaperMachine/`。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/) · [实机截图](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.3.17-1` · iPadOS 16–17<br>
+- **Tony WindowBoost** `3.3.17-1+icons1` · iPadOS 16–17<br>
   增强台前调度，可更细致地拖动窗口边角调整大小，排列时避开 Dock。顶部菜单显示当前应用和窗口控制，侧边栏可切换最近使用的应用。兼容部分非 M 系列 iPad，包括 A10X。窗口内容能否随尺寸重排取决于应用。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/windowboost-1.0.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.3.17-1+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/windowboost-1.0.0/) · [实机截图](assets/screenshots/windowboost.jpg)
 
-- **Tony MacPointer** `1.0.0-1` · iPadOS 16–17 · 鼠标或触控板<br>
+- **Tony MacPointer** `1.0.0-1+icons1` · iPadOS 16–17 · 鼠标或触控板<br>
   把圆形指针换成黑色或白色箭头，在设置中调整大小。保留文本光标、按钮吸附、图标悬浮放大和自动隐藏。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/macpointer-1.0.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/macpointer-1.0.0/) · [实机截图](assets/screenshots/macpointer.jpg)
 
-- **Tony ProTools** `1.0.0-1` · iPadOS 16–17<br>
+- **Tony ProTools** `1.0.0-1+icons1` · iPadOS 16–17<br>
   为下载器、文件管理器和终端等应用保持后台任务。在支持的屏幕上按应用选择 60 或 120 Hz，锁定麦克风输入源，并加快界面切换。动画调整会避开游戏、视频播放和 VirtualMac。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/protools-1.0.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.protools_1.0.0-1+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/protools-1.0.0/) · [实机截图](assets/screenshots/protools.jpg)
 
 ### 电池与屏幕
 
-- **ChargeLimitControl** `1.1.0-5` · iOS / iPadOS 16–17<br>
+- **ChargeLimitControl** `1.1.0-5+icons1` · iOS / iPadOS 16–17<br>
   在「设置 → 充电上限」调整停充和回充阈值，默认分别为 80% 和 75%。查看电池健康度、循环次数、电流、功率和旁路状态，或允许本次充到 100%。系统显示的电量可能有偏差。手动禁流时如出现配件提示，可改用旁路并检查连接。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html) · [源码快照 1.1.0](sources/chargelimit-1.1.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.chargelimit_1.1.0-5+icons1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/chargelimit.html) · [源码快照 1.1.0](sources/chargelimit-1.1.0/) · [实机截图](assets/screenshots/chargelimit.jpg)
 
-- **ThermalLightControl** `3.9.6-2` · iOS / iPadOS 16–17 · Dopamine<br>
+- **ThermalLightControl** `3.9.6-2+icons1` · iOS / iPadOS 16–17 · Dopamine<br>
   iPhone 和 iPad 共用一个安装包。手机可查看电池温度、热状态、实际亮度和面板上限，并选择降温后恢复亮度。iPad 可查看和调整亮度限制。面板上限与当前亮度分开显示。重启用户空间前请先保存工作并关闭 VirtualMac。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [源码快照 3.9.4](sources/thermallight-3.9.4/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.thermalcontrol_3.9.6-2+icons1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/thermallight.html) · [源码快照 3.9.4](sources/thermallight-3.9.4/) · [实机截图](assets/screenshots/thermalcontrol.jpg)
 
-- **Tony Reverse Volume Keys** `1.0.1` · 仅 iPad7,2 · iPadOS 17.7.11<br>
+- **Tony Reverse Volume Keys** `1.0.1+settings1` · 仅 iPad7,2 · iPadOS 17.7.11<br>
   横屏时对调实体音量键，竖屏时保持原方向。按整个屏幕的朝向判断，即使窗口内的应用保持竖屏也能区分。与网速显示插件分开安装。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [源码快照 1.0.1](sources/reverse-volume-1.0.1/README.md)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.reversevolume_1.0.1+settings1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/reverse-volume.html) · [源码快照 1.0.1](sources/reverse-volume-1.0.1/README.md)
 
 ### 网络与网页
 
-- **Tony Native Network Speed** `1.1.4` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
+- **Tony Native Network Speed** `1.1.4+settings1` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
   在系统状态栏显示实时网速，避免同一屏幕出现多个读数。只对上述机型和系统组合生效。安装后按提示手动重载 SpringBoard。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x 或 17.7.11<br>
   按应用过滤明文 BitTorrent 流量，支持 TCP 与 uTP，可查看上传和下载拦截次数及连接地区估算。首次安装需自行选择应用，加密流量可能无法识别。从旧 IPA 迁移时先保留数据并卸载旧版。<br>
@@ -223,13 +223,13 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 ### 游戏
 
-- **Tony GameMode** `1.0.0-4` · iPadOS 16–17<br>
+- **Tony GameMode** `1.0.0-4+icons1` · iPadOS 16–17<br>
   优先调度前台游戏，降低后台索引、照片分析等任务的优先级。可自动识别游戏，包括已支持的国服版本，也可通过系统设置或 `gamemodectl` 手动开启。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/gamemode-1.0.0/)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.gamemode_1.0.0-4+icons1_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/gamemode-1.0.0/) · [实机截图](assets/screenshots/gamemode.jpg)
 
-- **GO 信息显示** `0.6.34` · iOS / iPadOS 15+ · 预览版<br>
+- **GO 信息显示** `0.6.34+icons1` · iOS / iPadOS 15+ · 预览版<br>
   在 Pokémon GO 捕捉画面、背包和详情页显示 IV 百分比、攻防体及闪光和体型提示。提供 Discord 面板、路线编辑、往返循环、Android 路线导入、GPX 导入导出和摇杆调速。入口在「设置 → GO 信息显示」。源码保持私有。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/go-info.html)
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/local.pogo.go-info_0.6.34+icons1_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/go-info.html) · [实机截图](assets/screenshots/go-info.jpg)
 
 - **Clash Stability** `1.2.8` · 部落冲突 · 限指定 Dopamine 设备<br>
   改善《部落冲突》启动稳定性。安装器会检查机型、系统和越狱版本，支持的组合包括 iPad14,6 搭配 16.1、iPad7,2 搭配 17.7.11、iPhone10,6 搭配 16.7.16。三种机型均限已验证的 Dopamine 3.0.13 构建，另保留 iPad14,6 的 3.0.11 和 iPad7,2 的 3.0.10 适配。具体限制见安装说明，安装后重新打开游戏即可。<br>
