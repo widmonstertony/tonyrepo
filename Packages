@@ -60,27 +60,6 @@ SHA256: 4bb7064dd8b7d9d32831d267caa7907e0351ed890bba26b33cf361797224d014
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/virtualmac-mediaexperiencefix.html
 Homepage: https://widmonstertony.github.io/tonyrepo/
 
-Package: com.tony.netstatus
-Name: Tony Native Network Speed
-Version: 1.1.4+settings3
-Architecture: iphoneos-arm64
-Maintainer: widmonstertony
-Author: widmonstertony
-Section: Tweaks
-Depends: firmware (>= 16.1), firmware (<< 18.0), mobilesubstrate, preferenceloader
-Conflicts: com.tony.netstatus17
-Replaces: com.tony.netstatus17
-Provides: com.tony.netstatus17 (= 1.1.4)
-Description: One live outer-system-status-bar network label. Qualified iPad14,6 iPadOS16.1 or iPad7,2 iPadOS17.7.11; others inactive. Identical accepted 1.1.3 runtime. Displays bilingual manual SpringBoard restart instructions after installation and in Settings. No automatic restart or GUI finish-restart signal; no volume/game hooks.
-Rootless: true
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html
-Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/netstatus.png
-Filename: debs/com.tony.netstatus_1.1.4+settings3_iphoneos-arm64.deb
-Size: 55258
-MD5sum: 0b5192a2ff7f41e411dc08b0bce8af15
-SHA1: d80e8b65550b9f4f78cf570fe3df2349b560e3e3
-SHA256: 129f76ee7a71fd236839e65232d4b64593b23c523071316aba6115d4175ed2b6
-
 Package: com.tony.reversevolume
 Name: Tony Reverse Volume Keys
 Version: 1.0.1+settings3
@@ -348,11 +327,32 @@ MD5sum: dc1eb13adf2a03094521a36452a20ae5
 SHA1: 711db6186b48287044b5128d2fe72d08aa115133
 SHA256: 1e9c3b409fb8803d0e50df87987435bfb545f45085d4480c8da75329ddd67c33
 
+Package: com.tony.netstatus
+Name: Tony Native Network Speed
+Version: 1.1.5
+Architecture: iphoneos-arm64
+Maintainer: widmonstertony
+Author: widmonstertony
+Section: Tweaks
+Depends: firmware (>= 16.1), firmware (<< 18.0), mobilesubstrate, preferenceloader
+Conflicts: com.tony.netstatus17
+Replaces: com.tony.netstatus17
+Provides: com.tony.netstatus17 (= 1.1.5)
+Description: Live network speed for the outer status bar and active full-screen iPad apps on supported versions.
+Rootless: true
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/netstatus.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html
+Filename: debs/com.tony.netstatus_1.1.5_iphoneos-arm64.deb
+Size: 54504
+MD5sum: 7d2533c3623e41f4f00949136e5510f7
+SHA1: f769a9c20ac5e7f45b9a788a9bd5ee778a02f7da
+SHA256: d76271e4e013fc0424644dae84c11c25607fb6d53923d598baf038b0e84dbff3
+
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.5.1
+Version: 3.6.0
 Architecture: iphoneos-arm64
-Description: Drag a Dock app onto the Slide Over header or edge arrow to replace the current app. Use interactive Slide Over, window tiling, group pinning and app menus on iPad. Resize supported apps on iPhone. Requires rootless iOS or iPadOS 16 or 17.
+Description: Drag a Dock or App Library icon to the screen edge for Slide Over. Link two windows with a draggable divider, resize live, or fit wide layouts in narrow panels. Includes window tiling, group pinning and app menus. Rootless iOS or iPadOS 16 or 17.
 Maintainer: widmonstertony
 Author: widmonstertony
 Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
@@ -361,8 +361,8 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.5.1_iphoneos-arm64.deb
-Size: 301540
-MD5sum: d31436ed3cc8ff790dde54d0100de451
-SHA1: 202ffc5f2462da8840fe85010d7072f0b63ccb89
-SHA256: b94bf9c2ec4dcfcfd516264b14fb1940a2ac0acbf322dd9167a6f909997c6dbc
+Filename: debs/com.tony.windowboost_3.6.0_iphoneos-arm64.deb
+Size: 324554
+MD5sum: 101448f5656672a2727d9588d6ddac78
+SHA1: 4e798ca06be5fe3ac6a4f9dffefe9ea6e82e1cc3
+SHA256: 0f48e8565f9aaf3964d5f87b26824515b0201599b65a64a2cf152bc7211f7cd6

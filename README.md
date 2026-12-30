@@ -56,9 +56,9 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
   Sign in to Steam by QR code, browse the Workshop, subscribe, save favorites and download wallpapers. Preview video, web and scene wallpapers full screen, edit properties and build playlists. Both the Home Screen and Lock Screen support sound and touch. You can keep the Lock Screen awake or switch to a screensaver. Playback can pause automatically when you open a full-screen app or game. For local imports, use `/var/mobile/Media/WallpaperMachine/`.<br>
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons2_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/wallpapermachine-1.0.0/) · [Scene preview](assets/screenshots/wm-preview.jpg) · [Library](assets/screenshots/wm-library.jpg) · [Video](assets/screenshots/wm-video.jpg) · [Settings](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.5.1` · iOS / iPadOS 16–17<br>
-  Choose Enter Slide Over on iPad to keep a window on top. Its controls stay interactive when you switch apps. Slide Over moves the window out of its group. To switch apps, drag an icon from the Dock onto the top of the Slide Over window or onto its edge arrow when hidden. Drag the inner bottom corner to adjust width and height independently. Drag the top to switch sides or release in the middle to exit. Swipe off screen to hide the window and pull it back from the arrow. Regular windows can still resize from any corner and restore from full screen. On iPhone, resize and reposition supported apps. WindowBoost also offers Pin in This Group. It preserves the group, but the first tap may only activate the window.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.5.1_iphoneos-arm64.deb) · [6 screenshots and guide](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [Earlier source 3.2.1-1](sources/windowboost-1.1.0/)<br>
+- **Tony WindowBoost** `3.6.0` · iOS / iPadOS 16–17<br>
+  Choose Enter Slide Over on iPad to keep a window on top. Its controls stay interactive when you switch apps. Slide Over moves the window out of its group. In Stage Manager, drag an icon from the Dock or App Library to an edge arrow to create a Slide Over window. Drag the corner to resize live. Fit a wide layout into a narrow window or link two windows and drag their divider to resize both. Tap the divider to exit. Some older apps keep a fixed list size. You can still scroll the list even if the wider window leaves space around it. To switch apps, drag an icon from the Dock onto the top of the Slide Over window or onto its edge arrow when hidden. Drag the inner bottom corner to adjust width and height independently. Drag the top to switch sides or release in the middle to exit. Swipe off screen to hide the window and pull it back from the arrow. Regular windows can still resize from any corner and restore from full screen. On iPhone, resize and reposition supported apps. WindowBoost also offers Pin in This Group. It preserves the group, but the first tap may only activate the window.<br>
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.6.0_iphoneos-arm64.deb) · [6 screenshots and guide](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [Earlier source 3.2.1-1](sources/windowboost-1.1.0/)<br>
   <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="Menu"></a>
 
 - **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · mouse or trackpad<br>
@@ -85,9 +85,9 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
 
 ### Network and web
 
-- **Tony Native Network Speed** `1.1.4+settings3` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
-  Shows one live network speed indicator in the system status bar. Other model and OS combinations stay inactive. Follow the manual SpringBoard restart prompt after installation.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings3_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md) · [Screenshot](assets/screenshots/netstatus.jpg)
+- **Tony Native Network Speed** `1.1.5` · iPad14,6 · 16.1 / iPad7,2 · 17.7.11<br>
+  Shows one live download and upload indicator in the status bar. On iPadOS 16.1 it follows the visible bar into full-screen apps even when Stage Manager is off. Other model and OS combinations stay inactive. Follow the manual SpringBoard restart prompt after installation.<br>
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.5_iphoneos-arm64.deb) · [Installation guide](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [Source snapshot 1.1.4](sources/native-network-speed-1.1.4/README.md) · [Screenshot](assets/screenshots/netstatus.jpg)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x or 17.7.11<br>
   Select apps to filter plaintext BitTorrent over TCP and uTP locally. Review blocked uploads, downloads and estimated connection regions. No apps are selected initially. Encrypted traffic may pass. Back up your data and remove the old IPA before switching to the package.<br>
@@ -196,9 +196,9 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
   扫码登录 Steam，浏览创意工坊，订阅、收藏和下载壁纸。支持视频、网页和场景壁纸，可全屏预览、编辑属性、创建播放列表。主屏和锁屏支持声音与触摸，锁屏还可常亮或进入屏保。全屏应用和游戏可自动暂停播放。本地导入目录为 `/var/mobile/Media/WallpaperMachine/`。<br>
   [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.wallpapermachine_2.3.0-44+icons2_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/wallpapermachine-1.0.0/) · [场景预览](assets/screenshots/wm-preview.jpg) · [壁纸库](assets/screenshots/wm-library.jpg) · [视频预览](assets/screenshots/wm-video.jpg) · [系统设置](assets/screenshots/wallpapermachine.jpg)
 
-- **Tony WindowBoost** `3.5.1` · iOS / iPadOS 16–17<br>
-  在 iPad 上选「进入侧拉」，让窗口保持在其他 App 上方。切换 App 后，仍能直接点按侧拉窗口里的按钮。 进入侧拉时，所选窗口会离开原分组。要换 App，从程序坞把图标拖到侧拉窗口顶部，或拖到收起后的屏幕边缘箭头。拖动侧拉窗口的内侧底角，分别调节宽和高。拖顶部换边，向外滑动收起，从箭头拉回。拖到屏幕中间松手可退出。普通窗口仍可从四角缩放、全屏还原。iPhone 支持在兼容 App 中调整窗口大小和位置。插件另提供「在当前组置顶」，保留原分组。切回时，第一次轻点可能只会激活窗口。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.5.1_iphoneos-arm64.deb) · [6 张实机截图与说明](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [历史源码 3.2.1-1](sources/windowboost-1.1.0/)<br>
+- **Tony WindowBoost** `3.6.0` · iOS / iPadOS 16–17<br>
+  在 iPad 上选「进入侧拉」，让窗口保持在其他 App 上方。切换 App 后，仍能直接点按侧拉窗口里的按钮。 进入侧拉时，所选窗口会离开原分组。在台前调度中，从程序坞或 App 资源库把图标拖到屏幕边缘箭头，即可创建侧拉窗口。拖动窗口边角可实时调整大小。选「适配窄窗」等比显示宽布局，选「与当前应用并排」后拖动中间的分隔条可同时调整两侧宽度，轻点分隔条退出。部分旧版 App 的列表有固定尺寸，拉宽后可能留白，列表仍可滚动。要换 App，从程序坞把图标拖到侧拉窗口顶部，或拖到收起后的屏幕边缘箭头。拖动侧拉窗口的内侧底角，分别调节宽和高。拖顶部换边，向外滑动收起，从箭头拉回。拖到屏幕中间松手可退出。普通窗口仍可从四角缩放、全屏还原。iPhone 支持在兼容 App 中调整窗口大小和位置。插件另提供「在当前组置顶」，保留原分组。切回时，第一次轻点可能只会激活窗口。<br>
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.6.0_iphoneos-arm64.deb) · [6 张实机截图与说明](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [历史源码 3.2.1-1](sources/windowboost-1.1.0/)<br>
   <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="窗口菜单"></a>
 
 - **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · 鼠标或触控板<br>
@@ -225,9 +225,9 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 
 ### 网络与网页
 
-- **Tony Native Network Speed** `1.1.4+settings3` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
-  在系统状态栏显示实时网速，避免同一屏幕出现多个读数。只对上述机型和系统组合生效。安装后按提示手动重载 SpringBoard。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.4+settings3_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md) · [实机截图](assets/screenshots/netstatus.jpg)
+- **Tony Native Network Speed** `1.1.5` · iPad14,6 · 16.1 或 iPad7,2 · 17.7.11<br>
+  在系统状态栏显示一组实时下载和上传速度。iPadOS 16.1 关闭台前调度后，全屏 App 也能跟随可见的状态栏显示网速。只对上述机型和系统组合生效。安装后按提示手动重载 SpringBoard。<br>
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.netstatus_1.1.5_iphoneos-arm64.deb) · [安装说明](https://widmonstertony.github.io/tonyrepo/depictions/native-network-speed.html) · [源码快照 1.1.4](sources/native-network-speed-1.1.4/README.md) · [实机截图](assets/screenshots/netstatus.jpg)
 
 - **TonTon P2PGuard** `0.6.2-24.1` · iOS / iPadOS 16.1–16.x 或 17.7.11<br>
   按应用过滤明文 BitTorrent 流量，支持 TCP 与 uTP，可查看上传和下载拦截次数及连接地区估算。首次安装需自行选择应用，加密流量可能无法识别。从旧 IPA 迁移时先保留数据并卸载旧版。<br>
