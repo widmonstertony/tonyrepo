@@ -1346,11 +1346,18 @@ struct LibraryEntry: Codable, Identifiable {
     /// Runs on the launch worker, before the JIT pool is taken.
     func applyEnvironment() {
         configureLaunch()
+        if #available(iOS 17.0, *) { unsetenv("MADEIRA_METAL_OBJECT_LINK") }
+        else { setenv("MADEIRA_METAL_OBJECT_LINK", "0", 1) }
         let feverPath = relativePath.lowercased().split { $0 == "/" || $0 == "\\" }.map(String.init)
         if steamAppID == nil && GameRecommendations.isFeverClient(feverPath) {
             setenv("MADEIRA_FEVER_SMALL_MAP", "1", 1)
+            // Keep Qt Quick overlays on the same raster surface as QWidget.
+            setenv("QT_QUICK_BACKEND", "software", 1)
+            setenv("QSG_RENDER_LOOP", "basic", 1)
         } else {
             unsetenv("MADEIRA_FEVER_SMALL_MAP")
+            unsetenv("QT_QUICK_BACKEND")
+            unsetenv("QSG_RENDER_LOOP")
         }
         // (test-defaults, job L change) test builds: this game's own traces ON, the previous game's off again.
         TestDefaults.applyForGame(exe: fixesProgram, steamAppID: steamAppID)   // studio-by-hand: the Desktop card

@@ -350,7 +350,12 @@ extern void winios_note_game_picture(void);   // Winios.m, cover-window
 static MadeiraGLPresenter *presenter_get(void **state, void *hwnd) {
     MadeiraGLPresenter *p = (__bridge MadeiraGLPresenter *)*state;
     if (!p) {
-        CAMetalLayer *layer = madeira_display_layer_for_hwnd(hwnd);
+        /* Qt creates several GL windows, including a probe and offscreen
+         * widgets. Sharing the full-screen drawable can leave the launcher
+         * showing a stale widget over the actual target of a tap. */
+        extern CAMetalLayer *winios_metal_layer_for_hwnd(void *);
+        CAMetalLayer *layer = hwnd && getenv("MADEIRA_FEVER_SMALL_MAP")
+            ? winios_metal_layer_for_hwnd(hwnd) : madeira_display_layer_for_hwnd(hwnd);
         if (!layer) return nil;
         p = [MadeiraGLPresenter new];
         p->layer = layer;

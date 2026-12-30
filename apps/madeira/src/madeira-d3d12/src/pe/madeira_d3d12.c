@@ -6889,38 +6889,55 @@ static int mad_pso_async_queue(struct mad_pso *p) {
  * concurrently): the calling thread and a pool of 3 created once -- creating
  * Wine threads per batch cost an 8 MB stack, a TEB and an emulator thread
  * state each time. madeira.cfg pso-parallel = 0 turns it off. */
-struct mad_prebuild { struct mad_pso **v; LONG n; volatile LONG next; };
-static struct mad_prebuild *volatile g_pb_work;
-static HANDLE g_pb_go, g_pb_idle;
-static LONG g_pb_threads;
-static void mad_prebuild_run(struct mad_prebuild *w) {
-    LONG i;
-    while ((i = InterlockedIncrement(&w->next) - 1) < w->n) {
-        struct mad_pso *p = w->v[i];
+/* The queue owns its storage. A late wake must never dereference a
+ * submitter stack frame or count as a completion for a different batch.
+ * Each entry is claimed once under the queue lock. The compiler and the
+ * Metal autorelease pool run outside that lock. The caller helps drain
+ * the work and waits for actual jobs, not one reply per posted wake. */
+static SRWLOCK g_pb_lock = SRWLOCK_INIT;
+static struct mad_pso *g_pb_jobs[256];
+static LONG g_pb_next, g_pb_count, g_pb_threads, g_pb_mask;
+static volatile LONG g_pb_remaining;
+static HANDLE g_pb_go[3], g_pb_done;
+static void mad_prebuild_run(unsigned lane) {
+    for (;;) {
+        struct mad_pso *p;
+        AcquireSRWLockExclusive(&g_pb_lock);
+        if (g_pb_next >= g_pb_count) {
+            ReleaseSRWLockExclusive(&g_pb_lock);
+            return;
+        }
+        p = g_pb_jobs[g_pb_next++];
+        g_pb_mask |= 1u << lane;
+        ReleaseSRWLockExclusive(&g_pb_lock);
         if (p->is_compute) mad_cpso_realize(p); else mad_pso_realize(p);
+        if (!InterlockedDecrement(&g_pb_remaining)) SetEvent(g_pb_done);
     }
 }
 static DWORD WINAPI mad_prebuild_worker(void *arg) {
-    (void)arg;
-    for (;;) {
-        obj_handle_t pool;
-        WaitForSingleObject(g_pb_go, INFINITE);
-        pool = NSAutoreleasePool_alloc_init();
-        if (g_pb_work) mad_prebuild_run(g_pb_work);
+    unsigned lane = (unsigned)(ULONG_PTR)arg;
+    while (WaitForSingleObject(g_pb_go[lane-1], INFINITE) == WAIT_OBJECT_0) {
+        obj_handle_t pool = NSAutoreleasePool_alloc_init();
+        mad_prebuild_run(lane);
         if (pool) NSObject_release(pool);
-        ReleaseSemaphore(g_pb_idle, 1, NULL);
     }
     return 0;
 }
+/* Initialization is serialized with submission. Publish a worker only
+ * after both its private auto-reset event and its thread exist. */
 static void mad_prebuild_start(void) {
-    static LONG once; unsigned t;
-    if (InterlockedExchange(&once, 1)) return;
-    g_pb_go = CreateSemaphoreA(NULL, 0, 8, NULL);
-    g_pb_idle = CreateSemaphoreA(NULL, 0, 8, NULL);
-    if (!g_pb_go || !g_pb_idle) return;
-    for (t = 0; t < 3; t++) {
-        HANDLE h = CreateThread(NULL, 256 << 10, mad_prebuild_worker, NULL, 0, NULL);
-        if (h) { CloseHandle(h); g_pb_threads++; }
+    unsigned t;
+    if (g_pb_done) return;
+    g_pb_done = CreateEventA(NULL, FALSE, FALSE, NULL);
+    if (!g_pb_done) return;
+    for (t = 0; t < 3; ++t) {
+        HANDLE h;
+        g_pb_go[t] = CreateEventA(NULL, FALSE, FALSE, NULL);
+        if (!g_pb_go[t]) break;
+        h = CreateThread(NULL, 256 << 10, mad_prebuild_worker, (void *)(ULONG_PTR)(t+1), 0, NULL);
+        if (!h) { CloseHandle(g_pb_go[t]); g_pb_go[t] = NULL; break; }
+        CloseHandle(h);
+        ++g_pb_threads;
     }
 }
 static void mad_prebuild_lists(UINT count, ID3D12CommandList *const *lists) {
@@ -6944,21 +6961,32 @@ static void mad_prebuild_lists(UINT count, ID3D12CommandList *const *lists) {
     if (n < 2) return;   /* one pipeline: the draw builds it itself */
     {
         static SRWLOCK serial = SRWLOCK_INIT;   /* one batch at a time uses the pool */
-        struct mad_prebuild w; LONG nt, t;
-        mad_prebuild_start();
+        LONG nt, t, mask, lanes = 0;
         AcquireSRWLockExclusive(&serial);
-        w.v = v; w.n = n; w.next = 0;
+        mad_prebuild_start();
+        if (!g_pb_done) { ReleaseSRWLockExclusive(&serial); return; }
         nt = g_pb_threads < n - 1 ? g_pb_threads : n - 1;
-        g_pb_work = &w;
-        if (nt > 0) ReleaseSemaphore(g_pb_go, nt, NULL);
-        mad_prebuild_run(&w);
-        for (t = 0; t < nt; t++) WaitForSingleObject(g_pb_idle, INFINITE);
-        g_pb_work = NULL;
+        AcquireSRWLockExclusive(&g_pb_lock);
+        memcpy(g_pb_jobs, v, sizeof(*v) * n);
+        g_pb_next = 0; g_pb_count = n; g_pb_mask = 0;
+        InterlockedExchange(&g_pb_remaining, n);
+        ReleaseSRWLockExclusive(&g_pb_lock);
+        for (t = 0; t < nt; ++t) SetEvent(g_pb_go[t]);
+        mad_prebuild_run(0);
+        /* A completion signal is only a wake-up hint. Stale or dropped
+         * events cannot allow replay to begin before all builds finish. */
+        while (InterlockedCompareExchange(&g_pb_remaining, 0, 0) != 0)
+            if (WaitForSingleObject(g_pb_done, 8) == WAIT_FAILED) Sleep(1);
+        AcquireSRWLockExclusive(&g_pb_lock);
+        mask = g_pb_mask;
+        g_pb_count = 0;
+        ReleaseSRWLockExclusive(&g_pb_lock);
         ReleaseSRWLockExclusive(&serial);
+        for (t = mask; t; t >>= 1) lanes += t & 1;
         InterlockedExchangeAdd(&g_prebuilt, n);
-        if (InterlockedIncrement(&g_prebuild_batches) <= 8 || n >= 32)
-            d3d12_log("[madeira-d3d12] pso-parallel: built %ld pipelines on %ld threads before replay (%ld so far)\n",
-                      n, nt + 1, g_prebuilt);
+        if (InterlockedIncrement(&g_prebuild_batches) <= 12 || n >= 32)
+            d3d12_log("[madeira-d3d12] pso-parallel: built %ld pipelines on %ld active threads (mask=%lx, %ld so far)\n",
+                      n, lanes, (unsigned long)mask, g_prebuilt);
     }
 }
 
@@ -21865,7 +21893,9 @@ static HRESULT device_CreateGraphicsPipelineState_impl(ID3D12Device *This,
             !mad_bc_is_dxbc(desc->HS.pShaderBytecode, desc->HS.BytecodeLength) &&
             !mad_bc_is_dxbc(desc->DS.pShaderBytecode, desc->DS.BytecodeLength) && mad_dtess_on())
             mad_dtess_convert(d, rs, p, desc, vsin, &nvsin);   /* DXIL tessellation; sets gs_emu = 2 when usable */
-        if (desc->GS.pShaderBytecode && !mad_bc_is_dxbc(desc->GS.pShaderBytecode, desc->GS.BytecodeLength)) {   /* ml927: geometry-shader pipeline -> converter mesh emulation; ml1147: DXIL only */
+        /* iOS 16 cannot link the mesh stage-in function. Compile the
+         * ordinary VS fallback directly instead of reusing a mesh variant. */
+        if (!mad_env_is_0("MADEIRA_METAL_OBJECT_LINK") && desc->GS.pShaderBytecode && !mad_bc_is_dxbc(desc->GS.pShaderBytecode, desc->GS.BytecodeLength)) {   /* ml927: geometry-shader pipeline -> converter mesh emulation; ml1147: DXIL only */
             struct madeira_ir_input_layout *L = calloc(1, sizeof *L);
             struct mad_convert_opts ov, og;
             char gsname[64];

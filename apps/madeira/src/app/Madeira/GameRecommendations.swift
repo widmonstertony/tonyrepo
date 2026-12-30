@@ -2145,13 +2145,14 @@ enum GameRecommendations {
         """)
 
     static let feverCN = GameRecommendation(
-        id: "fever-cn", title: "网易发烧游戏平台", version: 1,
+        id: "fever-cn", title: "网易发烧游戏平台", version: 2,
         config: """
         # Madeira settings for NetEase FeverGames.
         # Reset to Recommended restores the Chinese launcher fonts.
         env.MADEIRA_EC_HOOK_TRACE = 0
         env.MADEIRA_GAME_LOCALE = zh-CN
-        env.MADEIRA_CORE_FONTS = 1
+        env.MADEIRA_CORE_FONTS = 2
+        pool = 960
         env.MADEIRA_CEF_PA_EXES = FeverGamesInstaller.exe
         """)
 

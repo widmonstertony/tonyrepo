@@ -1293,8 +1293,98 @@ static void ios_input_sum(void)
 /* pProcessEvents: runs on every message poll of a wine thread (message_ios.c
  * process_driver_events), so a window's own thread gets here right after it
  * was shown. */
+/* Standard Win32 alerts can sit behind a Metal drawable. Mirror only simple
+ * messages, never edit controls, login forms or owner-drawn controls. */
+extern void tony_alert_present(HWND, const WCHAR *, const WCHAR *, const WCHAR *, HWND *, UINT);
+extern void tony_alert_hide(HWND);
+static HWND tony_alert_window, tony_alert_click;
+
+static void tony_close_alert(HWND hwnd)
+{
+    if (__atomic_compare_exchange_n(&tony_alert_window,&hwnd,0,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED))
+    {
+        __atomic_store_n(&tony_alert_click,0,__ATOMIC_RELEASE);
+        tony_alert_hide(hwnd);
+    }
+}
+
+void tony_alert_reply(HWND hwnd, HWND child)
+{
+    if (__atomic_load_n(&tony_alert_window,__ATOMIC_ACQUIRE)==hwnd)
+        __atomic_store_n(&tony_alert_click,child,__ATOMIC_RELEASE);
+}
+
+static void tony_alert_poll(void)
+{
+    HWND child = __atomic_load_n(&tony_alert_click,__ATOMIC_ACQUIRE), hwnd;
+    if (!child || get_window_thread(child,NULL)!=GetCurrentThreadId()) return;
+    hwnd = __atomic_load_n(&tony_alert_window,__ATOMIC_ACQUIRE);
+    if (!hwnd || !__atomic_compare_exchange_n(&tony_alert_click,&child,0,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED)) return;
+    if (NtUserGetAncestor(child,GA_PARENT)==hwnd &&
+        (get_window_long(hwnd,GWL_STYLE)&WS_VISIBLE) &&
+        (get_window_long(child,GWL_STYLE)&(WS_VISIBLE|WS_DISABLED))==WS_VISIBLE)
+        NtUserPostMessage(child,BM_CLICK,0,0);
+    tony_close_alert(hwnd);
+}
+
+static int tony_class_is(HWND h, const WCHAR *target, int len)
+{
+    WCHAR cls[48];
+    UNICODE_STRING us = {0,sizeof(cls),cls};
+    return NtUserGetClassName(h,FALSE,&us)==len && !wcsnicmp(cls,target,len);
+}
+
+static void tony_alert_try(HWND hwnd)
+{
+    HWND children[32],buttons[4], empty = 0;
+    ULONG n=ARRAY_SIZE(children);
+    WCHAR title[256], body[4096], labels[4][128];
+    int used=0, count=0, len;
+    if (__atomic_load_n(&tony_alert_window,__ATOMIC_ACQUIRE) ||
+        (get_window_long(hwnd,GWL_STYLE)&(WS_CHILD|WS_VISIBLE))!=WS_VISIBLE ||
+        !tony_class_is(hwnd,u"#32770",6)) return;
+    if (NtUserBuildHwndList(0,hwnd,TRUE,TRUE,0,ARRAY_SIZE(children),children,&n) || n>ARRAY_SIZE(children)) return;
+    for (unsigned i=0; i+1<n; i++)
+    {
+        HWND h=children[i];
+        DWORD style=get_window_long(h,GWL_STYLE);
+        if (!(style&WS_VISIBLE)) continue;
+        if (NtUserGetAncestor(h,GA_PARENT)!=hwnd) return;
+        if (tony_class_is(h,u"Static",6))
+        {
+            unsigned type=style&SS_TYPEMASK;
+            if (type==SS_ICON || type==SS_BITMAP) continue;
+            if (type>SS_RIGHT && type!=SS_SIMPLE && type!=SS_LEFTNOWORDWRAP) return;
+            if (used) body[used++]='\n';
+            int left=ARRAY_SIZE(body)-used;
+            len=NtUserInternalGetWindowText(h,body+used,left);
+            if (len<=0 || len>=left-1) return;
+            used+=len;
+        }
+        else if (tony_class_is(h,u"Button",6))
+        {
+            if (count==4 || (style&WS_DISABLED) || (style&BS_TYPEMASK)>BS_DEFPUSHBUTTON) return;
+            len=NtUserInternalGetWindowText(h,labels[count],128);
+            if (len<=0 || len>=127) return;
+            labels[count][len]=0;
+            buttons[count++]=h;
+        }
+        else return;
+    }
+    if (!used || !count) return;
+    body[used]=0;
+    len=NtUserInternalGetWindowText(hwnd,title,ARRAY_SIZE(title));
+    if (len<0 || len>=255) return;
+    title[len]=0;
+    if (!__atomic_compare_exchange_n(&tony_alert_window,&empty,hwnd,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED)) return;
+    winios_thread_shows_dialog=1;
+    dprintf(2,"[win-alert] hwnd=%p units=%d buttons=%d\n",hwnd,used,count);
+    tony_alert_present(hwnd,title,body,labels[0],buttons,count);
+}
+
 static BOOL winios_drv_process_events( DWORD mask )
 {
+    tony_alert_poll();
     if (ios_show_foreground) ios_apply_fullscreen_foreground();
     if (ios_offscreen_dialog) ios_apply_offscreen_dialog();
     ios_foreground_if_none( "a message poll" );
@@ -1878,7 +1968,7 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
              * from the log. Static controls carry a message box's body. */
             {
                 WCHAR clsW[64], txtW[200];
-                char cls[64], txt[200];
+                char cls[64], txt[800];
                 UNICODE_STRING us = { 0, sizeof(clsW), clsW };
                 int j, tn;
                 cls[0] = 0;
@@ -1889,9 +1979,19 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
                     cls[j] = 0;
                 }
                 tn = NtUserInternalGetWindowText( hwnd, txtW, ARRAY_SIZE(txtW) );
-                for (j = 0; j < tn && j < 199; j++)
-                    txt[j] = (txtW[j] >= 32 && txtW[j] < 127) ? (char)txtW[j] : '?';
-                txt[j] = 0;
+                ULONG bytes=0;
+                if (tn>0 && winios_is_sky_process() && !strcmp(cls,"Static") &&
+                    tony_class_is(NtUserGetAncestor(hwnd,GA_PARENT),u"#32770",6))
+                {
+                    /* Preserve UTF-16 messages in the local Sky diagnostic,
+                     * never collect edit controls or other login fields. */
+                    RtlUnicodeToUTF8N(txt,sizeof(txt)-1,&bytes,txtW,tn*sizeof(WCHAR));
+                    for (j=0; j<bytes; ++j) if ((unsigned char)txt[j]<32) txt[j]=' ';
+                }
+                else if (strcmp(cls,"Edit") && strcmp(cls,"RichEdit20W"))
+                    for (j=0; j<tn && j<199; j++)
+                        txt[bytes++]=(txtW[j]>=32 && txtW[j]<127) ? (char)txtW[j] : '?';
+                txt[bytes]=0;
                 if (cls[0] || txt[0])
                     dprintf( 2, "[win-name] #%u hwnd=%p class='%s' text=\"%s\" rev=ml853c\n", n, hwnd, cls, txt );
             }
@@ -1915,15 +2015,26 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
 
     /* A Sky MPay modal is a separate GDI window on the Vulkan thread.
      * Its loop dispatches posted messages before low-priority WM_PAINT.
-     * Queue one paint after show or move, never during synchronous layout. */
+     * Request an immediate redraw once layout has centered the dialog. */
     if (surface && (swp_flags & SWP_SHOWWINDOW || !(swp_flags & SWP_NOMOVE)) &&
         !(swp_flags & SWP_HIDEWINDOW) && (get_window_long(hwnd,GWL_STYLE) & WS_VISIBLE) &&
         ios_mpay_window(hwnd) && winios_is_sky_process())
     {
         NtUserRedrawWindow(hwnd,NULL,0,RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
-        NtUserPostMessage(hwnd,WM_PAINT,0,0);
-        dprintf(2,"[tony-mpay] queued dialog paint hwnd=%p\n",hwnd);
+        static _Thread_local int updating;
+        if (!updating && !(swp_flags & SWP_NOMOVE) && NtUserGetForegroundWindow() == hwnd)
+        {
+            extern void flush_window_surfaces(BOOL);
+            updating = 1;
+            NtUserRedrawWindow(hwnd,NULL,0,RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            flush_window_surfaces(TRUE);
+            updating = 0;
+            dprintf(2,"[tony-mpay] flushed foreground dialog hwnd=%p\n",hwnd);
+        }
+        else if (!updating) NtUserPostMessage(hwnd,WM_PAINT,0,0);
     }
+    if (swp_flags & SWP_HIDEWINDOW) tony_close_alert(hwnd);
+    else if ((swp_flags & SWP_SHOWWINDOW) && winios_game_windows()) tony_alert_try(hwnd);
     if (winios_pWindowPosChanged)
         winios_pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, new_rects, surface );
 
@@ -2988,6 +3099,7 @@ static BOOL load_desktop_driver( HWND hwnd )
 /* display-follow-borderless: the monitor gets its size back before Winios.m's own pDestroyWindow runs */
 static void winios_drv_destroy_window( HWND hwnd )
 {
+    tony_close_alert(hwnd);
     ios_display_follow_window_gone( hwnd );
     if (winios_pDestroyWindow) winios_pDestroyWindow( hwnd );
 }

@@ -2,9 +2,13 @@
 
 这个独立 App 基于 [willfaust/Madeira v0.3.31](https://github.com/willfaust/Madeira/tree/v0.3.31) 修改，使用 Wine、FEX 和 Metal 运行 Windows 程序。感谢上游作者和各组件贡献者。
 
-**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/SHA256SUMS)
+**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/Tony-WinPad-0.3.31-Wine12-rc3-r25.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/Tony-WinPad-0.3.31-Wine12-rc3-r25-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/SHA256SUMS)
 
-### r18 · Wine 12.0-rc3 实验版
+### r25 · Wine 12.0-rc3 实验版
+
+- M2 / iPadOS 16.1 真机已验证 Windows 标准警告框的中文标题、多行正文、确认及取消按钮显示。确认后 Windows 测试程序收到了返回值。自绘窗口仍由原程序绘制。
+- 修正 Wine 桌面窗口初始化和网易启动器虚拟地址预留。M2 真机能打开网易平台中文登录窗。验证时使用 1600×1000、960 MB JIT 池和 `--js-flags=--jitless`。该参数只用于网易内嵌网页，Wine 仍需 JIT。平台鉴权和从启动器扫码进入《光·遇》尚未验证通过。
+- 《剑星》保留并行管线编译，修正跨批次任务计数。主机压力测试已通过，黑屏仍在排查。
 
 Tony WinPad 延续原有的 Madeira 应用标识，两台 iPad 可以共用同一份 IPA 和更新源。Steam 账号、游戏和进度各自保存在设备上。安装前请备份存档，覆盖安装时请勿卸载旧版。
 
@@ -34,11 +38,11 @@ Tony WinPad 延续原有的 Madeira 应用标识，两台 iPad 可以共用同�
 3. 打开 Madeira，从自己的游戏文件添加程序。切换 Wine 会话前，请完全退出并重新打开 App。
 
 - 实测环境为 M2 iPad Pro（iPad14,6，16 GB）、iPadOS 16.1、Dopamine 3.0.13 rootless 和 TrollStore。最低部署目标 16.0，其他设备及系统版本待测。
-- 版本 0.3.31，构建 331.18，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
+- 版本 0.3.31，构建 331.25，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
 - 新增 5 张离线封面，覆盖光·遇 PC、FeverGames 启动器和安装包、DX11 与 DX12 Cube。根据路径匹配，手选封面和 Steam 图片优先。包内不含这些游戏或启动器。
 - 在 M2 iPad Pro 上验证了覆盖安装、Steam 登录状态保留、断点识别、暂停状态恢复、后台下载与锁屏期间的持续写入。后台运行受系统资源和电量影响。
 
 ### Source and rebuild
-This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r18-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
+This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r25-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
 
 [Upstream commit](https://github.com/willfaust/Madeira/commit/230497ba900a6f5ca8d2588a76607235aa898e12) · [GPL-3.0-or-later](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE) · [Madeira Converter Exception](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE-EXCEPTION.md). Third-party components retain their respective terms.

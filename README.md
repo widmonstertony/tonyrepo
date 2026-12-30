@@ -8,11 +8,11 @@ Tony Repo offers 19 packages for rootless iPhones and iPads. Check the device an
 
 <img src="apps/madeira/icon.png" width="64" alt="Madeira">
 
-**[Tony WinPad 0.3.31 · iPadOS 16 / 17 · r18](apps/madeira/)**
+**[Tony WinPad 0.3.31 · iPadOS 16 / 17 · r25](apps/madeira/)**
 
-在 iPad 上运行 Windows 程序。r18 使用 Wine 12.0-rc3，支持 Steam 后台下载、锁屏下载和断点续传。实测 M2 iPad Pro、iPadOS 16.1、Dopamine 3.0.13 和 TrollStore。下载完整 IPA 后在 TrollStore 中打开，无需添加 APT 源。
+在 iPad 上运行 Windows 程序。r25 使用 Wine 12.0-rc3，支持 Steam 后台下载、锁屏下载和断点续传。实测 M2 iPad Pro、iPadOS 16.1、Dopamine 3.0.13 和 TrollStore。下载完整 IPA 后在 TrollStore 中打开，无需添加 APT 源。
 
-[下载 IPA · 375 MiB](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18.ipa) · [Release & installation](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.18) · [Port source](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18-source.tar.gz) · [SHA-256](apps/madeira/SHA256SUMS)
+[下载 IPA · 375 MiB](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/Tony-WinPad-0.3.31-Wine12-rc3-r25.ipa) · [Release & installation](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.25) · [Port source](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/Tony-WinPad-0.3.31-Wine12-rc3-r25-source.tar.gz) · [SHA-256](apps/madeira/SHA256SUMS)
 
 <img src="apps/madeira/local-sky.jpg" width="17%" alt="sky"> <img src="apps/madeira/local-fever.jpg" width="17%" alt="fever"> <img src="apps/madeira/local-setup.jpg" width="17%" alt="setup"> <img src="apps/madeira/local-dx11.jpg" width="17%" alt="dx11"> <img src="apps/madeira/local-dx12.jpg" width="17%" alt="dx12">
 

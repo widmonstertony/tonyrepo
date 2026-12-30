@@ -1232,6 +1232,71 @@ extern void winios_screen_size(int *w, int *h);
 extern NSString * const MadeiraDisplayModeChangedNotification;
 
 static UIView *g_compositor_view;
+
+/* Copy guest strings before crossing threads. The window stays non-key so
+ * hardware keyboard input continues to reach the Wine dialog. */
+static UIWindow *tonyAlertWindow;
+static HWND tonyAlertOwner;
+extern void tony_alert_reply(HWND,HWND);
+static NSString *tonyAlertString(const unichar *s) {
+    NSUInteger length=0;
+    while (s[length]) ++length;
+    return [[NSString alloc] initWithCharacters:s length:length];
+}
+
+void tony_alert_hide(HWND owner) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (tonyAlertOwner != owner) return;
+        tonyAlertWindow.hidden=YES;
+        tonyAlertWindow.rootViewController=nil;
+        tonyAlertWindow=nil;
+        tonyAlertOwner=NULL;
+    });
+}
+
+void tony_alert_present(HWND owner,const unichar *title,const unichar *body,
+                        const unichar *labels,HWND *buttons,unsigned count) {
+    @autoreleasepool {
+        NSString *caption=tonyAlertString(title), *message=tonyAlertString(body);
+        NSMutableArray<NSString *> *names=[NSMutableArray array];
+        NSMutableArray<NSValue *> *handles=[NSMutableArray array];
+        for (unsigned i=0; i<count; ++i) {
+            [names addObject:tonyAlertString(labels+i*128)];
+            [handles addObject:[NSValue valueWithPointer:buttons[i]]];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIWindowScene *scene=g_compositor_view.window.windowScene;
+            if (!scene) for (UIScene *candidate in UIApplication.sharedApplication.connectedScenes) {
+                if ([candidate isKindOfClass:UIWindowScene.class] &&
+                    candidate.activationState==UISceneActivationStateForegroundActive) {
+                    scene=(UIWindowScene *)candidate;
+                    break;
+                }
+            }
+            if (!scene) return;
+            tonyAlertWindow.hidden=YES;
+            tonyAlertOwner=owner;
+            tonyAlertWindow=[[UIWindow alloc] initWithWindowScene:scene];
+            tonyAlertWindow.windowLevel=UIWindowLevelAlert-1;
+            UIViewController *root=[UIViewController new];
+            root.view.backgroundColor=UIColor.clearColor;
+            tonyAlertWindow.rootViewController=root;
+            tonyAlertWindow.hidden=NO;
+            UIAlertController *alert=[UIAlertController alertControllerWithTitle:caption.length ? caption : nil
+                message:message preferredStyle:UIAlertControllerStyleAlert];
+            for (unsigned i=0; i<count; ++i) {
+                HWND child=handles[i].pointerValue;
+                [alert addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDefault
+                    handler:^(UIAlertAction *action) {
+                        if (tonyAlertOwner==owner && tonyAlertWindow.rootViewController==root)
+                            tony_alert_reply(owner,child);
+                    }]];
+            }
+            [root presentViewController:alert animated:NO completion:nil];
+        });
+    }
+}
+
 /* A TV / AirPlay screen's view (MadeiraApp.swift ExternalDisplay): while set, the
  * compositor lives there, fitted to the TV, and the phone keeps only the controls. */
 static UIView *g_external_host;
@@ -1603,6 +1668,7 @@ static void winios_drop_compositor(const char *why) {
  * layer when it is not. Desktop mode: always YES. */
 static BOOL winios_game_window_shown(NSNumber *key) {
     if (!g_comp_game) return YES;
+    if (getenv("MADEIRA_FEVER_SMALL_MAP") && g_metal_layers[key]) return YES;
     NSValue *rv = g_px_rects[key];
     BOOL metal = [g_game_metal containsObject:key];
     if (!metal && rv && !winios_covers_desktop(rv.CGRectValue)) return YES;

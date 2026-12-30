@@ -2692,7 +2692,10 @@ DECL_HANDLER(get_desktop_window)
             SHARED_WRITE_BEGIN( desktop->top_window->shared, window_shm_t )
             {
                 bool ansi = false;
-                memset( (void *)&shared->info, 0, sizeof(info) );
+                /* info is a monitor pointer here. Clear the complete window
+                 * info, including ex style. A stale WS_EX_LAYOUTRTL mirrors
+                 * every child around the zero-width synthetic desktop. */
+                memset( (void *)&shared->info, 0, sizeof(shared->info) );
                 shared->info.style.ws = WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
                 shared->info.wndproc = get_class_wndproc( desktop->top_window->class, &ansi );
                 shared->ansi = ansi;
@@ -2736,7 +2739,10 @@ DECL_HANDLER(get_desktop_window)
             SHARED_WRITE_BEGIN( desktop->msg_window->shared, window_shm_t )
             {
                 bool ansi = false;
-                memset( (void *)&shared->info, 0, sizeof(info) );
+                /* info is a monitor pointer here. Clear the complete window
+                 * info, including ex style. A stale WS_EX_LAYOUTRTL mirrors
+                 * every child around the zero-width synthetic desktop. */
+                memset( (void *)&shared->info, 0, sizeof(shared->info) );
                 shared->info.style.ws = WS_POPUP | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
                 shared->info.wndproc = get_class_wndproc( desktop->msg_window->class, &ansi );
                 shared->ansi = ansi;
@@ -3118,6 +3124,17 @@ DECL_HANDLER(set_window_pos)
     else surface_rect = visible_rect;
     if (get_req_data_size() >= 3 * sizeof(struct rectangle)) valid_rect = extra_rects[2];
     else valid_rect = empty_rect;
+#ifdef WINE_IOS
+    if (win->parent && win->parent == win->desktop->top_window &&
+        (win->shared->info.style.ws & WS_VISIBLE || flags & SWP_SHOWWINDOW))
+    {
+        static unsigned geometry_count;
+        if (geometry_count++ < 24)
+            fprintf(stderr, "[win-geometry] hwnd=%08x desktop-ex=%08x vis={%d,%d,%d,%d}\n",
+                win->handle,win->parent->shared->info.style.ex,
+                visible_rect.left,visible_rect.top,visible_rect.right,visible_rect.bottom);
+    }
+#endif
     if (is_rtl( win->parent ))
     {
         mirror_rect( &win->parent->client_rect, &window_rect );

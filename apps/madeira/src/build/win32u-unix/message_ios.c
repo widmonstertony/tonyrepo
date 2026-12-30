@@ -2835,6 +2835,10 @@ static BOOL process_mouse_message( MSG *msg, UINT hw_id, ULONG_PTR extra_info, H
         }
     }
 
+    if (remove && (msg->message==WM_LBUTTONDOWN || msg->message==WM_LBUTTONUP) &&
+        getenv("MADEIRA_FEVER_SMALL_MAP"))
+        dprintf(2,"[fever-press] hit=%d hwnd=%p msg=%x screen=%d,%d\n",
+                hittest,msg->hwnd,msg->message,(int)msg->pt.x,(int)msg->pt.y);
     if (!msg->hwnd || !is_current_thread_window( msg->hwnd ))
     {
         accept_hardware_message( hw_id );
@@ -3076,6 +3080,9 @@ static BOOL process_mouse_message( MSG *msg, UINT hw_id, ULONG_PTR extra_info, H
        in the WM_SETCURSOR message even if it's non-client mouse message */
     send_message( msg->hwnd, WM_SETCURSOR, (WPARAM)msg->hwnd, MAKELONG( hittest, msg->message ));
 
+    if ((message==WM_LBUTTONDOWN || message==WM_LBUTTONUP) && getenv("MADEIRA_FEVER_SMALL_MAP"))
+        dprintf(2,"[fever-press] dispatch hwnd=%p msg=%x client=%d,%d eat=%d\n",
+                msg->hwnd,message,(short)LOWORD(msg->lParam),(short)HIWORD(msg->lParam),eat_msg);
     msg->message = message;
     return !eat_msg;
 }
