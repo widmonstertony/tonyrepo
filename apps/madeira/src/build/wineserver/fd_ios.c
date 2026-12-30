@@ -3713,9 +3713,8 @@ struct fd *open_fd( struct fd *root, const char *name, struct unicode_str nt_nam
 
         /* FILE_OVERWRITE_IF can create a new empty file. Do not truncate
          * an existing installation. Check before setting delete-on-close. */
-        if (((options & FILE_DELETE_ON_CLOSE) ||
-             (st.st_size && is_replace_file_disposition(disposition))) &&
-            install_guard_fd(fd->unix_fd))
+        if (((options & FILE_DELETE_ON_CLOSE) && install_guard_fd(fd->unix_fd)) ||
+            (st.st_size && is_replace_file_disposition(disposition) && install_guard_truncate(fd->unix_fd)))
         {
             set_error(STATUS_ACCESS_DENIED);
             goto error;
@@ -4426,7 +4425,7 @@ static void set_fd_eof( struct fd *fd, file_pos_t eof )
         set_error( fd->no_fd_status );
         return;
     }
-    if (install_guard_fd(fd->unix_fd))
+    if (install_guard_truncate(fd->unix_fd))
     {
         set_error(STATUS_ACCESS_DENIED);
         return;

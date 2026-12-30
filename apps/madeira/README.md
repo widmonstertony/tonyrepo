@@ -1,16 +1,21 @@
-## Madeira 0.3.31 · Tony iPadOS 16 / 17 实验版
+## Tony WinPad 0.3.31 · iPadOS 16 / 17 实验版
 
 这个独立 App 基于 [willfaust/Madeira v0.3.31](https://github.com/willfaust/Madeira/tree/v0.3.31) 修改，使用 Wine、FEX 和 Metal 运行 Windows 程序。感谢上游作者和各组件贡献者。
 
-**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/Madeira-iOS16-Tony-0.3.31-Wine12-rc3-r16.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/Madeira-iOS16-Tony-0.3.31-Wine12-rc3-r16-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/SHA256SUMS)
+**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/SHA256SUMS)
 
-### r16 · Wine 12.0-rc3 实验版
+### r18 · Wine 12.0-rc3 实验版
 
-**请先备份游戏、存档和下载目录。** 早期版本的 D3D12 缓存清理曾波及游戏目录，建议停止使用这些旧版本。r16 移除了递归清理，并在 Wine 服务器限制对已安装文件的删除、覆盖与截断。游戏自更新可能受限。已丢失的游戏请通过 Steam 校验补缺。
+Tony WinPad 延续原有的 Madeira 应用标识，两台 iPad 可以共用同一份 IPA 和更新源。Steam 账号、游戏和进度各自保存在设备上。安装前请备份存档，覆盖安装时请勿卸载旧版。
+
+- 同步更新 Wine 的 Vulkan DLL 与原生组件。在 M2 的 r17 测试中，《光·遇》已能显示海面并持续出帧。r18 另加入网易弹窗重绘与鼠标输入、中文字体回退和偏好文件写入修复。尚未确认扫码登录通过。
+- A10X 的游戏兼容性仍在测试。《剑星》仍有渲染超时问题。需要稳定运行这些游戏的用户建议暂缓更新。
+
+**请先备份游戏、存档和下载目录。** 早期版本的 D3D12 缓存清理曾波及游戏目录，建议停止使用这些旧版本。r18 移除了递归清理，并在 Wine 服务器限制对已安装文件的删除、覆盖与截断。游戏自更新可能受限。已丢失的游戏请通过 Steam 校验补缺。
 
 - iPadOS 16 和 17 共用一个完整 IPA。保留 FEX、DXMT 和 D3D12。iPadOS 17 会先检测本地 JIT 能力。安装成功不代表每款游戏都能启动。
 - 设置里可以检查 [Tony 更新源](https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/apps.json)，点「Tony 版下载与源码」获取新版本，用 TrollStore 覆盖安装。请勿先卸载。
-- Steam Cloud 可以只补缺失的本地存档。修复同步成功后旧冲突提示仍会出现的问题。《剑星》实测能提交首帧，仍可能黑屏，暂不推荐游玩。《光·遇》已接入触控适配，扫码登录和触控仍待验证。
+- Steam Cloud 可以只补缺失的本地存档。修复同步成功后旧冲突提示仍会出现的问题。《剑星》实测能提交首帧，仍可能黑屏，暂不推荐游玩。《光·遇》的多点触控仍待实测。
 - [在线查看主要源码](https://github.com/widmonstertony/tonyrepo/tree/main/apps/madeira/src) · 完整移植源码请使用上方带版本号的压缩包。请自行提供合法的游戏和账号。
 
 ### Steam 后台与锁屏下载
@@ -29,11 +34,11 @@
 3. 打开 Madeira，从自己的游戏文件添加程序。切换 Wine 会话前，请完全退出并重新打开 App。
 
 - 实测环境为 M2 iPad Pro（iPad14,6，16 GB）、iPadOS 16.1、Dopamine 3.0.13 rootless 和 TrollStore。最低部署目标 16.0，其他设备及系统版本待测。
-- 版本 0.3.31，构建 331.16，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
+- 版本 0.3.31，构建 331.18，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
 - 新增 5 张离线封面，覆盖光·遇 PC、FeverGames 启动器和安装包、DX11 与 DX12 Cube。根据路径匹配，手选封面和 Steam 图片优先。包内不含这些游戏或启动器。
 - 在 M2 iPad Pro 上验证了覆盖安装、Steam 登录状态保留、断点识别、暂停状态恢复、后台下载与锁屏期间的持续写入。后台运行受系统资源和电量影响。
 
 ### Source and rebuild
-This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r16-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
+This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r18-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
 
 [Upstream commit](https://github.com/willfaust/Madeira/commit/230497ba900a6f5ca8d2588a76607235aa898e12) · [GPL-3.0-or-later](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE) · [Madeira Converter Exception](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE-EXCEPTION.md). Third-party components retain their respective terms.

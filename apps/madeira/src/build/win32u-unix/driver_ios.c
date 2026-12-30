@@ -158,6 +158,13 @@ static void ios_foreground_if_none( const char *why );   /* MADEIRA_INPUT_FOREGR
 /* Tony mac-game-toolkit 03f00d9 NativeTouch, adapted for UIKit and the
  * in-process Wine driver. No AppKit or private Mac binaries. */
 static unsigned int ios_sky_pid;
+static BOOL ios_mpay_window(HWND hwnd)
+{
+    WCHAR cls[64];
+    UNICODE_STRING us = { 0, sizeof(cls), cls };
+    int n = NtUserGetClassName(hwnd,FALSE,&us);
+    return n >= 5 && !wcsnicmp(cls,u"MPAY_",5);
+}
 int winios_sky_touch_active(void) { return __atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE) != 0; }
 int winios_is_sky_process(void)
 {
@@ -198,7 +205,7 @@ void winios_drv_sky_touch(int x,int y,unsigned phase,unsigned id)
     hwnd=targets[slot];
     if (phase==2) targets[slot]=0;
     if (!hwnd || !get_window_thread(hwnd,&pid)) return;
-    if (pid!=__atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE)) {
+    if (pid!=__atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE) || ios_mpay_window(hwnd)) {
         /* A launcher window still needs primary tap-to-click. */
         if (!slot) winios_drv_post_mouse(x,y,MOUSEEVENTF_ABSOLUTE|MOUSEEVENTF_MOVE|
             (phase==0 ? MOUSEEVENTF_LEFTDOWN : phase==2 ? MOUSEEVENTF_LEFTUP : 0),0,NULL);
@@ -1906,6 +1913,17 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
         (get_window_long( hwnd, GWL_STYLE ) & WS_VISIBLE))
         NtUserRedrawWindow( hwnd, NULL, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN );
 
+    /* A Sky MPay modal is a separate GDI window on the Vulkan thread.
+     * Its loop dispatches posted messages before low-priority WM_PAINT.
+     * Queue one paint after show or move, never during synchronous layout. */
+    if (surface && (swp_flags & SWP_SHOWWINDOW || !(swp_flags & SWP_NOMOVE)) &&
+        !(swp_flags & SWP_HIDEWINDOW) && (get_window_long(hwnd,GWL_STYLE) & WS_VISIBLE) &&
+        ios_mpay_window(hwnd) && winios_is_sky_process())
+    {
+        NtUserRedrawWindow(hwnd,NULL,0,RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+        NtUserPostMessage(hwnd,WM_PAINT,0,0);
+        dprintf(2,"[tony-mpay] queued dialog paint hwnd=%p\n",hwnd);
+    }
     if (winios_pWindowPosChanged)
         winios_pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, new_rects, surface );
 

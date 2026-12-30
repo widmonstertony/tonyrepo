@@ -740,6 +740,14 @@ struct LibraryEntry: Codable, Identifiable {
             let mine = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
             if !mine.isEmpty { own = own.isEmpty ? mine : own + " " + mine }
         }
+        // Each additional Chromium process reserves another set of large
+        // address pools. Keep the installed Fever client in one process.
+        let pathParts = relativePath.lowercased().split { $0 == "/" || $0 == "\\" }.map(String.init)
+        if steamAppID == nil, GameRecommendations.isFeverClient(pathParts),
+           MadeiraConfig.flag("MADEIRA_FEVER_SINGLE_PROCESS"),
+           !own.lowercased().contains("--single-process") {
+            own += (own.isEmpty ? "" : " ") + "--single-process --disable-direct-write --disable-features=DirectWriteFontProxy"
+        }
         // unity-system-allocator: on a small address map Unity's own allocator runs out of room.
         if unityUsesSystemAllocator.on, !own.lowercased().contains("-systemallocator") {
             own = own.isEmpty ? "-systemallocator" : own + " -systemallocator"

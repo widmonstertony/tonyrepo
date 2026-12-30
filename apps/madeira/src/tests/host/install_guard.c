@@ -22,6 +22,19 @@ int main(void)
     assert(!install_guard_scratch("/x/steamapps/common/appmanifest_12.acf.419.tmp"));
     assert(!install_guard_scratch("/x/steamapps/appmanifest_12.acf"));
     assert(!install_guard_scratch("/x/steamapps/appmanifest_12.acf.419.tmp.bak"));
+    assert(install_guard_truncate(fd) && install_guard_truncate(-1));
+    assert(!sky_preferences_path("/c/FeverApps/sky/preferences.sav"));
+    assert(!sky_preferences_path("/c/MadeiraRecovery/Documents/wine/drive_c/FeverApps/sky/data/ThatGameCompany/com.netease.sky/preferences.sav"));
+    assert(!sky_preferences_path("/c/Documents/wine/drive_c/FeverApps/sky/data/ThatGameCompany/com.netease.sky/profile.sav"));
+    assert(!mkdir("Documents",0700) && !chdir("Documents") && !mkdir("wine",0700) && !chdir("wine"));
+    assert(!mkdir("drive_c",0700) && !chdir("drive_c") && !mkdir("FeverApps",0700) && !chdir("FeverApps"));
+    assert(!mkdir("sky",0700) && !chdir("sky") && !mkdir("data",0700) && !chdir("data"));
+    assert(!mkdir("ThatGameCompany",0700) && !chdir("ThatGameCompany"));
+    assert(!mkdir("com.netease.sky",0700) && !chdir("com.netease.sky"));
+    int prefs = open("preferences.sav",O_CREAT|O_RDWR,0600);
+    assert(prefs>=0 && !install_guard_truncate(prefs) && install_guard_delete(prefs));
+    assert(!link("preferences.sav","copy") && install_guard_truncate(prefs));
+    close(prefs);
     close(fd);
     puts("PASS managed paths, real fd, symlink, case, boundaries, bad paths, ordinary temp");
 }

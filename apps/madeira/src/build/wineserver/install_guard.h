@@ -26,6 +26,24 @@ static int install_guard_fd(int fd)
     char buf[PATH_MAX];
     return fd < 0 || fcntl(fd,F_GETPATH,buf) < 0 || install_guard_path(buf);
 }
+/* Only this per-install preference may be opened for overwrite. Never
+ * relax delete/rename, follow a different target, or truncate a hard link. */
+static int sky_preferences_path(const char *path)
+{
+    static const char suffix[] = "/Documents/wine/drive_c/FeverApps/sky/data/ThatGameCompany/com.netease.sky/preferences.sav";
+    size_t n = strlen(path);
+    return n >= sizeof(suffix) && !strcasecmp(path+n-(sizeof(suffix)-1),suffix)
+        && !strcasestr(path,"/MadeiraRecovery/") && !strcasestr(path,"/steamapps/")
+        && !strcasestr(path,"/MadeiraSteam/");
+}
+static int install_guard_truncate(int fd)
+{
+    char path[PATH_MAX];
+    struct stat st;
+    if (fd < 0 || fcntl(fd,F_GETPATH,path) < 0) return 1;
+    if (!install_guard_path(path)) return 0;
+    return !sky_preferences_path(path) || fstat(fd,&st) || !S_ISREG(st.st_mode) || st.st_nlink != 1;
+}
 static int install_guard_existing(const char *name)
 {
     char buf[PATH_MAX];

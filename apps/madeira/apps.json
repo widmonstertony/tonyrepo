@@ -1,11 +1,11 @@
 {
-  "name": "Madeira Tony",
+  "name": "Tony WinPad",
   "identifier": "com.tonytan.madeira.source",
   "sourceURL": "https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/apps.json",
   "iconURL": "https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/icon.png",
   "apps": [
     {
-      "name": "Madeira Tony",
+      "name": "Tony WinPad",
       "bundleIdentifier": "com.tonytan.Madeira0331",
       "developerName": "Tony · Madeira contributors",
       "iconURL": "https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/icon.png",
@@ -13,13 +13,13 @@
       "versions": [
         {
           "version": "0.3.31",
-          "buildVersion": "331.16",
-          "date": "2026-12-30T05:57:33Z",
-          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/Madeira-iOS16-Tony-0.3.31-Wine12-rc3-r16.ipa",
-          "size": 393315818,
+          "buildVersion": "331.18",
+          "date": "2026-12-30T06:15:51Z",
+          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.18/Tony-WinPad-0.3.31-Wine12-rc3-r18.ipa",
+          "size": 393319013,
           "minOSVersion": "16.0",
-          "sha256": "acb30fb9774beed2e3aa46480cff5423001c15fbe69926a0e13398480834cd8a",
-          "localizedDescription": "Tony r16 · Wine 12.0-rc3 实验版。请备份后通过 TrollStore 覆盖安装。"
+          "sha256": "eab65ff68a372c6120246ee1f71dd21c573e1cb361b4e1a7425990e6f1009362",
+          "localizedDescription": "Tony WinPad r18 · Wine 12.0-rc3 实验版。请备份后通过 TrollStore 覆盖安装。"
         }
       ]
     }
