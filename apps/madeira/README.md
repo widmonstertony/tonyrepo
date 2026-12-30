@@ -1,10 +1,19 @@
-## Madeira 0.3.31 · Tony iOS 16 移植版
+## Madeira 0.3.31 · Tony iPadOS 16 / 17 实验版
 
 这个独立 App 基于 [willfaust/Madeira v0.3.31](https://github.com/willfaust/Madeira/tree/v0.3.31) 修改，使用 Wine、FEX 和 Metal 运行 Windows 程序。感谢上游作者和各组件贡献者。
 
-**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.3/Madeira-iOS16-Tony-0.3.31-r3.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.3/Madeira-iOS16-Tony-0.3.31-r3-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.3/SHA256SUMS)
+**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/Madeira-iOS16-Tony-0.3.31-Wine12-rc3-r16.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/Madeira-iOS16-Tony-0.3.31-Wine12-rc3-r16-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.16/SHA256SUMS)
 
-### r3 · Steam 后台与锁屏下载
+### r16 · Wine 12.0-rc3 实验版
+
+**请先备份游戏、存档和下载目录。** 早期版本的 D3D12 缓存清理曾波及游戏目录，建议停止使用这些旧版本。r16 移除了递归清理，并在 Wine 服务器限制对已安装文件的删除、覆盖与截断。游戏自更新可能受限。已丢失的游戏请通过 Steam 校验补缺。
+
+- iPadOS 16 和 17 共用一个完整 IPA。保留 FEX、DXMT 和 D3D12。iPadOS 17 会先检测本地 JIT 能力。安装成功不代表每款游戏都能启动。
+- 设置里可以检查 [Tony 更新源](https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/apps.json)，点「Tony 版下载与源码」获取新版本，用 TrollStore 覆盖安装。请勿先卸载。
+- Steam Cloud 可以只补缺失的本地存档。修复同步成功后旧冲突提示仍会出现的问题。《剑星》实测能提交首帧，仍可能黑屏，暂不推荐游玩。《光·遇》已接入触控适配，扫码登录和触控仍待验证。
+- [在线查看主要源码](https://github.com/widmonstertony/tonyrepo/tree/main/apps/madeira/src) · 完整移植源码请使用上方带版本号的压缩包。请自行提供合法的游戏和账号。
+
+### Steam 后台与锁屏下载
 
 - 游戏库顶部、Steam 分类和下载页会显示正在下载的游戏封面、数据量和进度。点进度条进入下载页，暂停后仍能看见任务。
 - iPadOS 16 上，Steam 下载可以在切换应用和锁屏后继续。下载页可选「直到完成」、60 分钟、180 分钟或「离开时暂停」。默认直到完成，已有后台时长配置的设备沿用原值，可在下载页更改。
@@ -20,11 +29,11 @@
 3. 打开 Madeira，从自己的游戏文件添加程序。切换 Wine 会话前，请完全退出并重新打开 App。
 
 - 实测环境为 M2 iPad Pro（iPad14,6，16 GB）、iPadOS 16.1、Dopamine 3.0.13 rootless 和 TrollStore。最低部署目标 16.0，其他设备及系统版本待测。
-- 版本 0.3.31，构建 331.3，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
+- 版本 0.3.31，构建 331.16，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
 - 新增 5 张离线封面，覆盖光·遇 PC、FeverGames 启动器和安装包、DX11 与 DX12 Cube。根据路径匹配，手选封面和 Steam 图片优先。包内不含这些游戏或启动器。
-- 在 M2 iPad Pro 上验证了覆盖安装、Steam 登录状态保留、断点识别、暂停状态恢复、后台下载与锁屏期间的持续写入。未验证完整大型游戏下载安装及运行。
+- 在 M2 iPad Pro 上验证了覆盖安装、Steam 登录状态保留、断点识别、暂停状态恢复、后台下载与锁屏期间的持续写入。后台运行受系统资源和电量影响。
 
 ### Source and rebuild
-This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r3-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub's automatic source links contain the Tony Repo catalog.
+This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r16-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
 
 [Upstream commit](https://github.com/willfaust/Madeira/commit/230497ba900a6f5ca8d2588a76607235aa898e12) · [GPL-3.0-or-later](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE) · [Madeira Converter Exception](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE-EXCEPTION.md). Third-party components retain their respective terms.
