@@ -274,25 +274,6 @@ MD5sum: 6a4122c1caad6c2e3cb61a70e5be1f0b
 SHA1: 06458d97f8da5a862242d0b71a604016400361ef
 SHA256: 5a52eb177a7aee0567c84bf77e6d2dea7451930a0389ced1bde0ed3d7940810b
 
-Package: com.tony.windowboost
-Name: Tony WindowBoost
-Version: 3.4.0
-Architecture: iphoneos-arm64
-Description: Resize Stage Manager windows from any corner, move a single window freely, and use the three-color controls to minimize, maximize or restore it. Supports iPadOS 16 and 17.
-Maintainer: widmonstertony
-Author: widmonstertony
-Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
-Depiction: https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html
-Section: Tweaks
-Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
-Priority: optional
-Rootless: true
-Filename: debs/com.tony.windowboost_3.4.0_iphoneos-arm64.deb
-Size: 131352
-MD5sum: c63d4ac8d2f94f7363c4c37d301030a9
-SHA1: 481e2e1e539ce9c8acfbd039832f027b9fc57f6f
-SHA256: bf69241e8b89800bd4c463e7235439e7456ede26b4e2ee00d8b656c8fe303a96
-
 Package: com.tony.iosmcp-safecapture
 Name: iOS MCP SafeCapture
 Version: 1.0.0
@@ -367,3 +348,21 @@ MD5sum: dc1eb13adf2a03094521a36452a20ae5
 SHA1: 711db6186b48287044b5128d2fe72d08aa115133
 SHA256: 1e9c3b409fb8803d0e50df87987435bfb545f45085d4480c8da75329ddd67c33
 
+Package: com.tony.windowboost
+Name: Tony WindowBoost
+Version: 3.5.0
+Architecture: iphoneos-arm64
+Description: Use interactive Slide Over, window tiling, group pinning and app menus on iPad. Resize supported apps on iPhone. Requires rootless iOS or iPadOS 16 or 17.
+Maintainer: widmonstertony
+Author: widmonstertony
+Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
+Depiction: https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
+Priority: optional
+Rootless: true
+Filename: debs/com.tony.windowboost_3.5.0_iphoneos-arm64.deb
+Size: 284686
+MD5sum: f204bb3c2d62c703854f2ed785617d20
+SHA1: 2ac9f3f7356d934983c4c6a2262f4fa23a640b46
+SHA256: a9bdc02fa499d27f7fde54924d146b4e986212efb66936bf3e7cfe727c5ab081
