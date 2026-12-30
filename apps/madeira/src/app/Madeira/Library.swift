@@ -748,6 +748,10 @@ struct LibraryEntry: Codable, Identifiable {
            !own.lowercased().contains("--single-process") {
             own += (own.isEmpty ? "" : " ") + "--single-process --disable-direct-write --disable-features=DirectWriteFontProxy"
         }
+        if steamAppID == nil && GameRecommendations.isFeverClient(pathParts) {
+            if !own.contains("--js-flags=") { own += " --js-flags=--jitless" }
+            if !own.contains("--disable-quic") { own += " --disable-quic" }
+        }
         // unity-system-allocator: on a small address map Unity's own allocator runs out of room.
         if unityUsesSystemAllocator.on, !own.lowercased().contains("-systemallocator") {
             own = own.isEmpty ? "-systemallocator" : own + " -systemallocator"
@@ -886,6 +890,7 @@ struct LibraryEntry: Codable, Identifiable {
     /// cmd.exe, whose own folder is system32, so configureLaunch exports it
     /// whenever what starts lives elsewhere.
     var launchDirectory: String {
+        if let client = tonyFeverTarget { return Self.folder(of: "C:\\" + client.replacingOccurrences(of:"/",with:"\\")) }
         let chosen = (workingDirectory ?? "").trimmingCharacters(in: .whitespaces)
         if !chosen.isEmpty { return chosen }
         return steamWorkingWindowsPath ?? Self.plutoniumFolder(of: launchWindowsPath) ?? Self.folder(of: launchWindowsPath)
@@ -1029,7 +1034,18 @@ struct LibraryEntry: Codable, Identifiable {
     var startsSteamGameDirectly: Bool { steamAppID != nil && steamStart == "game" }
     /// What a launch starts, relative to drive_c: "The game"'s program inside the
     /// install folder, else `relativePath`.
+    var tonySkyCN: Bool {
+        steamAppID == nil && relativePath.lowercased() == "feverapps/sky/sky.exe"
+    }
+    var tonyFeverTarget: String? {
+        guard tonySkyCN else { return nil }
+        return Self.updatedFeverPath("Program Files/FeverGames/0.0.0.0/FeverGamesInstaller.exe", drive: Self.hostDrive)
+    }
     var launchRelativePath: String {
+        // Re-evaluate a completed launcher update on the next Wine session.
+        // The library entry and its profile stay keyed by the original path.
+        if steamAppID == nil, relativePath.hasSuffix("/FeverGamesInstaller.exe"),
+           let newer = Self.updatedFeverPath(relativePath, drive: Self.hostDrive) { return newer }
         if epicAppName != nil, let program = Self.epicProgramOverride((config ?? "") + "\n" + GameProfile(windowsPath: windowsPath).text) {
             // (epic-program-1) The game's own config names the program to start instead of the one
             // Epic names, from the same folder. See epicProgramOverride.
@@ -1052,6 +1068,32 @@ struct LibraryEntry: Codable, Identifiable {
     var gameFolder: String? {
         if desktop == true { return nil }
         return steamAppID != nil ? windowsPath : Self.folder(of: launchWindowsPath)
+    }
+    static func updatedFeverPath(_ path: String, drive: URL) -> String? {
+        let parts = path.split(separator: "/").map(String.init)
+        guard parts.count == 4, parts[0] == "Program Files", parts[1] == "FeverGames",
+              GameRecommendations.isFeverClient(parts.map { $0.lowercased() }) else { return nil }
+        let fm = FileManager.default
+        let root = drive.appendingPathComponent("Program Files/FeverGames", isDirectory: true)
+        guard let dirs = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return nil }
+        var best = parts[2].split(separator: ".").compactMap { UInt32($0) }
+        var selected: String?
+        for folder in dirs {
+            let name = folder.lastPathComponent
+            let fields = name.split(separator: ".", omittingEmptySubsequences: false)
+            let v = fields.compactMap { UInt32($0) }
+            guard fields.count == 4, v.count == 4, best.lexicographicallyPrecedes(v),
+                  let flags = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                  flags.isDirectory == true, flags.isSymbolicLink != true else { continue }
+            guard ["FeverGamesInstaller.exe", "libcef.dll", "Qt5Core.dll", "icudtl.dat"].allSatisfy({ file in
+                let u = folder.appendingPathComponent(file)
+                guard let meta = try? u.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]) else { return false }
+                return meta.isRegularFile == true && meta.isSymbolicLink != true && (meta.fileSize ?? 0) > 0
+            }) else { continue }
+            best = v
+            selected = "Program Files/FeverGames/" + name + "/FeverGamesInstaller.exe"
+        }
+        return selected
     }
     var launchWindowsPath: String { "C:\\" + launchRelativePath.replacingOccurrences(of: "/", with: "\\") }
     /// "The game"'s working folder as a Windows path, or nil for the program's own folder.
@@ -1349,8 +1391,9 @@ struct LibraryEntry: Codable, Identifiable {
         if #available(iOS 17.0, *) { unsetenv("MADEIRA_METAL_OBJECT_LINK") }
         else { setenv("MADEIRA_METAL_OBJECT_LINK", "0", 1) }
         let feverPath = relativePath.lowercased().split { $0 == "/" || $0 == "\\" }.map(String.init)
-        if steamAppID == nil && GameRecommendations.isFeverClient(feverPath) {
+        if tonySkyCN || (steamAppID == nil && GameRecommendations.isFeverClient(feverPath)) {
             setenv("MADEIRA_FEVER_SMALL_MAP", "1", 1)
+            setenv("MADEIRA_CEF_PA_EXES", "FeverGamesInstaller.exe", 1)
             // Keep Qt Quick overlays on the same raster surface as QWidget.
             setenv("QT_QUICK_BACKEND", "software", 1)
             setenv("QSG_RENDER_LOOP", "basic", 1)
@@ -1473,7 +1516,23 @@ struct LibraryEntry: Codable, Identifiable {
         }
         if bigPicture == true { Self.writeBigPictureBatch() }   // ml2021: the batch the desktop-mode launch runs
         let parent = desktop == true ? nil : epicParent
-        let command = desktop == true ? (exe: "explorer.exe", args: launchArguments) : launchCommand(parent: parent)
+        var command = desktop == true ? (exe: "explorer.exe", args: launchArguments) : launchCommand(parent: parent)
+        if tonySkyCN {
+            // The CN edition needs the official launcher UI and its QR login.
+            // Never fall back to starting the bare game on a missing install.
+            command = ("C:\\Program Files\\FeverGames\\FeverGamesLauncher.exe", "")
+            if let client = tonyFeverTarget {
+                let installed = "C:\\" + client.replacingOccurrences(of:"/",with:"\\")
+                if let platform = LibraryModel.shared.entries.first(where: { $0.relativePath.lowercased() == client.lowercased() }) {
+                    command = (installed, platform.programArguments)
+                } else {
+                    command = (installed, "--in-process-gpu --disable-gpu --disable-gpu-compositing --disable-direct-composition --single-process --disable-direct-write --disable-features=DirectWriteFontProxy --js-flags=--jitless")
+                }
+                let dir = Self.folder(of: "C:\\" + client.replacingOccurrences(of:"/",with:"\\"))
+                setenv("MADEIRA_WORKDIR", dir, 1)
+                setenv("MADEIRA_GAME_FOLDER", dir, 1)
+            }
+        }
         if parent != nil { fputs("[epic-parent] ml2320 the game starts as EpicGamesLauncher.exe's child\n", stderr) }
         setenv("MADEIRA_EXE", command.exe, 1)
         setenv("MADEIRA_ARGS", LaunchArgumentText.plain(command.args), 1)
@@ -8405,6 +8464,16 @@ final class CPUMeter {
 
 // A key window is required for UIKit text input; the rendering placeholder lives
 // beneath separate presentation and control windows and cannot reliably own it.
+@_cdecl("tony_open_keyboard")
+func tonyOpenKeyboard() {
+    DispatchQueue.main.async {
+        let model = LibraryModel.shared
+        guard model.current != nil, !model.menu, !model.startingScreen,
+              UIApplication.shared.applicationState == .active else { return }
+        LibraryKeyboard.show()
+    }
+}
+
 enum LibraryKeyboard {
     static var window: UIWindow?
     static weak var previous: UIWindow?
@@ -8412,6 +8481,10 @@ enum LibraryKeyboard {
     static func show() {
         // MADEIRA_FRONTEND_KEYBOARD=0: the game view's own keyboard instead.
         if !MadeiraConfig.flag("MADEIRA_FRONTEND_KEYBOARD") { MetalBackedView.toggleKeyboard(); return }
+        if let input, window != nil {
+            if !input.isFirstResponder { input.becomeFirstResponder() }
+            return
+        }
         guard window == nil, let scene = UIApplication.shared.phoneScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) else { return }
         previous = scene.windows.first(where: { $0.isKeyWindow })
         let w = LibraryKeyboardWindow(windowScene: scene)

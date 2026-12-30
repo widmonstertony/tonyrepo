@@ -1334,6 +1334,46 @@ static int tony_class_is(HWND h, const WCHAR *target, int len)
     return NtUserGetClassName(h,FALSE,&us)==len && !wcsnicmp(cls,target,len);
 }
 
+/* MPay creates a temporary child EditWnd_<id> on each field tap.
+ * Notify UIKit without asking the edit for its text. */
+void tony_mpay_focus(HWND hwnd)
+{
+    WCHAR cls[64];
+    UNICODE_STRING us={0,sizeof(cls),cls};
+    extern void tony_open_keyboard(void);
+    if (!getenv("MADEIRA_FEVER_SMALL_MAP") && !winios_is_sky_process()) return;
+    int n=NtUserGetClassName(hwnd,FALSE,&us);
+    if (!((n>=8 && !wcsnicmp(cls,u"EditWnd_",8)) ||
+          (n==4 && !wcsnicmp(cls,u"Edit",4)))) return;
+    if ((get_window_long(hwnd,GWL_STYLE)&(WS_VISIBLE|WS_DISABLED))!=WS_VISIBLE ||
+        !ios_mpay_window(NtUserGetAncestor(hwnd,GA_ROOT))) return;
+    tony_open_keyboard();
+}
+
+static void tony_fever_bounds(HWND hwnd, const RECT *win, int visible)
+{
+    extern void tony_fever_view(HWND,int,int,int,int);
+    if (!getenv("MADEIRA_FEVER_SMALL_MAP")) return;
+    if (!visible) { tony_fever_view(hwnd,0,0,0,0); return; }
+    if (win->right-win->left<900 || win->bottom-win->top<530 ||
+        !tony_class_is(hwnd,u"Qt5152QWindowIcon",17)) return;
+    RECT box=*win, region;
+    HRGN shape=NtGdiCreateRectRgn(0,0,0,0);
+    if (shape)
+    {
+        if (NtUserGetWindowRgnEx(hwnd,shape,0)>NULLREGION &&
+            NtGdiGetRgnBox(shape,&region)>NULLREGION &&
+            region.right-region.left>=800 && region.bottom-region.top>=430)
+        {
+            OffsetRect(&region,win->left,win->top);
+            if (region.left>=win->left && region.top>=win->top &&
+                region.right<=win->right && region.bottom<=win->bottom) box=region;
+        }
+        NtGdiDeleteObjectApp(shape);
+    }
+    tony_fever_view(hwnd,box.left,box.top,box.right-box.left,box.bottom-box.top);
+}
+
 static void tony_alert_try(HWND hwnd)
 {
     HWND children[32],buttons[4], empty = 0;
@@ -1909,6 +1949,7 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
          * Wine has already updated WS_VISIBLE before this callback; include
          * its parent chain so a hidden browser's child Metal layer stays hidden. */
         int visible = is_window_visible( hwnd ) && !IsRectEmpty( v ) && !(swp_flags & SWP_HIDEWINDOW);
+        if (!desktop && frame_valid) tony_fever_bounds(hwnd,&rects.window,visible);
         if (frame_valid)
             winios_window_frame( hwnd, v->left, v->top, v->right - v->left, v->bottom - v->top, visible,
                                  c->left, c->top, c->right - c->left, c->bottom - c->top );
@@ -1978,7 +2019,9 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
                         cls[j] = (clsW[j] >= 32 && clsW[j] < 127) ? (char)clsW[j] : '?';
                     cls[j] = 0;
                 }
-                tn = NtUserInternalGetWindowText( hwnd, txtW, ARRAY_SIZE(txtW) );
+                tn = (!strncasecmp(cls,"Edit",4) || !strncasecmp(cls,"RichEdit",8) ||
+                      (get_window_long(hwnd,GWL_STYLE)&ES_PASSWORD && !strcasecmp(cls,"ComboBox")))
+                     ? 0 : NtUserInternalGetWindowText( hwnd, txtW, ARRAY_SIZE(txtW) );
                 ULONG bytes=0;
                 if (tn>0 && winios_is_sky_process() && !strcmp(cls,"Static") &&
                     tony_class_is(NtUserGetAncestor(hwnd,GA_PARENT),u"#32770",6))
@@ -2033,6 +2076,7 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
         }
         else if (!updating) NtUserPostMessage(hwnd,WM_PAINT,0,0);
     }
+    if (swp_flags & SWP_SHOWWINDOW) tony_mpay_focus(hwnd);
     if (swp_flags & SWP_HIDEWINDOW) tony_close_alert(hwnd);
     else if ((swp_flags & SWP_SHOWWINDOW) && winios_game_windows()) tony_alert_try(hwnd);
     if (winios_pWindowPosChanged)
@@ -3100,6 +3144,7 @@ static BOOL load_desktop_driver( HWND hwnd )
 static void winios_drv_destroy_window( HWND hwnd )
 {
     tony_close_alert(hwnd);
+    tony_fever_bounds(hwnd,NULL,0);
     ios_display_follow_window_gone( hwnd );
     if (winios_pDestroyWindow) winios_pDestroyWindow( hwnd );
 }

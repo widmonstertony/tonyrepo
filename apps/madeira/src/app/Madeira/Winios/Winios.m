@@ -1313,6 +1313,9 @@ static CGPoint g_desk_origin;            /* desktop (0,0) in view pt (letterbox 
 static CGRect g_desk_rect;
 static BOOL g_desk_rect_set;
 #define WINIOS_PX_TO_PT_Y (g_px_to_pt_y > 0 ? g_px_to_pt_y : g_px_to_pt)
+static CGRect tonyFeverRect, tonyFeverOuter;
+static int tonyFeverSamples;
+static HWND tonyFeverOwner;
 static CGRect g_comp_frame;              /* presentation area (window coords), from Swift */
 static BOOL g_comp_frame_set;
 
@@ -1360,6 +1363,14 @@ static void winios_layout_compositor(void) {
         g_desk_origin = g_desk_rect.origin;
         fit = g_desk_rect.size;
     }
+    // The Qt frame includes a transparent shadow. Fit its real window
+    // region, keeping all dialogs in the same guest coordinate system.
+    if (!on_tv && tonyFeverOwner && !CGRectIsEmpty(tonyFeverRect) && !CGRectIsEmpty(frame)) {
+        g_px_to_pt=frame.size.width/tonyFeverRect.size.width;
+        g_px_to_pt_y=frame.size.height/tonyFeverRect.size.height;
+        g_desk_origin=CGPointMake(-tonyFeverRect.origin.x*g_px_to_pt,-tonyFeverRect.origin.y*g_px_to_pt_y);
+        fit=CGSizeMake(desk_w*g_px_to_pt,desk_h*g_px_to_pt_y);
+    }
     g_desk_bg.frame = CGRectMake(g_desk_origin.x, g_desk_origin.y, fit.width, fit.height);
 
     /* re-place existing window layers under the new mapping */
@@ -1374,6 +1385,86 @@ static void winios_layout_compositor(void) {
             frame.origin.x, frame.origin.y, frame.size.width, frame.size.height,
             desk_w, desk_h, (double)g_px_to_pt);
     fflush(stderr);
+}
+
+void tony_fever_view(HWND hwnd,int x,int y,int width,int height) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        CGRect next=CGRectMake(x,y,width,height);
+        if (CGRectIsEmpty(next) && hwnd!=tonyFeverOwner) return;
+        if (hwnd==tonyFeverOwner && CGRectEqualToRect(tonyFeverOuter,next)) return;
+        tonyFeverOuter=next;
+        tonyFeverSamples=0;
+        tonyFeverOwner=CGRectIsEmpty(next) ? NULL : hwnd;
+        tonyFeverRect=next;
+        // The 1.18 Qt client reserves 50px for its translucent outer shadow.
+        if (width==1299 && (height==809 || height==751)) tonyFeverRect=CGRectInset(next,50,50);
+        fprintf(stderr,"[fever-fit] hwnd=%p content=%d,%d %dx%d\n",hwnd,x,y,width,height);
+        [CATransaction begin]; [CATransaction setDisableActions:YES];
+        winios_layout_compositor();
+        [CATransaction commit];
+    });
+}
+
+/* The launcher paints a translucent shadow inside an otherwise rectangular
+ * Qt window. Inspect only the alpha channel on a few frames after a resize.
+ * Sample multiple scanlines so a title icon or spinner cannot define the crop. */
+static void tony_fever_content(HWND hwnd,NSData *pixels,int sw,int sh,int stride,CGRect frame,BOOL alpha) {
+    if (!hwnd || hwnd!=tonyFeverOwner || tonyFeverSamples>=8 || CGRectIsEmpty(frame)) return;
+    int w=MIN(sw,(int)frame.size.width), h=MIN(sh,(int)frame.size.height);
+    if (w<850 || h<500 || stride<sw*4 || pixels.length<(NSUInteger)stride*sh) return;
+    ++tonyFeverSamples;
+    CGRect crop=frame;
+    if (alpha) {
+        const uint8_t *buf=pixels.bytes;
+        int left=w,top=h,right=-1,bottom=-1;
+        for (int i=1;i<=7;++i) {
+            int x=w*i/8, y=h*i/8;
+            const uint8_t *row=buf+(size_t)y*stride;
+            for (int a=0;a<left;++a) if (row[4*a+3]>=232) { left=a; break; }
+            for (int a=w-1;a>right;--a) if (row[4*a+3]>=232) { right=a; break; }
+            for (int b=0;b<top;++b) if (buf[(size_t)b*stride+4*x+3]>=232) { top=b; break; }
+            for (int b=h-1;b>bottom;--b) if (buf[(size_t)b*stride+4*x+3]>=232) { bottom=b; break; }
+        }
+        if (right-left < w*0.75 || bottom-top < h*0.70) return;
+        // Ignore incomplete opening animation frames, including the last
+        // software frame before Qt creates its Direct3D swapchain.
+        if (abs(left-(w-1-right))>8 || abs(top-(h-1-bottom))>8) return;
+        crop=CGRectMake(frame.origin.x+left,frame.origin.y+top,right-left+1,bottom-top+1);
+    } else {
+        // Qt 5.15's fixed 50 px drop shadow on the 1199 px wide launcher.
+        if (w!=1299 || (h!=809 && h!=751)) return;
+        crop=CGRectInset(frame,50,50);
+    }
+    if (CGRectEqualToRect(tonyFeverRect,crop)) return;
+    tonyFeverRect=crop;
+    fprintf(stderr,"[fever-crop] alpha=%d bounds=%.0f,%.0f %.0fx%.0f\n",alpha,
+        crop.origin.x,crop.origin.y,crop.size.width,crop.size.height);
+    winios_layout_compositor();
+}
+
+// Qt hands off from an alpha-backed GDI surface to one Direct3D window.
+// Apply the very same transform to the visible client and input coordinates.
+int tony_fever_metal_frame(double width,double height,double *x,double *y,double *w,double *h) {
+    if (!tonyFeverOwner || !g_game_input_key ||
+        g_game_input_key.unsignedLongLongValue!=(uintptr_t)tonyFeverOwner || width<1 || height<1) return 0;
+    CGRect client=g_client_rects[g_game_input_key].CGRectValue;
+    if (client.size.width<900 || client.size.height<480) return 0;
+    // The 1.18 Qt window has a 50px border and a 32px top inset.
+    CGFloat sx=0,top=0,bottom=0;
+    if (fabs(client.size.width-1299)<2 && client.size.height>=750) {
+        sx=49; top=79; bottom=18;
+    }
+    CGRect visible=CGRectMake(client.origin.x+sx,client.origin.y+top,
+        client.size.width-sx*2,client.size.height-top-bottom);
+    if (!CGRectEqualToRect(tonyFeverRect,visible)) {
+        tonyFeverRect=visible;
+        winios_layout_compositor();
+        fprintf(stderr,"[fever-d3d] %.0fx%.0f -> %.0f,%.0f %.0fx%.0f\n",
+                client.size.width,client.size.height,visible.origin.x,visible.origin.y,visible.size.width,visible.size.height);
+    }
+    *x=-sx*width/visible.size.width; *y=-top*height/visible.size.height;
+    *w=width*client.size.width/visible.size.width; *h=height*client.size.height/visible.size.height;
+    return 1;
 }
 
 /* Called from Swift (MetalBackedView) with the presentation area in
@@ -1423,7 +1514,14 @@ void winios_compositor_set_host(void *view, int external) {
  * the session ended, so the library hides it then and shows it again for the
  * next session. Returns 1 when there was a view to change. */
 int winios_compositor_set_hidden(int hidden) {
-    if (hidden) dispatch_async(dispatch_get_main_queue(), ^{ g_game_input_key = nil; });
+    if (hidden) dispatch_async(dispatch_get_main_queue(), ^{
+        g_game_input_key = nil;
+        tonyFeverOwner=NULL;
+        tonyAlertWindow.hidden=YES;
+        tonyAlertWindow.rootViewController=nil;
+        tonyAlertWindow=nil;
+        tonyAlertOwner=NULL;
+    });
     if (!g_compositor_view) return 0;
     if (g_comp_game) {   /* an ended game session's windows go away */
         if (!hidden) return 0;
@@ -1700,6 +1798,10 @@ void winios_note_game_metal_hwnd(void *hwnd) {
         if (![g_game_input_key isEqual:key]) {
             g_game_input_key = key;
             g_game_input_hidden = NO;
+        }
+        if (getenv("MADEIRA_FEVER_SMALL_MAP") && hwnd==tonyFeverOwner) {
+            extern void tony_fever_relayout(void);
+            tony_fever_relayout();
         }
         if (!g_game_metal) g_game_metal = [NSMutableSet new];
         if ([g_game_metal containsObject:key]) return;
@@ -2912,6 +3014,8 @@ int winios_surface_present(HWND hwnd, int dx, int dy, int dw, int dh,
                                        dp, NULL, false, kCGRenderingIntentDefault);
         if (img) {
             NSNumber *key = @((uintptr_t)hwnd);
+            if (tonyFeverOwner==hwnd && !pending)
+                tony_fever_content(hwnd,data,sw,sh,stride,g_px_rects[key].CGRectValue,pixelAlpha);
             l.opaque = !pixelAlpha;
             l.contents = (__bridge id)img;
             if (pending) { l.hidden = YES; winios_sync_metal_hidden(key, l); }   /* winios_window_frame decides */

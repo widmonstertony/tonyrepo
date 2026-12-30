@@ -2135,13 +2135,15 @@ enum GameRecommendations {
     // The NetEase Windows client uses Wine dialogs even while Sky is presenting
     // via Vulkan. Without a font Wine measured its message box at just 12 x 58.
     static let skyFever = GameRecommendation(
-        id: "sky-fever-cn", title: "光·遇（网易国服）", version: 1,
+        id: "sky-fever-cn", title: "光·遇（网易国服）", version: 2,
         config: """
         # Madeira settings for NetEase Sky (China).
         # Reset to Recommended restores the Chinese dialog fonts.
         env.MADEIRA_EC_HOOK_TRACE = 0
         env.MADEIRA_GAME_LOCALE = zh-CN
-        env.MADEIRA_CORE_FONTS = 1
+        env.MADEIRA_CORE_FONTS = 2
+        pool = 960
+        env.MADEIRA_CEF_PA_EXES = FeverGamesInstaller.exe
         """)
 
     static let feverCN = GameRecommendation(

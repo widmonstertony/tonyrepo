@@ -259,7 +259,16 @@ final class MetalBackedView: UIView {
         guard let w = window else { return }
         let r = gameRect()
         let host = MetalHostView.shared
-        if !ExternalDisplay.active { host.frame = convert(r, to: w) }
+        if !ExternalDisplay.active {
+            var hostRect = r
+            if getenv("MADEIRA_FEVER_SMALL_MAP") != nil {
+                var x=0.0, y=0.0, width=0.0, height=0.0
+                if tony_fever_metal_frame(bounds.width,bounds.height,&x,&y,&width,&height) != 0 {
+                    hostRect = CGRect(x:x, y:y, width:width, height:height)
+                }
+            }
+            host.frame = convert(hostRect, to:w)
+        }
         if ObeliskLinuxSession.shared.isGameSession, let desktop = ObeliskLinuxSession.shared.desktopLayer() {
             // The process-lifetime raw window host owns the presenting WSD layer.
             // SwiftUI placeholders may disappear without detaching a new owner's layer.
@@ -372,7 +381,7 @@ final class MetalBackedView: UIView {
     /// point). In a desktop session the compositor letterboxes the desktop in
     /// its own frame, so it does the mapping.
     func mapPoint(_ p: CGPoint) -> (Int32, Int32) {
-        if desktopMode {
+        if desktopMode || getenv("MADEIRA_FEVER_SMALL_MAP") != nil {
             let w = convert(p, to: nil)
             var px: Int32 = 0, py: Int32 = 0
             _ = winios_desktop_point_from_window(Double(w.x), Double(w.y), &px, &py)
@@ -7724,4 +7733,9 @@ private struct ContentNavigation<Content: View>: View {
     var body: some View {
         if stack { NavigationStack { content } } else { content }
     }
+}
+
+@_cdecl("tony_fever_relayout")
+func tonyFeverRelayout() {
+    DispatchQueue.main.async { MetalBackedView.refreshDisplayMode(reason: "Fever Direct3D") }
 }

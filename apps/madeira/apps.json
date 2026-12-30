@@ -13,13 +13,13 @@
       "versions": [
         {
           "version": "0.3.31",
-          "buildVersion": "331.25",
-          "date": "2026-12-30T06:59:21Z",
-          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.25/Tony-WinPad-0.3.31-Wine12-rc3-r25.ipa",
-          "size": 393308169,
+          "buildVersion": "331.29",
+          "date": "2026-12-30T07:42:06Z",
+          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.29/Tony-WinPad-0.3.31-Wine12-rc3-r29.ipa",
+          "size": 393441940,
           "minOSVersion": "16.0",
-          "sha256": "26b54a6f643ff9745a6bdb3bcba0f269194968b19a999cb8b8397e0b7118d8d7",
-          "localizedDescription": "Tony WinPad r25 · Wine 12.0-rc3 实验版。请备份后通过 TrollStore 覆盖安装。"
+          "sha256": "963cdc471f4d6f065f43b2684a62e4a748869d0aeb72cd7d7e951da23ca2432e",
+          "localizedDescription": "Tony WinPad r29 · Wine 12.0-rc3 实验版。请备份后通过 TrollStore 覆盖安装。"
         }
       ]
     }

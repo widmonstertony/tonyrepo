@@ -935,7 +935,7 @@ check(!R.stellarBladeRetail.config.contains("pso-parallel = 0"), "retail keeps p
 check(R.stellarBladeRetail.config.contains("env.MADEIRA_CREATE_SUSPENDED = 1"), "retail start uses guest thread stack")
 check(id("C:/Program Files/FeverGames/1.18.47.6/FeverGamesInstaller.exe") == "fever-cn" && R.feverCN.config.contains("MADEIRA_CORE_FONTS = 2") && R.feverCN.config.contains("pool = 960"), "Fever launcher uses CJK fonts and a separate JIT pool")
 let skyCN = "D:/FeverApps/SKY/Sky.exe"
-check(id(skyCN) == "sky-fever-cn" && R.skyFever.config.contains("env.MADEIRA_GAME_LOCALE = zh-CN") && R.skyFever.config.contains("env.MADEIRA_CORE_FONTS = 1"), "NetEase Sky uses Chinese dialog fonts")
+check(id(skyCN) == "sky-fever-cn" && R.skyFever.config.contains("env.MADEIRA_GAME_LOCALE = zh-CN") && R.skyFever.config.contains("env.MADEIRA_CORE_FONTS = 2") && R.skyFever.config.contains("MADEIRA_CEF_PA_EXES = FeverGamesInstaller.exe"), "NetEase Sky uses Chinese dialog fonts")
 check(id("C:/Games/Sky/Sky.exe") != "sky-fever-cn" && id(skyCN, 2325290) != "sky-fever-cn" && id(steam + "/FeverApps/sky/Sky.exe") != "sky-fever-cn", "leave other Sky installations alone")
 
 
