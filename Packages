@@ -350,9 +350,9 @@ SHA256: 1e9c3b409fb8803d0e50df87987435bfb545f45085d4480c8da75329ddd67c33
 
 Package: com.tony.windowboost
 Name: Tony WindowBoost
-Version: 3.5.0
+Version: 3.5.1
 Architecture: iphoneos-arm64
-Description: Use interactive Slide Over, window tiling, group pinning and app menus on iPad. Resize supported apps on iPhone. Requires rootless iOS or iPadOS 16 or 17.
+Description: Drag a Dock app onto the Slide Over header or edge arrow to replace the current app. Use interactive Slide Over, window tiling, group pinning and app menus on iPad. Resize supported apps on iPhone. Requires rootless iOS or iPadOS 16 or 17.
 Maintainer: widmonstertony
 Author: widmonstertony
 Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/windowboost.png
@@ -361,8 +361,8 @@ Section: Tweaks
 Depends: firmware (>= 16.0), firmware (<< 18.0), ellekit (>= 1.2), preferenceloader
 Priority: optional
 Rootless: true
-Filename: debs/com.tony.windowboost_3.5.0_iphoneos-arm64.deb
-Size: 284686
-MD5sum: f204bb3c2d62c703854f2ed785617d20
-SHA1: 2ac9f3f7356d934983c4c6a2262f4fa23a640b46
-SHA256: a9bdc02fa499d27f7fde54924d146b4e986212efb66936bf3e7cfe727c5ab081
+Filename: debs/com.tony.windowboost_3.5.1_iphoneos-arm64.deb
+Size: 301540
+MD5sum: d31436ed3cc8ff790dde54d0100de451
+SHA1: 202ffc5f2462da8840fe85010d7072f0b63ccb89
+SHA256: b94bf9c2ec4dcfcfd516264b14fb1940a2ac0acbf322dd9167a6f909997c6dbc
