@@ -61,9 +61,9 @@ Use Sileo or Zebra to install dependencies and receive updates. Each GitHub down
   [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.6.1_iphoneos-arm64.deb) · [6 screenshots and guide](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [Earlier source 3.2.1-1](sources/windowboost-1.1.0/)<br>
   <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="Menu"></a>
 
-- **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · mouse or trackpad<br>
-  Replace the round pointer with a black or white arrow and adjust its size in Settings. Text selection, magnetic hover, icon lift and auto-hide keep their native behavior.<br>
-  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1+icons2_iphoneos-arm64.deb) · [Source snapshot 1.0.0](sources/macpointer-1.0.0/) · [Screenshot](assets/screenshots/macpointer.jpg)
+- **Tony MacPointer** `1.0.7-1+icons2` · iPadOS 16–17 · mouse or trackpad<br>
+  Choose a black or white arrow and adjust its size and rotation. This release fixes the extra arrow at screen center, sharpens the moving pointer and removes the circle that followed a click.<br>
+  [Download .deb from GitHub](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.7-1+icons2_iphoneos-arm64.deb) · [Source snapshot 1.0.7](sources/macpointer-1.0.7/) · [Screenshot](assets/screenshots/macpointer.jpg)
 
 - **Tony ProTools** `1.0.0-1+icons2` · iPadOS 16–17<br>
   Keep selected downloaders, file managers and terminals active in the background. Set 60 or 120 Hz per app on supported displays, lock the microphone input and shorten UI transitions. Transition changes skip games, video playback and VirtualMac.<br>
@@ -201,9 +201,9 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
   [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.windowboost_3.6.1_iphoneos-arm64.deb) · [6 张实机截图与说明](https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html) · [历史源码 3.2.1-1](sources/windowboost-1.1.0/)<br>
   <a href="https://widmonstertony.github.io/tonyrepo/depictions/windowboost.html"><img src="assets/screenshots/wb-menu.jpg" width="360" alt="窗口菜单"></a>
 
-- **Tony MacPointer** `1.0.0-1+icons2` · iPadOS 16–17 · 鼠标或触控板<br>
-  把圆形指针换成黑色或白色箭头，在设置中调整大小。保留文本光标、按钮吸附、图标悬浮放大和自动隐藏。<br>
-  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.0-1+icons2_iphoneos-arm64.deb) · [源码快照 1.0.0](sources/macpointer-1.0.0/) · [实机截图](assets/screenshots/macpointer.jpg)
+- **Tony MacPointer** `1.0.7-1+icons2` · iPadOS 16–17 · 鼠标或触控板<br>
+  支持黑白箭头、大小和方向校准。修复了屏幕中央多出的箭头、移动时的模糊和单击后跟随鼠标的圆圈。<br>
+  [从 GitHub 下载 .deb](https://github.com/widmonstertony/tonyrepo/raw/refs/heads/main/debs/com.tony.macpointer_1.0.7-1+icons2_iphoneos-arm64.deb) · [源码快照 1.0.7](sources/macpointer-1.0.7/) · [实机截图](assets/screenshots/macpointer.jpg)
 
 - **Tony ProTools** `1.0.0-1+icons2` · iPadOS 16–17<br>
   为下载器、文件管理器和终端等应用保持后台任务。在支持的屏幕上按应用选择 60 或 120 Hz，锁定麦克风输入源，并加快界面切换。动画调整会避开游戏、视频播放和 VirtualMac。<br>

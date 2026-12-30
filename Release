@@ -1,21 +1,21 @@
 Origin: tony
 Label: Tony Repo
 Suite: stable
-Version: 2026.12.29
+Version: 2026.12.30
 Codename: tonyrepo
 Architectures: iphoneos-arm64 all
 Components: main
 Description: Original jailbreak hacks, fixes, tools, and experiments by tony
-Date: Wed, 30 Dec 2026 06:29:02 GMT
+Date: Wed, 30 Dec 2026 19:14:40 GMT
 MD5Sum:
- 1c869702af102e4d31b4efc19383937f 18843 Packages
- 3305eae7ceca6e820e0ca9209807f777 6577 Packages.gz
- fb7cec108265e16fd96f74c4aa192cfb 6304 Packages.bz2
+ 0be1f57ff8bbb9d98f2f6fe66e80ce23 18843 Packages
+ 76cd4431dc3f77621a370af7113b7b87 6585 Packages.gz
+ 61700a19d795e2dd669e866dae102f4b 6267 Packages.bz2
 SHA1:
- b7140f24946be81a9bf090ead4ead4f9066e0615 18843 Packages
- 2e842144d0e8ac7d328585dd5e2bf9b80ea9587b 6577 Packages.gz
- c4c24fc8d8b0185842202c897b75e9caf3b519d8 6304 Packages.bz2
+ 03f3cb9eeb4e857f0fd470cf910f062b69740bd6 18843 Packages
+ c2b4dafa9d61e198006831b9a765758815246167 6585 Packages.gz
+ 4880f126a27c85fb037762b2bccda63bff7ec2f8 6267 Packages.bz2
 SHA256:
- 92547a7f4f9b762be4fdd45dc08208cdd9abb57c7faece9187c84c6ab91a9d3d 18843 Packages
- 9cf6386160cb2bd0dc9205f1280847ff228a857b045aaa73323c919cd67d5cee 6577 Packages.gz
- 0efb80efd0de68897fd2b39ee6d0a348bbaf3995de1e9d96080d8a19399488ab 6304 Packages.bz2
+ 2a14a13c689e3f62a8deda99238410dbb4a8da7c833d06db6a27fd76d40eae55 18843 Packages
+ d58439ef4b220b852be5a7740a8d6ea4d43cf56eff7bdff96909c4b3f8232636 6585 Packages.gz
+ 09221c59145ffdfcb4846a6ddbc264bc0093cc47ab7c1666fedae59318987ae9 6267 Packages.bz2

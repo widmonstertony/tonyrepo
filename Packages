@@ -198,7 +198,7 @@ SHA256: 9601978ba3a97f543ff049440bc484ff06644c3069fbf7ff753ff1233dc9d9cf
 
 Package: com.tony.macpointer
 Name: Tony MacPointer
-Version: 1.0.0-1+icons2
+Version: 1.0.7-1+icons2
 Architecture: iphoneos-arm64
 Description: Backports iPadOS 26 macOS-style crisp arrow mouse pointer to iPadOS 16-17 rootless (arm64/arm64e). Injects ONLY into pointeruid (never SpringBoard or VirtualMac), preserves native I-beam, magnetic button hover morphing, app-icon lift, and auto-hide, with Settings toggle, color style (black/white), and size scale.
 Maintainer: widmonstertony
@@ -209,11 +209,11 @@ Priority: optional
 Rootless: true
 Icon: https://widmonstertony.github.io/tonyrepo/assets/icons/macpointer.png
 Depiction: https://widmonstertony.github.io/tonyrepo/depictions/macpointer.html
-Filename: debs/com.tony.macpointer_1.0.0-1+icons2_iphoneos-arm64.deb
-Size: 38252
-MD5sum: feb2fb02ad906dba8f8eda77703ebd29
-SHA1: 9ef23451c666611a594b826039e246af49b53628
-SHA256: 48a7f0941562e2e34c37c14876cd60df9bcf8a0f49600b3424a2029d63c9e9a4
+Filename: debs/com.tony.macpointer_1.0.7-1+icons2_iphoneos-arm64.deb
+Size: 56008
+MD5sum: 9a9007bd7cae7fcfa99eb7a064d6cae5
+SHA1: 1561f73b2dae99861979f03b83c5f77d543a5091
+SHA256: 49172ce2f5603163662b7cec0b017f1861b3280a756e9d82e2f25a73025c408f
 
 Package: com.tony.gamemode
 Name: Tony GameMode
