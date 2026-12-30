@@ -1,8 +1,22 @@
-# Tony Repo — iOS/iPadOS 16–17 Rootless APT Source
+# Tony Repo — TrollStore Apps & Rootless APT Source
 
 [中文插件目录](#中文插件目录) · [English catalog](#packages) · [Package IDs and dependencies / 包名与依赖](#package-metadata)
 
 Tony Repo offers 19 packages for rootless iPhones and iPads. Check the device and OS listed for each package before installing.
+
+## 独立应用 · TrollStore Apps
+
+<img src="apps/madeira/icon.png" width="64" alt="Madeira">
+
+**[Madeira 0.3.31 · Tony iOS 16 移植版 r1](apps/madeira/)**
+
+在 iPad 上运行 Windows 程序。实测 M2 iPad Pro、iPadOS 16.1、Dopamine 3.0.13 和 TrollStore。下载完整 IPA 后在 TrollStore 中打开，无需添加 APT 源。
+
+[下载 IPA · 343 MiB](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.1/Madeira-iOS16-Tony-0.3.31-r1.ipa) · [Release & installation](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.1) · [Port source](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.1/Madeira-iOS16-Tony-0.3.31-r1-source.tar.gz) · [SHA-256](apps/madeira/SHA256SUMS)
+
+<img src="apps/madeira/local-sky.jpg" width="17%" alt="sky"> <img src="apps/madeira/local-fever.jpg" width="17%" alt="fever"> <img src="apps/madeira/local-setup.jpg" width="17%" alt="setup"> <img src="apps/madeira/local-dx11.jpg" width="17%" alt="dx11"> <img src="apps/madeira/local-dx12.jpg" width="17%" alt="dx12">
+
+## Rootless APT
 
 **Repository URL**
 
