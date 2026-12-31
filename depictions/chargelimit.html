@@ -3,50 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChargeLimitControl 1.1.0-5+icons2 · Tony Repo</title>
+<title>ChargeLimitControl 1.1.0-5+icons2 Tony Repo</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<nav><a href="../">Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
 <main>
 <article lang="zh-CN">
-<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"> ChargeLimitControl 1.1.0-5+icons2</h1>
-<p><strong>设置 → 充电上限</strong><br>设定停止充电和恢复充电的电量。</p>
-<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="设置 → 充电上限"></a><figcaption>查看截图</figcaption></figure>
-<p>适用于 iOS 和 iPadOS 16–17 的 rootless 环境，支持 arm64 和 arm64e，需要 PreferenceLoader。从 Sileo 原位升级即可，原有上限、回充阈值和手动模式都会保留，无需重载桌面。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"><span>ChargeLimitControl <small>1.1.0-5+icons2</small></span></h1>
+<p><strong>设置 充电上限</strong><br>设定停止充电和恢复充电的电量</p>
+<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="设置 充电上限"></a><figcaption>查看截图</figcaption></figure>
+<p>适用于 iOS 和 iPadOS 16 至 17 的 rootless 环境 支持 arm64 和 arm64e 需要 PreferenceLoader<br>从 Sileo 原位升级即可 原有上限 回充阈值和手动模式都会保留 无需重载桌面</p>
 <h2>配件连接与停充</h2>
-<p>在「设置 → 充电上限」选择「自动」或「旁路」。自动模式先尝试旁路供电，若电池仍在充电，再尝试直接停充。即使电量超限，也不会自动切断外接供电。</p>
-<p>手动「禁流」可能影响配件识别。若插线时出现配件提示，请选择「旁路」并检查连接。</p>
-<h2>默认上限为 80%，回充阈值为 75%</h2>
-<p>为了给硬件留出响应时间，充电时从 79% 开始请求停充，2 秒后核对电流。仍有充电电流时会重试。电量可能停在 79%，系统估算也可能短时高于上限。插件不修改系统显示的百分比。</p>
-<p>设置页提供电池健康度、循环次数、电流、功率和「本次临时充到 100%」。使用 <code>/var/jb/usr/bin/chargelimitctl status</code> 查看守护进程和最近的停充记录。</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">源码与打包</a> <a href="../">Tony Repo ↗</a></footer>
+<p>在设置 充电上限选择自动或旁路<br>自动模式先尝试旁路供电 若电池仍在充电 再尝试直接停充<br>即使电量超限 也不会自动切断外接供电</p>
+<p>手动禁流可能影响配件识别<br>若插线时出现配件提示 请选择旁路并检查连接</p>
+<h2>默认上限为 80% 回充阈值为 75%</h2>
+<p>为了给硬件留出响应时间 充电时从 79% 开始请求停充 2 秒后核对电流<br>仍有充电电流时会重试<br>电量可能停在 79% 系统估算也可能短时高于上限<br>插件不修改系统显示的百分比</p>
+<p>设置页提供电池健康度 循环次数 电流 功率和本次临时充到 100%<br>使用 <code>/var/jb/usr/bin/chargelimitctl status</code> 查看守护进程和最近的停充记录</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">源码与打包</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="zh-Hant">
-<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"> ChargeLimitControl 1.1.0-5+icons2</h1>
-<p><strong>設定 → 充電上限</strong><br>設定停止充電與恢復充電的電量。</p>
-<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="設定 → 充電上限"></a><figcaption>查看截圖</figcaption></figure>
-<p>適用於 iOS 和 iPadOS 16–17 的 rootless 環境，支援 arm64 和 arm64e，需要 PreferenceLoader。從 Sileo 原位升級即可，原有上限、回充門檻和手動模式都會保留，無需重載桌面。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"><span>ChargeLimitControl <small>1.1.0-5+icons2</small></span></h1>
+<p><strong>設定 充電上限</strong><br>設定停止充電與恢復充電的電量</p>
+<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="設定 充電上限"></a><figcaption>查看截圖</figcaption></figure>
+<p>適用於 iOS 和 iPadOS 16 至 17 的 rootless 環境 支援 arm64 和 arm64e 需要 PreferenceLoader<br>從 Sileo 原位升級即可 原有上限 回充門檻和手動模式都會保留 無需重載桌面</p>
 <h2>配件連接與停充</h2>
-<p>在「設定 → 充電上限」選擇「自動」或「旁路」。自動模式先嘗試旁路供電，若電池仍在充電，再嘗試直接停充。即使電量超限，也不會自動切斷外接供電。</p>
-<p>手動「禁流」可能影響配件識別。若插線時出現配件提示，請選擇「旁路」並檢查連接。</p>
-<h2>預設上限為 80%，回充門檻為 75%</h2>
-<p>為了給硬件留出響應時間，充電時從 79% 開始請求停充，2 秒後核對電流。仍有充電電流時會重試。電量可能停在 79%，系統估算也可能短時高於上限。外掛不修改系統顯示的百分比。</p>
-<p>設定頁提供電池健康度、循環次數、電流、功率和「本次臨時充到 100%」。使用 <code>/var/jb/usr/bin/chargelimitctl status</code> 查看守護程序和最近的停充記錄。</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">原始碼與打包</a> <a href="../">Tony Repo ↗</a></footer>
+<p>在設定 充電上限選擇自動或旁路<br>自動模式先嘗試旁路供電 若電池仍在充電 再嘗試直接停充<br>即使電量超限 也不會自動切斷外接供電</p>
+<p>手動禁流可能影響配件識別<br>若插線時出現配件提示 請選擇旁路並檢查連接</p>
+<h2>預設上限為 80% 回充門檻為 75%</h2>
+<p>為了給硬件留出響應時間 充電時從 79% 開始請求停充 2 秒後核對電流<br>仍有充電電流時會重試<br>電量可能停在 79% 系統估算也可能短時高於上限<br>外掛不修改系統顯示的百分比</p>
+<p>設定頁提供電池健康度 循環次數 電流 功率和本次臨時充到 100%<br>使用 <code>/var/jb/usr/bin/chargelimitctl status</code> 查看守護程序和最近的停充記錄</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">原始碼與打包</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="en">
-<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"> ChargeLimitControl 1.1.0-5+icons2</h1>
-<p><strong>Settings → Charge Limit</strong><br>Choose when to stop and resume charging.</p>
-<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="Settings → Charge Limit"></a><figcaption>View screenshot</figcaption></figure>
-<p>Supports arm64 and arm64e on rootless iOS and iPadOS 16–17. Requires PreferenceLoader. Update directly in Sileo to keep your charge limit, recharge threshold and manual mode. No SpringBoard restart is needed.</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/chargelimit.png"><span>ChargeLimitControl <small>1.1.0-5+icons2</small></span></h1>
+<p><strong>Settings Charge Limit</strong><br>Choose when to stop and resume charging</p>
+<figure><a href="../assets/screenshots/chargelimit.jpg"><img src="../assets/screenshots/chargelimit.jpg" alt="Settings Charge Limit"></a><figcaption>View screenshot</figcaption></figure>
+<p>Supports arm64 and arm64e on rootless iOS and iPadOS 16 to 17<br>Requires PreferenceLoader<br>Update directly in Sileo to keep your charge limit recharge threshold and manual mode<br>No SpringBoard restart is needed</p>
 <h2>Charging and accessory recognition</h2>
-<p>Open Settings → Charge Limit (充电上限) and choose Auto or Bypass. Auto tries bypass power first. If the battery still draws charging current, it requests a direct charge stop. External power stays connected even when the battery exceeds the limit.</p>
-<p>Manually cutting input power may interfere with accessory detection. If you see an accessory warning when you plug in, select Bypass and check the connection.</p>
+<p>Open Settings Charge Limit 充电上限 and choose Auto or Bypass<br>Auto tries bypass power first<br>If the battery still draws charging current it requests a direct charge stop<br>External power stays connected even when the battery exceeds the limit</p>
+<p>Manually cutting input power may interfere with accessory detection<br>If you see an accessory warning when you plug in select Bypass and check the connection</p>
 <h2>Default limit of 80% and recharge threshold of 75%</h2>
-<p>To allow for hardware response time, the service requests a stop at 79% while charging. It checks current two seconds later and retries if charging continues. The battery may settle at 79% or the system estimate may briefly exceed the limit. The tweak leaves the displayed percentage unchanged.</p>
-<p>Settings shows battery health, cycle count, current and power. Choose a one-time charge to 100% if needed. Run <code>/var/jb/usr/bin/chargelimitctl status</code> to check the service and recent stop requests.</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">Source and packaging</a> <a href="../">Tony Repo ↗</a></footer>
+<p>To allow for hardware response time the service requests a stop at 79% while charging<br>It checks current two seconds later and retries if charging continues<br>The battery may settle at 79% or the system estimate may briefly exceed the limit<br>The tweak leaves the displayed percentage unchanged</p>
+<p>Settings shows battery health cycle count current and power<br>Choose a one time charge to 100% if needed<br>Run <code>/var/jb/usr/bin/chargelimitctl status</code> to check the service and recent stop requests</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/chargelimit-1.1.0">Source and packaging</a> <a href="../">Tony Repo</a></footer>
 </article>
 </main>
 <script src="guide.js"></script>
