@@ -1,0 +1,15 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -9614,8 +9614,11 @@
+             }];
+         }
+         [command commit];
++        // An overloaded mobile GPU can take longer than 150 ms. Avoid
++        // queuing another pose behind it. Keep a bounded worker wait so
++        // even a delayed Metal callback cannot block teardown indefinitely.
+         if (finished) dispatch_semaphore_wait(finished,
+-            dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC));
++            dispatch_time(DISPATCH_TIME_NOW, 650 * NSEC_PER_MSEC));
+         // Committed, so the clears of a resize have run ahead of everything else in it.
+         impl.pending_target_clears.clear();
+ 

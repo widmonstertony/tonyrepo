@@ -1,0 +1,158 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -5,6 +5,9 @@
+ 
+ #import <CoreGraphics/CoreGraphics.h>
+ #import <Metal/Metal.h>
++#if TARGET_OS_IOS
++#include <os/proc.h>
++#endif
+ #import <QuartzCore/CAMetalLayer.h>
+ 
+ // Optional daemon-owned surface. App previews and other hosts use CAMetalDrawable.
+@@ -1926,8 +1929,10 @@
+ }
+ 
+ #include "WMEffectRegions.inc"
++#include "WMMobilePasses.inc"
+ struct MetalRender::Impl
+ {
++    WMMobilePlan wmMobile;
+     std::vector<WMEffectChain> wmChains;
+     std::vector<MTLScissorRect> wmRects;
+     // ---- device
+@@ -2270,6 +2275,7 @@
+         /// last answer kept for the matrix and size it was given.
+         struct OverwriteProof
+         {
++            bool wmQuad {false};
+             bool                  candidate { false };
+             /// `One`/`Zero` blending rather than none: the target must hold finite values.
+             bool                  blends { false };
+@@ -2989,6 +2995,7 @@
+ 
+ void MetalRender::Impl::releaseGraph()
+ {
++    wmMobile={};
+     framing_scene = nullptr;
+     sorted_draws.clear();
+     sorted_scratch.clear();
+@@ -4277,6 +4284,7 @@
+ 
+ void MetalRender::Impl::refreshPassTargets(Scene& scene)
+ {
++    wmMobile={};
+     const auto lookup = [](const std::unordered_map<std::string, id<MTLTexture>>& table,
+                            const std::string& key) -> id<MTLTexture> {
+         if (key.empty()) return nil;
+@@ -4394,7 +4402,9 @@
+         !desc.depth_write && !desc.scene_depth_attachment && desc.write_alpha &&
+         desc.cull_mode == MetalCullMode::None && desc.viewport == std::array<float, 4> {0, 0, 1, 1} &&
+         BlendReplacesDestination(blend);
+-    if (!overwrite && reflection.framebuffer_slot < 0) return;
++    if (!overwrite && reflection.framebuffer_slot < 0 &&
++        (desc.depth_only || desc.depth_test || desc.depth_write ||
++         desc.viewport!=std::array<float,4>{0,0,1,1})) return;
+     if (out.dynamic_mesh || ! position.provided || position.stride == 0) return;
+     if (position.format != "r32g32b32_sfloat" && position.format != "r32g32b32a32_sfloat") return;
+     if (const auto& matrix = reflection.vertex_position->matrix; ! matrix.empty()) {
+@@ -4452,6 +4462,7 @@
+         std::memcpy(proof.quad.corners[c].data(), bytes + at, 3 * sizeof(float));
+     }
+     proof.blends    = blend.blending_enabled;
++    proof.wmQuad = true;
+     proof.candidate = overwrite;
+     out.fetch_quad = reflection.framebuffer_slot >= 0 && IsRectangleSplitOnDiagonal(proof.quad);
+ }
+@@ -8896,18 +8907,26 @@
+ 
+         impl.frame_encodes = {};
+         WMUpdateRegions(impl,uniform_base);
+-        for (std::size_t position = 0; position < impl.prepared.size(); ++position) {
++        auto& mobile=impl.wmMobile;
++        const bool optimize=[impl.layer respondsToSelector:@selector(wmPaceOutput)] &&
++            [(id<WMSharedOutput>)impl.layer wmPaceOutput] && !split_passes && impl.execution_order.empty();
++        if(optimize) WMPrepareMobileFrame(impl,scene,uniform_base,command);
++        else if(mobile.planned) mobile={};
++        for (std::size_t step = 0; step < (mobile.order.empty()?impl.prepared.size():mobile.order.size()); ++step) {
++            const auto tag=mobile.order.empty()?step:mobile.order[step];
++            const bool promoted=tag>=impl.prepared.size();
++            const auto position=promoted?tag-impl.prepared.size():tag;
+             const std::size_t i = impl.execution_order.empty() ? position : impl.execution_order[position];
+             auto&       pass = impl.prepared[i];
+             const auto& desc = impl.descriptions[i];
+-            if (! impl.pending_copy_trades.empty()) trade_copies_before(position);
+-            if (! impl.copy_restores.empty()) restore_sources_at(position);
++            if (!promoted && !impl.pending_copy_trades.empty()) trade_copies_before(position);
++            if (!promoted && !impl.copy_restores.empty()) restore_sources_at(position);
+             if (pass.fetch_reader) impl.prepared[*pass.fetch_reader].fetch_active = false;
+             if (!desc.enabled) continue;
+             // A pooled copy whose last reader has been encoded gives its image
+             // back. Any later use of it is a copy step, which ends the open
+             // render pass first, and the GPU runs this command buffer in order.
+-            if (position < impl.pooled_release_at.size()) {
++            if (!promoted && position < impl.pooled_release_at.size()) {
+                 for (const auto& [g, k] : impl.pooled_release_at[position]) {
+                     // A copy left out this frame took no image to give back.
+                     if (! impl.pooled_skipped.empty() &&
+@@ -8919,6 +8938,7 @@
+                     group.free.push_back(*group.copies[static_cast<std::size_t>(k)].slot);
+                 }
+             }
++            if (!promoted && mobile.simple && mobile.moved[i])continue;
+             // A reused target is left exactly as the last frame wrote it. No
+             // encoder is created for a skipped pass, because creating one would
+             // apply its load action -- a clear would erase the pixels the plan
+@@ -8927,6 +8947,9 @@
+             if (i < impl.static_skip.size() && impl.static_skip[i] != 0) continue;
+             id<MTLTexture> target = i < impl.pass_targets.size() ? impl.pass_targets[i] : nil;
+             if (target == nil) continue;
++            if (mobile.simple && mobile.skip[i])continue;
++            if (mobile.simple && mobile.write[i])target=mobile.write[i];
++            const bool damaged=mobile.damage.width && target==impl.scene_output_target;
+ 
+             if (pass.kind == MetalPassKind::Copy) {
+                 if (impl.activateFramebufferFetch(i, target, uniform_base)) continue;
+@@ -9057,7 +9080,7 @@
+             // carries still applies, so the next writer starts from the state
+             // the graph decided. Without one it needs no render pass at all,
+             // and the target keeps what the passes before it left there.
+-            const bool draws  = impl.passDraws(i);
++            const bool draws  = impl.passDraws(i) && !(mobile.simple && mobile.culled[i]);
+             const bool clears = impl.passClears(i);
+             if (i < impl.noop_draws.size() && impl.noop_draws[i] != 0) ++impl.frame_encodes.noop_draws;
+             if (! draws && ! clears) {
+@@ -9150,6 +9173,7 @@
+                     color.clearColor =
+                         MTLClearColorMake(clear[0], clear[1], clear[2], clear[3]);
+                 }
++                if(damaged)color.loadAction=MTLLoadActionLoad;
+                 if (color.loadAction == MTLLoadActionLoad ||
+                     (desc.depth_only && descriptor.depthAttachment.loadAction == MTLLoadActionLoad)) {
+                     id<MTLTexture> loaded = desc.depth_only ? target : attachment;
+@@ -9254,7 +9278,8 @@
+                     [encoder setViewport:(MTLViewport) { (double)viewport[0], (double)viewport[1],
+                                                          (double)viewport[2], (double)viewport[3],
+                                                          0.0, 1.0 }];
+-                    if (!region.width) [encoder setScissorRect:(MTLScissorRect) { viewport[0], viewport[1], viewport[2],
++                    if(damaged) [encoder setScissorRect:mobile.damage];
++                    else if (!region.width) [encoder setScissorRect:(MTLScissorRect) { viewport[0], viewport[1], viewport[2],
+                                                                viewport[3] }];
+                     open.viewport = viewport;
+                 }
+@@ -9404,6 +9429,7 @@
+                         image_slot = sprite->second.GetCurFrame().imageId;
+                     }
+                     bind_texture(slot,
++                                 (t==0 && mobile.simple && mobile.read[i]) ? mobile.read[i] :
+                                  impl.resolveTexture(scene, desc.texture_keys[t], nullptr,
+                                                      image_slot),
+                                  pass.samplers[t]);
+@@ -9454,6 +9480,7 @@
+         trade_copies_before(impl.descriptions.size());
+         close_pass();
+         impl.last_frame_encodes = impl.frame_encodes;
++        wmPassMetrics[4].store(impl.frame_encodes.scene_output_passes);
+ 
+         // ---- presentation
+         // What the composition reads besides the scene output's own pixels,

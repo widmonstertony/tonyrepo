@@ -1,0 +1,11 @@
+--- Scene/SceneWallpaper.cpp
++++ Scene/SceneWallpaper.cpp
+@@ -1072,7 +1072,7 @@
+             // Visual hover outlives a tap, never a cancelled gesture.
+             if (sample.visual) updater->MouseInput(px, py);
+             else updater->MouseInput(-1.0, -1.0);
+-            if (buttons.released || (!in_window && sample.visual)) requestFrame();
++            if (buttons.released || sample.hovering) requestFrame();
+             updater->MouseButtonsInput(buttons.down | buttons.pressed);
+             updater->FrameBegin();
+         }

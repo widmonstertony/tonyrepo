@@ -1,0 +1,57 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -9085,8 +9085,9 @@
+                 attachment = ms->second;
+             }
+             id<MTLTexture> depth = i < impl.pass_depths.size() ? impl.pass_depths[i] : nil;
++            const auto region=impl.wmRects[i];
+             const bool     joins =
+-                open.encoder != nil && open.target == attachment && open.resolved == target && open.depth == depth &&
++                !region.width && open.encoder != nil && open.target == attachment && open.resolved == target && open.depth == depth &&
+                 impl.pass_reads_own_target[i] == 0 && ! split_passes &&
+                 (! clears ||
+                  (! open.drew && open.began_with_clear && open.clear_color == desc.clear_color));
+@@ -9178,6 +9179,16 @@
+                     open.depth_resolves   = resolves;
+                     if (! defer_stores) ++impl.frame_encodes.stored_depth_attachments;
+                 }
++                // Keep the original viewport and projection but constrain the
++                // tile grid for a private, guaranteed-overwrite pass. Metal
++                // snapshots the descriptor at encoder creation. Reset both
++                // fields on every use because color_descriptor is shared.
++                const bool bounded = region.width && !opens_with_copy && !depth &&
++                    [impl.layer respondsToSelector:@selector(wmPaceOutput)] &&
++                    [(id<WMSharedOutput>)impl.layer wmPaceOutput];
++                descriptor.renderTargetWidth  = bounded ? region.x + region.width : 0;
++                descriptor.renderTargetHeight = bounded ? region.y + region.height : 0;
++                if (bounded) color.loadAction = MTLLoadActionDontCare;
+                 open.encoder = [command renderCommandEncoderWithDescriptor:descriptor];
+                 if (open.encoder == nil) {
+                     open.depth_store_open = open.multisample_store_open = false;
+@@ -9243,7 +9254,7 @@
+                     [encoder setViewport:(MTLViewport) { (double)viewport[0], (double)viewport[1],
+                                                          (double)viewport[2], (double)viewport[3],
+                                                          0.0, 1.0 }];
+-                    [encoder setScissorRect:(MTLScissorRect) { viewport[0], viewport[1], viewport[2],
++                    if (!region.width) [encoder setScissorRect:(MTLScissorRect) { viewport[0], viewport[1], viewport[2],
+                                                                viewport[3] }];
+                     open.viewport = viewport;
+                 }
+@@ -9398,7 +9409,6 @@
+                                  pass.samplers[t]);
+                 }
+ 
+-                const auto region=impl.wmRects[i];
+                 if(region.width) [encoder setScissorRect:region];
+                 id<MTLBuffer> index_buffer = pass.index_buffer;
+                 if (pass.dynamic_mesh && !pass.dynamic_index_ring.empty()) {
+@@ -9432,8 +9442,8 @@
+                                 vertexStart:0
+                                 vertexCount:pass.vertex_count];
+                 }
+-                if(region.width) [encoder setScissorRect:(MTLScissorRect){0,0,target.width,target.height}];
+                 open.drew = true;
++                if (region.width) close_pass();
+             }
+             if (desc.generate_mipmaps) {
+                 close_pass();

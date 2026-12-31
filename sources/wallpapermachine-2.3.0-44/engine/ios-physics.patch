@@ -1,0 +1,31 @@
+--- WPPuppet.cpp
++++ WPPuppet.cpp
+@@ -1,7 +1,12 @@
+ // Clean-room implementation from the WallpaperMachine spec p5-models-puppets.md; written without access to the original source.
+ #include "WPPuppet.hpp"
+ #include "WPPuppetIk.hpp"
+-#include "WPPuppetPhysics.hpp"
++#include "WMMobilePhysics.hpp"
++#include <atomic>
++static std::atomic<uint64_t> wmSpringFrames{}, wmSubstepFrames{};
++extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_spring_activity(unsigned field) {
++    return (field ? wmSubstepFrames : wmSpringFrames).load(std::memory_order_relaxed);
++}
+ 
+ #include <algorithm>
+ #include <array>
+@@ -853,8 +858,13 @@
+                 const double layer_scale =
+                     (std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]) + std::sqrt(w[4] * w[4] + w[5] * w[5] + w[6] * w[6]) +
+                      std::sqrt(w[8] * w[8] + w[9] * w[9] + w[10] * w[10])) / 3.0;
+-                offset = StepBonePhysics(bone.simulation, state.m_physics[i], current.e, state.m_prev_world[i],
++                offset = WMAdvanceBone(bone.simulation, state.m_physics[i], current.e, state.m_prev_world[i],
+                                          layer_scale, state.m_physics_dt);
++                if ((bone.simulation.flags & BoneSimulation::kSpring) &&
++                    std::abs(offset[12])+std::abs(offset[13])+std::abs(offset[14]) > 0.5) {
++                    wmSpringFrames.fetch_add(1,std::memory_order_relaxed);
++                    if (state.m_physics_dt > 1.0/50) wmSubstepFrames.fetch_add(1,std::memory_order_relaxed);
++                }
+             }
+             world[i] = Mul(world[i], Mat4 { offset });
+         }

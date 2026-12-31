@@ -1,0 +1,77 @@
+--- Scene/Parse/WPPuppet.hpp
++++ Scene/Parse/WPPuppet.hpp
+@@ -533,6 +533,7 @@
+             linalg::Affine3f matrix { linalg::Affine3f::Identity() };
+         };
+         std::vector<ScriptWrite> m_script_writes;
++        unsigned wmResponseSteps { 0 };
+         std::shared_ptr<PuppetIkState> m_ik;
+         std::shared_ptr<PuppetMorphState> m_morph;
+         // Bone simulation, sized only for a puppet with a simulating bone. m_prev_world is each
+--- Scene/Parse/WPPuppet.cpp
++++ Scene/Parse/WPPuppet.cpp
+@@ -1144,6 +1144,9 @@
+     // Script bone writes last until the clock moves (B-D8: the composer rebuilds every bone each
+     // frame and the scripts run after it); a recompute at the same time keeps them.
+     if (state.m_pose_time_bits != time_bits) {
++        // A long idle or GPU stall must not consume the entire scripted
++        // spring in the gap before the next displayed pose.
++        if (!state.m_script_writes.empty()) state.wmResponseSteps=4;
+         state.m_script_writes.clear();
+         if (state.m_morph) for (auto& mesh : state.m_morph->meshes) mesh.writes.clear();
+     }
+@@ -1161,6 +1164,7 @@
+                 }
+                 // The scene step Wallpaper Engine hands the composer is at most 0.25 s (E-D9).
+                 state.m_physics_dt      = std::clamp(time - state.m_physics_time, 0.0, 0.25);
++                state.m_physics_dt = WMResponseStep(state.m_physics_dt,state.wmResponseSteps);
+                 state.m_physics_step    = true;
+                 state.m_physics_applies = true;
+             }
+--- Scene/MetalRender/MetalRender.mm
++++ Scene/MetalRender/MetalRender.mm
+@@ -11,6 +11,7 @@
+ @protocol WMSharedOutput
+ - (BOOL)wmUsesSharedOutput;
+ - (BOOL)wmDisplayAsleep;
++- (BOOL)wmPaceOutput;
+ - (id<MTLTexture>)wmAcquireOutput:(id<MTLCommandBuffer>)command;
+ @end
+ 
+@@ -9583,13 +9584,18 @@
+         impl.last_present_hold = hold;
+         if (hold > 0.0) ++impl.held_presents;
+ #endif
++        // Bound input latency without changing the raster or effect size.
++        // Only the render thread waits. Completion never needs the UI thread.
++        dispatch_semaphore_t finished = nullptr;
++        if (shared && [host wmPaceOutput]) {
++            finished=dispatch_semaphore_create(0);
++            [command addCompletedHandler:^(id<MTLCommandBuffer>) {
++                dispatch_semaphore_signal(finished);
++            }];
++        }
+         [command commit];
+-        // Wait for room for the next frame before the next touch sample,
+-        // rather than sampling it and then sitting behind two full buffers.
+-        // This is the render worker. Keep the existing pre-encode safety gate.
+-        if (wmBalanced.load() && dispatch_semaphore_wait(semaphore,
+-                dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC)) == 0)
+-            dispatch_semaphore_signal(semaphore);
++        if (finished) dispatch_semaphore_wait(finished,
++            dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC));
+         // Committed, so the clears of a resize have run ahead of everything else in it.
+         impl.pending_target_clears.clear();
+ 
+--- Scene/SceneWallpaper.cpp
++++ Scene/SceneWallpaper.cpp
+@@ -823,7 +823,8 @@
+             if (transition) m_iosPointer.edge(m_pointer_bits.load(),m_mouse_buttons.down,bit,pressed,
+                                                m_cursor_in_window.load());
+         }
+-        if (transition) wakeForPointer();
++        // Press/release also wake scripts whose shaders never read a cursor.
++        if (transition) requestFrame();
+     }
+     void setMouseButtonBaseline(uint32_t down) {
+         std::scoped_lock lock(m_mouse_mutex);

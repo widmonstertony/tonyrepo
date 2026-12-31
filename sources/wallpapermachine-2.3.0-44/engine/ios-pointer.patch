@@ -1,0 +1,193 @@
+--- Scene/SceneWallpaper.cpp
++++ Scene/SceneWallpaper.cpp
+@@ -1,5 +1,6 @@
+ // Clean-room implementation from the WallpaperMachine spec e1a-scene-host.md; written without access to the original source.
+ #include "SceneWallpaper.hpp"
++#include "WMPointerFrames.hpp"
+ #include "SceneRendererHandle.hpp"
+ #include "SceneBackendFaults.hpp"
+ #include "Surface/StillPreview.hpp"
+@@ -784,6 +785,10 @@
+                 break;
+             }
+         }
++        {
++            std::scoped_lock lock(m_mouse_mutex);
++            m_iosPointer.move(m_pointer_bits.load(),m_mouse_buttons.down,m_cursor_in_window.load());
++        }
+         wakeForPointer();
+     }
+ 
+@@ -815,12 +820,15 @@
+                 m_mouse_buttons.released |= bit;
+                 transition = true;
+             }
++            if (transition) m_iosPointer.edge(m_pointer_bits.load(),m_mouse_buttons.down,bit,pressed,
++                                               m_cursor_in_window.load());
+         }
+         if (transition) wakeForPointer();
+     }
+     void setMouseButtonBaseline(uint32_t down) {
+         std::scoped_lock lock(m_mouse_mutex);
+         m_mouse_buttons.down = down;
++        m_iosPointer.reset(down);
+     }
+     void setMouseInWindow(bool entered) {
+         m_cursor_in_window.store(entered);
+@@ -1044,11 +1052,20 @@
+         // The one sample of this frame. The mirror applies after the clamp and before anything
+         // stores or delivers the position.
+         float px = 0.5f, py = 0.5f;
+-        UnpackPointer(m_pointer_bits.load(std::memory_order_relaxed), px, py);
++        WMPointerFrames::Sample sample;
++        bool more;
++        {
++            std::scoped_lock lock(m_mouse_mutex);
++            sample=m_iosPointer.next(m_pointer_bits.load(),m_mouse_buttons.down,m_cursor_in_window.load());
++            more=m_iosPointer.pending();
++            m_mouse_buttons.pressed=m_mouse_buttons.released=0;
++        }
++        if (more) requestFrame();
++        UnpackPointer(sample.position, px, py);
+         if (m_mirror) px = 1.0f - px;
+         scene.pointerPosition = { px, py };
+-        const MouseButtonSnapshot buttons   = consumeMouseButtonSnapshot();
+-        const bool                in_window = m_cursor_in_window.load();
++        const MouseButtonSnapshot buttons{sample.down,sample.pressed,sample.released};
++        const bool in_window=sample.inside;
+ 
+         if (updater != nullptr) {
+             updater->MouseInput(px, py);
+@@ -1075,7 +1092,10 @@
+             runtime->SetCursorInput(px, py);
+             runtime->SetCursorEnter(in_window);
+             runtime->SetCursorButtons(buttons.down, buttons.pressed, buttons.released);
+-            m_cursor_was_in_window = runtime->DispatchCursorFrameEvents(m_cursor_was_in_window);
++            // Use the runtime's post-pose dispatch: a script bone write must
++            // survive until the current frame is drawn.
++            runtime->queueIOSCursorFrame(m_cursor_was_in_window);
++            m_cursor_was_in_window = in_window;
+         }
+         scene.targetFps = frame_timer.RequiredFps();
+         if (scene.paritileSys != nullptr) scene.paritileSys->Emitt();
+@@ -1191,6 +1211,11 @@
+         bool paused = false;
+         if (! msg->findBool("paused", &paused)) return;
+         m_clock_requested = ! paused;
++        if (paused) {
++            std::scoped_lock lock(m_mouse_mutex);
++            m_iosPointer.cancel(m_pointer_bits.load());
++            m_mouse_buttons={};
++        }
+         // e1 R-R5: a resume forgets which frame was last presented.
+         if (! paused) m_render->InvalidatePresentedFrame();
+         syncFrameClock();
+@@ -1352,6 +1377,7 @@
+         {
+             std::scoped_lock lock(m_mouse_mutex);
+             outgoing = std::exchange(m_scene, std::move(incoming));
++            m_iosPointer.reset(m_mouse_buttons.down);
+             if (! outgoing_takes_pointer || ! incoming_takes_pointer) {
+                 m_mouse_buttons.pressed  = 0;
+                 m_mouse_buttons.released = 0;
+@@ -1814,6 +1840,7 @@
+     /// Guards `m_mouse_buttons` for the few instructions of an update or a take.
+     std::mutex                        m_mouse_mutex;
+     MouseButtonSnapshot               m_mouse_buttons {};
++    WMPointerFrames m_iosPointer;
+     std::atomic<bool>                 m_cursor_in_window { false };
+     /// Whether the pointer was over the window when the previous frame dispatched its events.
+     bool                              m_cursor_was_in_window { false };
+--- Runtime/SceneRuntimeContext.hpp
++++ Runtime/SceneRuntimeContext.hpp
+@@ -960,6 +960,7 @@
+     void DispatchCursorMove();
+     /// One frame's worth of them; true when a listener took part.
+     bool DispatchCursorFrameEvents(bool cursor_was_in_window);
++    void queueIOSCursorFrame(bool previous) { m_deferred_cursor_was_in_window=previous; }
+     /// Pixel coordinates from the layer's top-left, before its world transform.
+     /// Outside points remain outside for leave/release events.
+     struct CursorEventData {
+--- Runtime/SceneRuntimeContext.cpp
++++ Runtime/SceneRuntimeContext.cpp
+@@ -29,6 +29,12 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include <algorithm>
++#include <atomic>
++// Aggregate renderer diagnostics only. Never retain points or script data.
++static std::atomic<uint64_t> wm_events[6]{};
++extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_pointer_activity(unsigned i) {
++    return i<6 ? wm_events[i].load(std::memory_order_relaxed) : 0;
++}
+ #include <array>
+ #include <cmath>
+ #include <cstdio>
+@@ -1799,7 +1805,7 @@
+     const linalg::Matrix4d model = NodeTransformMatrix(layer).inverse() * matrix;
+     if (! model.allFinite()) return false;
+     const bool changed=puppet->setModelBone(static_cast<usize>(bone), linalg::Affine3f(model.cast<float>()));
+-    if (changed) RefreshPuppetAttachments(*puppet);
++    if (changed) { ++wm_events[4]; RefreshPuppetAttachments(*puppet); }
+     return changed;
+ }
+ 
+@@ -1810,7 +1816,9 @@
+                                                  const linalg::Vector3d& angular_degrees) {
+     auto* puppet = FindPuppetLayer(layer);
+     if (puppet == nullptr || bone < 0) return false;
+-    return puppet->applyBoneImpulse(static_cast<usize>(bone), linear, angular_degrees);
++    const bool applied=puppet->applyBoneImpulse(static_cast<usize>(bone), linear, angular_degrees);
++    if (applied) ++wm_events[5];
++    return applied;
+ }
+ 
+ bool SceneRuntimeContext::ResetPuppetBoneSimulation(std::string_view layer, int32_t bone) {
+@@ -4878,6 +4886,7 @@
+     // Presses go to the programs under the pointer, which then hold the button; the release
+     // goes to the holders wherever the pointer has gone since, and clicks those it is still over.
+     const uint32_t pressed  = m_host_context->mouse_buttons_pressed;
++    if (pressed & 1u) ++wm_events[0];
+     const uint32_t released = m_host_context->mouse_buttons_released;
+     for (uint32_t button = 0; button < 32; ++button) {
+         const uint32_t bit = 1u << button;
+@@ -4892,6 +4901,7 @@
+                 if (VisitScriptLayer(*value) != CursorVisit::Inside) continue;
+                 m_scripted_value_cursor_held[button].push_back(value);
+                 value->DispatchCursorDown(*m_host_context);
++                ++wm_events[1];
+                 callback_ran();
+             }
+             for (std::size_t index = 0; index < script_count; ++index) {
+@@ -4900,6 +4910,7 @@
+                 if (VisitScriptLayer(*script) != CursorVisit::Inside) continue;
+                 m_scene_script_cursor_held[button].push_back(index);
+                 script->DispatchCursorDown(*m_host_context);
++                ++wm_events[1];
+                 callback_ran();
+             }
+         }
+@@ -4917,9 +4928,11 @@
+             const bool over = in_window && VisitScriptLayer(*value) == CursorVisit::Inside;
+             if (! holder && ! scene_wide && ! over) continue;
+             value->DispatchCursorUp(*m_host_context);
++            ++wm_events[2];
+             callback_ran();
+             if (holder && over && m_scripted_values.size() > index && m_scripted_values[index] == value) {
+                 value->DispatchCursorClick(*m_host_context);
++                ++wm_events[3];
+                 callback_ran();
+             }
+         }
+@@ -4931,9 +4944,11 @@
+             const bool over = in_window && VisitScriptLayer(*script) == CursorVisit::Inside;
+             if (! holder && ! scene_wide && ! over) continue;
+             script->DispatchCursorUp(*m_host_context);
++            ++wm_events[2];
+             callback_ran();
+             if (holder && over && index < m_scene_scripts.size() && m_scene_scripts[index].script.get() == script) {
+                 script->DispatchCursorClick(*m_host_context);
++                ++wm_events[3];
+                 callback_ran();
+             }
+         }

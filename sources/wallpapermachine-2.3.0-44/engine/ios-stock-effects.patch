@@ -1,0 +1,48 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -1930,6 +1930,7 @@
+ 
+ #include "WMEffectRegions.inc"
+ #include "WMMobilePasses.inc"
++#include "WMStockEffects.inc"
+ struct MetalRender::Impl
+ {
+     WMMobilePlan wmMobile;
+@@ -2264,6 +2265,7 @@
+         /// itself is one uploaded image (or one per `imageId`), never a
+         /// per-frame upload.
+         sprite_map_t                       sprites;
++        id<MTLRenderPipelineState> wmEffect {nil};
+         id<MTLDepthStencilState>           depth_stencil { nil };
+         bool                               depth_test { false };
+         bool                               depth_write { false };
+@@ -6009,6 +6011,20 @@
+                                                              "created"
+                                                             : last_error);
+     out.sample_pipelines[desc.samples] = out.pipeline;
++    if (desc.samples==1 && !depth_attached && !out.dynamic_mesh && !desc.sort_owner &&
++        [layer respondsToSelector:@selector(wmPaceOutput)] && [(id<WMSharedOutput>)layer wmPaceOutput]) {
++        auto signature=WMProgramSignature(program->stages);
++        if (signature==wmWater || signature==wmFoliage || signature==0x90ed824104228731ULL) {
++            auto stages=program->stages;
++            if(WMStockVariant(stages,signature)) {
++                auto variant=key;
++                variant.program_id=ProgramContentId(stages);
++                std::string ignored;
++                out.wmEffect=MetalProgramCache::shared().pipelineFor(
++                    device,variant,stages,vertex_descriptor,pipeline_archive_root,&ignored);
++            }
++        }
++    }
+     if (desc.sort_owner && !desc.force_single_sample && sorting_sample_targets.contains(desc.target_key) && target_samples.contains(desc.target_key)) {
+         for (const auto count : {1u, target_samples.at(desc.target_key)}) {
+             if (out.sample_pipelines.contains(count)) continue;
+@@ -9295,6 +9311,8 @@
+                     i < impl.video_plane_active.size() && impl.video_plane_active[i] != 0;
+                 id<MTLRenderPipelineState> pipeline =
+                     pass.fetch_active ? pass.fetch_pipeline : planes_active ? pass.video_planes.pipeline : pass.pipeline;
++                if (mobile.simple && pass.wmEffect && desc.samples==1 && !planes_active && !pass.fetch_active)
++                    pipeline=pass.wmEffect;
+                 if (pipeline != open.pipeline) {
+                     [encoder setRenderPipelineState:pipeline];
+                     open.pipeline = pipeline;

@@ -1,0 +1,82 @@
+--- SceneWallpaper.cpp
++++ SceneWallpaper.cpp
+@@ -1068,7 +1068,11 @@
+         const bool in_window=sample.inside;
+ 
+         if (updater != nullptr) {
+-            updater->MouseInput(px, py);
++            // A touchscreen has no hovering mouse after release. Retain the
++            // real point for the release tick and for script event data.
++            if (in_window || buttons.down || buttons.released) updater->MouseInput(px, py);
++            else updater->MouseInput(-1.0, -1.0);
++            if (buttons.released) requestFrame();
+             updater->MouseButtonsInput(buttons.down | buttons.pressed);
+             updater->FrameBegin();
+         }
+--- WPShaderValueUpdater.cpp
++++ WPShaderValueUpdater.cpp
+@@ -402,6 +402,12 @@
+     // `cameraparallaxdelay: 0`) follows the cursor at once.
+     m_mousePosLast = m_mousePos;
+     m_mousePos     = m_mousePosInput;
++    // Pointer effects get an outside position. Do not draw a velocity
++    // streak to/from the edge or tilt the camera towards a missing finger.
++    const bool absent = m_mousePos[0] == -1.f && m_mousePos[1] == -1.f;
++    if (absent || (m_mousePosLast[0] == -1.f && m_mousePosLast[1] == -1.f))
++        m_mousePosLast = m_mousePos;
++    if (absent) m_mousePosInput = {0.5f, 0.5f};
+     const std::array<float, 2> target {
+         std::isfinite(m_mousePosInput[0]) ? std::clamp(m_mousePosInput[0], 0.0f, 1.0f)
+                                           : m_parallaxPos[0],
+--- MetalRender/MetalRender.mm
++++ MetalRender/MetalRender.mm
+@@ -14,6 +14,12 @@
+ #include "WMParticleSource.hpp"
+ #include "WMFrameBudget.hpp"
+ #include <atomic>
++extern "C" uint64_t owe_ios_pointer_activity(unsigned);
++extern "C" uint64_t owe_ios_spring_activity(unsigned);
++static std::atomic<uint64_t> wmPoseUpdates{0};
++extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_pose_updates() {
++    return wmPoseUpdates.load(std::memory_order_relaxed);
++}
+ static std::atomic<bool> wmBalanced{false};
+ static std::atomic<uint32_t> wmEffectCount{0};
+ extern "C" __attribute__((visibility("default"))) void owe_ios_set_balanced(bool value) {
+@@ -2459,6 +2465,10 @@
+     /// class of its own so "which target may be reused" is one rule with one
+     /// set of tests; only the resources it governs are Metal's.
+     render::StaticSubgraphCache           static_cache;
++    uint64_t wmPrevWrites = 0, wmPrevSteps = 0;
++    bool wmPosePending = false;
++    uint64_t wmPreviousEdge = 0;
++    double wmPoseUntil = -1;
+     std::optional<SceneOpening>            scene_opening;
+     std::vector<render::StaticPassSample> static_samples;
+     std::vector<uint8_t>                  static_skip;
+@@ -8627,6 +8637,25 @@
+                 desc.clear_color = { scene.clearColor[0], scene.clearColor[1], scene.clearColor[2], 1.0f };
+             }
+         }
++        // Refresh cached inputs of composite passes when a user script
++        // changes a pose and once more on the return to the resting pose.
++        const auto writes = owe_ios_pointer_activity(4);
++        const auto steps = owe_ios_spring_activity(0);
++        const auto edge = owe_ios_pointer_activity(0) + owe_ios_pointer_activity(2);
++        if (edge != impl.wmPreviousEdge) {
++            impl.wmPreviousEdge = edge;
++            impl.wmPoseUntil = scene.elapsingTime + 0.60;
++        }
++        const bool changedPose = scene.elapsingTime <= impl.wmPoseUntil &&
++            (writes != impl.wmPrevWrites || (writes && steps != impl.wmPrevSteps));
++        if (changedPose || impl.wmPosePending) {
++            impl.static_cache.InvalidateAll();
++            impl.present_gate.Invalidate();
++            wmPoseUpdates.fetch_add(1,std::memory_order_relaxed);
++        }
++        impl.wmPrevWrites = writes;
++        impl.wmPrevSteps = steps;
++        impl.wmPosePending = changedPose;
+         impl.planStaticSkips(scene, uniform_base);
+         // A frame that fails after the plan has already recorded this frame's
+         // signatures must not leave those signatures behind: the next frame

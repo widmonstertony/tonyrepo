@@ -1,0 +1,88 @@
+--- miniaudio-wrapper.hpp
++++ miniaudio-wrapper.hpp
+@@ -28,11 +28,18 @@
+ #define MINIAUDIO_IMPLEMENTATION
+ #include <miniaudio.h>
+ 
++#include "WMOutputRamp.hpp"
++#include <chrono>
++#include <thread>
++static std::atomic<uint64_t> wm_active_outputs{0}, wm_completed_fades{0}, wm_fade_timeouts{0};
+ // WallpaperMachine iOS: count output activity without capturing audio.
+ // Never allocate, log, or take a lock from this probe.
+ static std::atomic<uint64_t> wm_output_callbacks{0}, wm_signal_callbacks{0}, wm_mounted_channels{0};
+ static_assert(std::atomic<uint64_t>::is_always_lock_free);
+ extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_audio_activity(unsigned field) {
++    if (field==3) return wm_active_outputs.load(std::memory_order_acquire);
++    if (field==4) return wm_completed_fades.load(std::memory_order_relaxed);
++    if (field==5) return wm_fade_timeouts.load(std::memory_order_relaxed);
+     if (field==1) return wm_signal_callbacks.load(std::memory_order_relaxed);
+     if (field==2) return wm_mounted_channels.load(std::memory_order_relaxed);
+     return wm_output_callbacks.load(std::memory_order_relaxed);
+@@ -88,6 +95,15 @@
+     }
+     void Stop() {
+         std::lock_guard<std::mutex> control { m_control_mutex };
++        // Pause runs on the engine control looper. Keep mixing until the
++        // signal reaches zero, with a deadline for interrupted audio routes.
++        if (m_counted && IsStarted() && m_running.load(std::memory_order_relaxed)) {
++            m_ramp.fadeOut();
++            auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(100);
++            while (!m_ramp.drained() && std::chrono::steady_clock::now()<deadline)
++                std::this_thread::sleep_for(std::chrono::milliseconds(1));
++            (m_ramp.drained()?wm_completed_fades:wm_fade_timeouts).fetch_add(1,std::memory_order_relaxed);
++        }
+         m_running.store(false, std::memory_order_relaxed);
+         UpdateOutputLocked();
+     }
+@@ -171,6 +187,13 @@
+         }
+         UnmountAllLocked();
+         ma_device_uninit(&m_device); // always do it
++        TrackOutput(false);
++    }
++    void TrackOutput(bool active) {
++        if (active == m_counted) return;
++        m_counted=active;
++        if (active) wm_active_outputs.fetch_add(1,std::memory_order_release);
++        else wm_active_outputs.fetch_sub(1,std::memory_order_release);
+     }
+     void UnmountAllLocked() {
+         std::unique_lock<std::mutex> lock { m_mutex };
+@@ -188,14 +211,19 @@
+                           m_volume.load(std::memory_order_acquire) > 0.0f;
+         const bool started = IsStarted();
++        if (!started) TrackOutput(false); // route may have stopped outside our control
+         if (want && ! started) {
++            m_ramp.start(m_device.sampleRate);
+             if (ma_device_start(&m_device) != MA_SUCCESS) {
+                 LOG_ERROR("can't start sound device");
+             } else {
++                TrackOutput(m_device.pContext && m_device.pContext->backend==ma_backend_coreaudio);
+                 m_starts.fetch_add(1, std::memory_order_relaxed);
+             }
+         } else if (! want && started) {
+             if (ma_device_stop(&m_device) != MA_SUCCESS) {
+                 LOG_ERROR("can't stop sound device");
++            } else {
++                TrackOutput(false);
+             }
+         }
+     }
+@@ -222,6 +250,7 @@
+             return;
+         MixStreams(dst, frameCount, width);
+         if (m_device.pContext && m_device.pContext->backend == ma_backend_coreaudio) {
++            m_ramp.process(dst, frameCount, width);
+             wm_output_callbacks.fetch_add(1, std::memory_order_relaxed);
+             for (std::size_t i=0; i<width*frameCount; ++i) {
+                 if (dst[i]>0.00001f || dst[i]<-0.00001f) {
+@@ -266,6 +295,8 @@
+     }
+ 
+ private:
++    WMOutputRamp m_ramp;
++    bool m_counted { false }; // guarded by m_control_mutex
+     ma_context*       m_context { nullptr };
+     ma_device         m_device {}; // must init c struct
+     std::mutex        m_mutex;     // for operating channel vector

@@ -1,0 +1,22 @@
+@main struct Demo: App {
+    @State var hits = 0
+    @State var opens = 0
+    let item = WorkshopItem(id:"42",title:"很长的动态壁纸标题 Long Title Long Title Long Title",creator:"测试作者",summary:"",previewURL:nil,tags:["Video"],size:123456789,subscriptions:1)
+    var body: some Scene {
+        WindowGroup {
+            if ProcessInfo.processInfo.environment["LIBRARY"] != nil {
+                TestLibrary()
+            } else {
+            VStack {
+                Text("hits=\(hits) opens=\(opens)")
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 248), spacing: 16)]) {
+                        WorkshopItemCard(item:item, downloadState:nil, installedEntry:hits>=3 ? sample(0) : nil, isSignedIn:true, onDownload:{hits+=1},onCancel:{},onOpenInstalled:{_ in opens+=1},onOpenCollection:{})
+                        WallpaperPoster { Color.red.frame(width:1200,height:1400) }
+                    }.padding()
+                }
+            }.frame(width:CGFloat(Double(ProcessInfo.processInfo.environment["WIDTH"] ?? "375")!))
+            }
+        }
+    }
+}

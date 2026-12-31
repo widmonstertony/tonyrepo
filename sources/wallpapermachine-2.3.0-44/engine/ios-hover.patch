@@ -1,0 +1,17 @@
+--- SceneWallpaper.cpp
++++ SceneWallpaper.cpp
+@@ -1068,11 +1068,10 @@
+         const bool in_window=sample.inside;
+ 
+         if (updater != nullptr) {
+-            // A touchscreen has no hovering mouse after release. Retain the
+-            // real point for the release tick and for script event data.
+-            if (in_window || buttons.down || buttons.released) updater->MouseInput(px, py);
++            // Visual hover outlives a tap, never a cancelled gesture.
++            if (sample.visual) updater->MouseInput(px, py);
+             else updater->MouseInput(-1.0, -1.0);
+-            if (buttons.released) requestFrame();
++            if (buttons.released || (!in_window && sample.visual)) requestFrame();
+             updater->MouseButtonsInput(buttons.down | buttons.pressed);
+             updater->FrameBegin();
+         }
