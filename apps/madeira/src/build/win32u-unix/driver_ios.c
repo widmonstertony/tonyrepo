@@ -191,9 +191,62 @@ static unsigned int encode_touch_axis(int coordinate, int start, int end)
 
 
 void winios_drv_post_mouse(int,int,unsigned,unsigned,HWND);
-void winios_drv_sky_touch(int x,int y,unsigned phase,unsigned id)
+/* The compositor's launcher crop is unrelated to a fullscreen Vulkan
+ * swapchain. Resolve the normalized Metal point against the target captured
+ * on DOWN. MPay and the platform keep their desktop coordinates. */
+static int ios_sky_axis(int fraction, int start, int end)
+{
+    LONGLONG size = (LONGLONG)end - start;
+    if (size <= 0 || fraction <= 0) return start;
+    if (fraction >= 16777216) return end - 1;
+    return start + (int)((size * fraction) >> 24);
+}
+
+static int tony_class_is(HWND h, const WCHAR *target, int len);
+static HWND stage_game, stage_fever;
+int winpad_sky_candidate(HWND hwnd)
+{
+    const char *opt = getenv("TONY_STAGE_SKY");
+    return getenv("MADEIRA_FEVER_SMALL_MAP") && (!opt || *opt!='0') &&
+           winios_is_sky_process() && tony_class_is(hwnd,u"TgcMainWindow",13);
+}
+void winpad_stage_commit(HWND hwnd)
+{
+    __atomic_store_n(&stage_game,hwnd,__ATOMIC_RELEASE);
+}
+static BOOL stage_is_sky(HWND hwnd)
+{
+    DWORD pid=0;
+    return hwnd && get_window_thread(hwnd,&pid) && pid &&
+           pid==__atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE);
+}
+int winpad_stage_owned(HWND hwnd)
+{
+    return __atomic_load_n(&stage_game,__ATOMIC_ACQUIRE) && stage_is_sky(hwnd);
+}
+/* Runs only on a Wine event pump. Keep an active login dialog in front of
+ * its owner. Showing the minimized launcher must not steal game focus. */
+void winpad_drv_focus(unsigned target)
+{
+    HWND game=__atomic_load_n(&stage_game,__ATOMIC_ACQUIRE);
+    HWND fever=__atomic_load_n(&stage_fever,__ATOMIC_ACQUIRE);
+    HWND hwnd=target==1 ? game : fever;
+    if (!hwnd || !get_window_thread(hwnd,NULL)) return;
+    if (target!=1 && !tony_class_is(hwnd,u"Qt5152QWindowIcon",17)) return;
+    if (target==1 && !stage_is_sky(hwnd)) return;
+    if (get_window_long(hwnd,GWL_STYLE)&WS_MINIMIZE)
+        NtUserShowWindowAsync(hwnd,target==2 ? SW_SHOWNOACTIVATE : SW_RESTORE);
+    if (target==2) return;
+    HWND fg=NtUserGetForegroundWindow();
+    if (fg && stage_is_sky(fg)==(target==1) && is_window_visible(fg)) return;
+    HWND popup=NtUserGetLastActivePopup(hwnd);
+    if (popup && popup!=hwnd && is_window_visible(popup) && stage_is_sky(popup)==(target==1)) hwnd=popup;
+    NtUserSetForegroundWindow(hwnd);
+}
+void winios_drv_sky_touch(int x,int y,unsigned phase,unsigned id,int fx,int fy)
 {
     static HWND targets[10];
+    static BOOL native[10];
     static const UINT msgs[] = { WM_POINTERDOWN, WM_POINTERUPDATE, WM_POINTERUP };
     INPUT input = {0};
     RECT r;
@@ -201,15 +254,33 @@ void winios_drv_sky_touch(int x,int y,unsigned phase,unsigned id)
     UINT slot=id-0x5300;
     DWORD pid=0;
     if (slot>=10 || phase>2) return;
-    if (phase==0) targets[slot]=NtUserGetForegroundWindow();
+    if (phase==0) {
+        targets[slot]=NtUserGetForegroundWindow();
+        HWND game=__atomic_load_n(&stage_game,__ATOMIC_ACQUIRE);
+        if (game && !stage_is_sky(targets[slot])) targets[slot]=game;
+    }
     hwnd=targets[slot];
     if (phase==2) targets[slot]=0;
     if (!hwnd || !get_window_thread(hwnd,&pid)) return;
-    if (pid!=__atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE) || ios_mpay_window(hwnd)) {
-        /* A launcher window still needs primary tap-to-click. */
+    /* NtUniSdkCWebViewWindow belongs to Sky too. Only the actual game
+     * surface consumes native contacts. Keep the DOWN route through UP. */
+    if (!phase)
+        native[slot] = pid==__atomic_load_n(&ios_sky_pid,__ATOMIC_ACQUIRE) &&
+                       !ios_mpay_window(hwnd) && tony_class_is(hwnd,u"TgcMainWindow",13);
+    if (!native[slot]) {
+        /* Login WebViews and the launcher need primary tap-to-click. */
         if (!slot) winios_drv_post_mouse(x,y,MOUSEEVENTF_ABSOLUTE|MOUSEEVENTF_MOVE|
             (phase==0 ? MOUSEEVENTF_LEFTDOWN : phase==2 ? MOUSEEVENTF_LEFTUP : 0),0,NULL);
         return;
+    }
+    if (fx >= 0 && fy >= 0)
+    {
+        struct window_rects rects;
+        if (get_window_rects(hwnd, COORDS_SCREEN, &rects, 0) && !IsRectEmpty(&rects.client))
+        {
+            x = ios_sky_axis(fx, rects.client.left, rects.client.right);
+            y = ios_sky_axis(fy, rects.client.top, rects.client.bottom);
+        }
     }
     r=get_virtual_screen_rect(0, MDT_DEFAULT);
     input.type=INPUT_HARDWARE;
@@ -1350,6 +1421,34 @@ void tony_mpay_focus(HWND hwnd)
     tony_open_keyboard();
 }
 
+/* Only the original MAGES launcher in desktop mode. Never read edit controls.
+ * Track its lifetime separately from game windows and child controls. */
+extern void winpad_launcher_frame(HWND,HWND,int,int,int,int);
+static HWND sg_launcher;
+static void winpad_sg_dialog(HWND hwnd, const RECT *v, int visible)
+{
+    HWND owner = __atomic_load_n(&sg_launcher, __ATOMIC_ACQUIRE);
+    if (!visible)
+    {
+        if (owner == hwnd && __atomic_compare_exchange_n(&sg_launcher,&owner,NULL,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+            winpad_launcher_frame(hwnd,NULL,0,0,0,0);
+        return;
+    }
+    if (v->right-v->left < 380 || v->bottom-v->top < 240 ||
+        (get_window_long(hwnd,GWL_STYLE) & WS_CHILD) || !tony_class_is(hwnd,u"#32770",6)) return;
+    if (owner != hwnd)
+    {
+        WCHAR title[64];
+        int n=NtUserInternalGetWindowText(hwnd,title,ARRAY_SIZE(title));
+        if (n < 13 || wcsnicmp(title,u"STEINS;GATE 0",13) ||
+            (n>13 && title[13]!=' ')) return;
+        const char *mode=getenv("MADEIRA_SG_LAUNCHER_FIT");
+        if (!mode || strcmp(mode,"1")) return;
+        __atomic_store_n(&sg_launcher,hwnd,__ATOMIC_RELEASE);
+    }
+    winpad_launcher_frame(hwnd,get_desktop_window(),v->left,v->top,v->right-v->left,v->bottom-v->top);
+}
+
 static void tony_fever_bounds(HWND hwnd, const RECT *win, int visible)
 {
     extern void tony_fever_view(HWND,int,int,int,int);
@@ -1357,6 +1456,7 @@ static void tony_fever_bounds(HWND hwnd, const RECT *win, int visible)
     if (!visible) { tony_fever_view(hwnd,0,0,0,0); return; }
     if (win->right-win->left<900 || win->bottom-win->top<530 ||
         !tony_class_is(hwnd,u"Qt5152QWindowIcon",17)) return;
+    if (win->right-win->left>=1200) __atomic_store_n(&stage_fever,hwnd,__ATOMIC_RELEASE);
     RECT box=*win, region;
     HRGN shape=NtGdiCreateRectRgn(0,0,0,0);
     if (shape)
@@ -1949,6 +2049,7 @@ static void winios_drv_window_pos_changed( HWND hwnd, HWND insert_after, HWND ow
          * Wine has already updated WS_VISIBLE before this callback; include
          * its parent chain so a hidden browser's child Metal layer stays hidden. */
         int visible = is_window_visible( hwnd ) && !IsRectEmpty( v ) && !(swp_flags & SWP_HIDEWINDOW);
+        if (desktop && frame_valid) winpad_sg_dialog(hwnd,v,visible);
         if (!desktop && frame_valid) tony_fever_bounds(hwnd,&rects.window,visible);
         if (frame_valid)
             winios_window_frame( hwnd, v->left, v->top, v->right - v->left, v->bottom - v->top, visible,
@@ -3144,6 +3245,11 @@ static BOOL load_desktop_driver( HWND hwnd )
 static void winios_drv_destroy_window( HWND hwnd )
 {
     tony_close_alert(hwnd);
+    HWND old=hwnd;
+    __atomic_compare_exchange_n(&stage_game,&old,NULL,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED);
+    old=hwnd;
+    __atomic_compare_exchange_n(&stage_fever,&old,NULL,0,__ATOMIC_ACQ_REL,__ATOMIC_RELAXED);
+    winpad_sg_dialog(hwnd,NULL,0);
     tony_fever_bounds(hwnd,NULL,0);
     ios_display_follow_window_gone( hwnd );
     if (winios_pDestroyWindow) winios_pDestroyWindow( hwnd );

@@ -156,6 +156,9 @@ extension LibraryCoverCache.Source {
 
     /// The game's wide art from Steam, kept with the covers: same memory limit, same disk folder.
     @MainActor static func hero(_ entry: LibraryEntry) -> Self? {
+        if let file = StoreArt.hero(entry) {
+            return Self(key: "banner-v2-" + file.deletingPathExtension().lastPathComponent, file: file)
+        }
         guard FluxLook.hasHero(entry), let id = entry.steamID ?? entry.steamAppID else { return nil }
         return Self(key: "hero-\(id)", urls: steamAssets(id, { $0.libraryHero }, legacy: "library_hero.jpg"))
     }

@@ -244,6 +244,22 @@ void *madeira_vulkan_layer_acquire(void *hwnd) {
         CAMetalLayer *layer = winios_vulkan_layer_for_hwnd(hwnd);
         return layer ? (void *)CFBridgingRetain(layer) : NULL;
     }
+    extern int winpad_sky_candidate(void *);
+    extern void *winpad_stage_layer(uintptr_t);
+    extern void winpad_stage_commit(void *);
+    if (hwnd && winpad_sky_candidate(hwnd)) {
+        __block void *retained = NULL;
+        void (^make)(void) = ^{ retained = winpad_stage_layer((uintptr_t)hwnd); };
+        if (NSThread.isMainThread) make();
+        else dispatch_sync(dispatch_get_main_queue(), make);
+        if (retained) {
+            winpad_stage_commit(hwnd);
+            winios_note_swapchain_hwnd(hwnd);
+            winios_note_game_metal_hwnd(hwnd);
+            fprintf(stderr,"[winpad-stage] dedicated Vulkan layer hwnd=%p layer=%p\n",hwnd,retained);
+            return retained;
+        }
+    }
     if (hwnd) return (void *)my_view_create_metal_view((macdrv_view)hwnd, NULL);
     pthread_mutex_lock(&g_lock);
     void *retained = g_layer ? (void *)CFBridgingRetain(g_layer) : NULL;

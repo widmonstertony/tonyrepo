@@ -74,6 +74,13 @@ enum StoreArt {
         return localPoster(entry.relativePath)
     }
 
+    // Like the poster, only supply a local banner when the user has not
+    // chosen a cover or matched an account. No change to launch identity.
+    static func hero(_ entry: LibraryEntry) -> URL? {
+        guard let name = defaultPoster(entry), name == "local-sky" || name == "local-fever" else { return nil }
+        return bundled(name + "-hero", "jpg")
+    }
+
     static func cover(_ entry: LibraryEntry) -> URL? {
         defaultPoster(entry).flatMap { bundled($0, "jpg") }
     }

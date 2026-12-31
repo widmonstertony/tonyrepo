@@ -42,7 +42,9 @@ void winios_post_touch_up(int x, int y);
 /* Key press bridge (VK codes: RETURN=0x0D SPACE=0x20 ESCAPE=0x1B).
  * down=1 press, down=0 release. */
 int winios_sky_touch_active(void);
-void winios_post_sky_touch(int x, int y, unsigned phase, unsigned id);
+void winpad_stage_overlay(void *layer);
+void winpad_scene_focus(unsigned target);
+void winios_post_sky_touch(int x, int y, unsigned phase, unsigned id, int fx, int fy);
 void winios_post_key(int vk, int down);
 
 /* Text-only paste: one Unicode scalar, optionally represented by a US-layout

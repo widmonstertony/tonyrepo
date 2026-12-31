@@ -916,7 +916,8 @@ static void winios_request_game_size(void *hwnd, int cw, int ch) {
 #define WINIOS_EV_MOUSE 0
 #define WINIOS_EV_KEY   1
 #define WINIOS_EV_SKY 3
-extern void winios_drv_sky_touch(int, int, unsigned, unsigned);
+#define WINIOS_EV_STAGE 4
+extern void winios_drv_sky_touch(int, int, unsigned, unsigned, int, int);
 #define WINIOS_EV_TEXT  2
 #define KEYEVENTF_KEYUP 0x0002
 typedef struct {
@@ -924,6 +925,7 @@ typedef struct {
     int x, y;                /* mouse: coords; key: x = virtual-key code */
     unsigned int flags;      /* mouse: MOUSEEVENTF_*; key: KEYEVENTF_* */
     unsigned int data;       /* mouse: mouseData (wheel delta) */
+    int sky_fx, sky_fy; /* normalized Metal coordinates, -1 for desktop */
 } winios_input_event_t;
 
 static struct {
@@ -985,7 +987,7 @@ static int winios_ev_is_up(unsigned int type, unsigned int flags) {
     if (type == WINIOS_EV_MOUSE) return (flags & (0x4u | 0x10u | 0x40u | 0x100u)) != 0; /* L/R/M/X up */
     return 0;
 }
-static void winios_q_push_ev(unsigned int type, int x, int y, unsigned int flags, unsigned int data) {
+static void winios_q_push_point(unsigned int type, int x, int y, unsigned int flags, unsigned int data, int fx, int fy) {
     static int keep = -1;
     static unsigned dropped_logged;
     if (keep < 0) { const char *k = getenv("MADEIRA_QUEUE_KEEP_UPS"); keep = !(k && k[0] == '0'); }
@@ -1013,7 +1015,7 @@ static void winios_q_push_ev(unsigned int type, int x, int y, unsigned int flags
         next = (g_input_q.head + 1) % WINIOS_RING_SIZE;
     }
     if (next != g_input_q.tail) {
-        g_input_q.buf[g_input_q.head] = (winios_input_event_t){type, x, y, flags, data};
+        g_input_q.buf[g_input_q.head] = (winios_input_event_t){type, x, y, flags, data, fx, fy};
         g_input_q.head = next;
     } else if (dropped_logged < 5) {
         dropped_logged++;
@@ -1022,8 +1024,14 @@ static void winios_q_push_ev(unsigned int type, int x, int y, unsigned int flags
     pthread_mutex_unlock(&g_input_q.lock);
 }
 
-void winios_post_sky_touch(int x, int y, unsigned phase, unsigned id) {
-    winios_q_push_ev(WINIOS_EV_SKY, x, y, phase, id);
+static void winios_q_push_ev(unsigned int type, int x, int y, unsigned int flags, unsigned int data) {
+    winios_q_push_point(type, x, y, flags, data, -1, -1);
+}
+void winpad_scene_focus(unsigned target) {
+    winios_q_push_ev(WINIOS_EV_STAGE,0,0,target,0);
+}
+void winios_post_sky_touch(int x, int y, unsigned phase, unsigned id, int fx, int fy) {
+    winios_q_push_point(WINIOS_EV_SKY, x, y, phase, id, fx, fy);
 }
 static void winios_game_cursor_touch(int x, int y);   /* cursor section, below */
 
@@ -1102,8 +1110,14 @@ static BOOL winios_drain_input(void) {
             drained = TRUE;
             continue; /* Clipboard contents must not enter the input log. */
         }
+        if (e.type == WINIOS_EV_STAGE) {
+            extern void winpad_drv_focus(unsigned);
+            winpad_drv_focus(e.flags);
+            drained = TRUE;
+            continue;
+        }
         if (e.type == WINIOS_EV_SKY) {
-            winios_drv_sky_touch(e.x, e.y, e.flags, e.data);
+            winios_drv_sky_touch(e.x, e.y, e.flags, e.data, e.sky_fx, e.sky_fy);
             drained = TRUE;
             continue;
         }
@@ -1197,6 +1211,19 @@ static NSHashTable<CAMetalLayer *> *g_vulkan_layers; /* weak identities; main th
 static NSMutableDictionary<NSNumber *, NSValue *> *g_client_rects;      /* hwnd → client px rect */
 static NSNumber *g_game_input_key;       /* HWND using the fullscreen game layer */
 static BOOL g_game_input_hidden;
+/* Game dialogs share the game scene's pixel coordinates and transform.
+ * Never place them in the launcher's independently scaled desktop. */
+static CALayer *stageOverlay;
+static NSMutableSet<NSNumber *> *stageWindows;
+void winpad_stage_overlay(void *layer) {
+    stageOverlay=(__bridge CALayer *)layer;
+    stageWindows=layer ? [NSMutableSet new] : nil;
+}
+static void stagePlace(NSNumber *key, CALayer *l) {
+    if (!stageOverlay || !l || ![stageWindows containsObject:key]) return;
+    if (l.superlayer!=stageOverlay) [stageOverlay addSublayer:l];
+    l.frame=g_px_rects[key].CGRectValue;
+}
 /* Desktop fit state (winios_desktop_fit below), main thread only. */
 static NSNumber *g_fit_key;
 static CGRect g_fit_client_px;   /* the window's client rect, desktop px */
@@ -1207,7 +1234,10 @@ static void winios_metal_hud_pick(void);   /* MADEIRA_METAL_HUD_MAIN, below */
 /* Surfaces are 128px-aligned (win32u), usually LARGER than the window.
  * Crop the layer contents to the window's actual size or everything
  * stretches/squashes. Main thread only. */
+static void sgStyleWindow(NSNumber *key,CALayer *layer);
 static void winios_apply_contents_rect(NSNumber *key, CALayer *l) {
+    sgStyleWindow(key,l);
+    stagePlace(key,l);
     NSValue *sv = g_surf_sizes[key], *rv = g_px_rects[key];
     if (!sv || !rv) return;
     CGSize surf = sv.CGSizeValue;
@@ -1313,6 +1343,10 @@ static CGPoint g_desk_origin;            /* desktop (0,0) in view pt (letterbox 
 static CGRect g_desk_rect;
 static BOOL g_desk_rect_set;
 #define WINIOS_PX_TO_PT_Y (g_px_to_pt_y > 0 ? g_px_to_pt_y : g_px_to_pt)
+static HWND sgLauncher;
+static NSNumber *sgBackdrop;
+static CGRect sgFrame;
+static BOOL sgFocused;
 static CGRect tonyFeverRect, tonyFeverOuter;
 static int tonyFeverSamples;
 static HWND tonyFeverOwner;
@@ -1326,6 +1360,84 @@ static CGRect winios_layer_rect(int x, int y, int w, int h) {
 
 /* main thread only. Sizes the compositor to the presentation frame and
  * aspect-fits the wine desktop inside it; repositions existing layers. */
+extern int winpad_stage_main(uintptr_t);
+/* A presentation layer for the verified 570x389 ZHC dialog. Wine still owns
+ * focus, keyboard navigation, pointer hits, disabled state and modal windows.
+ * Leave a transparent aperture over the live illustration. No game assets
+ * are stored or bundled. Render the chrome once at display resolution. */
+static CALayer *sgChrome;
+static CALayer *sgMatte;
+static void sgDropMatte(void) {
+    [sgMatte removeFromSuperlayer];
+    sgMatte = nil;
+}
+static void sgClearChrome(void) {
+    [sgChrome removeFromSuperlayer];
+    sgChrome=nil;
+}
+static void sgStyleWindow(NSNumber *key,CALayer *layer) {
+    if (!sgLauncher || key.unsignedLongLongValue!=(uintptr_t)sgLauncher) return;
+    if (!sgFocused || sgFrame.size.width!=570 || sgFrame.size.height!=389 ||
+        !getenv("MADEIRA_GAME_LOCALE") || strcmp(getenv("MADEIRA_GAME_LOCALE"),"zh-CN") ||
+        (getenv("MADEIRA_SG_CLASSIC") && !strcmp(getenv("MADEIRA_SG_CLASSIC"),"1"))) {
+        sgClearChrome();
+        return;
+    }
+    if (sgChrome && sgChrome.superlayer==layer) {
+        sgChrome.frame=layer.bounds;
+        return;
+    }
+    sgClearChrome();
+    UIGraphicsImageRendererFormat *fmt=[UIGraphicsImageRendererFormat defaultFormat];
+    fmt.scale=4;
+    fmt.opaque=NO;
+    UIGraphicsImageRenderer *renderer=[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(570,389) format:fmt];
+    UIImage *chrome=[renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        UIColor *bg=[UIColor colorWithRed:0.067 green:0.075 blue:0.094 alpha:1];
+        UIColor *tile=[UIColor colorWithRed:0.128 green:0.14 blue:0.17 alpha:1];
+        UIColor *amber=[UIColor colorWithRed:1 green:0.70 blue:0.33 alpha:1];
+        UIColor *secondary=[UIColor colorWithWhite:0.72 alpha:1];
+        [bg setFill]; UIRectFill(CGRectMake(0,0,570,389));
+        void (^label)(NSString*,CGFloat,CGFloat,CGFloat,CGFloat,UIColor*) =
+        ^(NSString *text,CGFloat x,CGFloat y,CGFloat pt,CGFloat weight,UIColor *color){
+            [text drawAtPoint:CGPointMake(x,y) withAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:pt weight:weight],
+                                                            NSForegroundColorAttributeName:color}];
+        };
+        void (^icon)(NSString*,CGFloat,CGFloat,CGFloat,UIColor*)=^(NSString *name,CGFloat x,CGFloat y,CGFloat pt,UIColor *tint){
+            UIImage *im=[[UIImage systemImageNamed:name withConfiguration:
+                [UIImageSymbolConfiguration configurationWithPointSize:pt weight:UIImageSymbolWeightMedium]]
+                imageWithTintColor:tint renderingMode:UIImageRenderingModeAlwaysOriginal];
+            [im drawAtPoint:CGPointMake(x-im.size.width*.5,y-im.size.height*.5)];
+        };
+        label(@"STEINS;GATE",20,15,18,UIFontWeightBold,UIColor.whiteColor);
+        label(@"0",147,15,18,UIFontWeightBold,amber);
+        icon(@"xmark",557,14,10,secondary);
+        label(@"游戏设置",22,151,11,UIFontWeightMedium,secondary);
+        NSArray *names=@[@"开始游戏",@"触控板设置",@"画面设置",@"退出启动器"];
+        NSArray *symbols=@[@"play.fill",@"hand.point.up.left",@"display",@"power"];
+        const int tops[]={57,178,239,299};
+        for (int i=0;i<4;i++){
+            CGFloat mid=tops[i]+23;
+            UIColor *ink=i==0?bg:(i==3?secondary:UIColor.whiteColor);
+            [(i==0?amber:tile) setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(20,tops[i]+1,159,44) cornerRadius:10] fill];
+            icon(symbols[i],41,mid,13,ink);
+            label(names[i],59,mid-9,14,i==0?UIFontWeightSemibold:UIFontWeightMedium,ink);
+            if (i==1 || i==2) icon(@"chevron.right",163,mid,9,secondary);
+        }
+        icon(@"gamecontroller.fill",29,366,12,secondary);
+        label(@"Tony WinPad",42,359,11,UIFontWeightMedium,secondary);
+        CGContextRef c=ctx.CGContext;
+        CGContextSetBlendMode(c,kCGBlendModeClear);
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(191,42,366,284) cornerRadius:11] fill];
+    }];
+    sgChrome=[CALayer layer];
+    sgChrome.contents=(__bridge id)chrome.CGImage;
+    sgChrome.frame=layer.bounds;
+    [layer addSublayer:sgChrome];
+    fprintf(stderr,"[sg-chrome] native launcher controls, guest input preserved\n");
+}
+
 static void winios_layout_compositor(void) {
     if (!g_compositor_view) return;
     UIWindow *win = g_compositor_view.superview ? (UIWindow *)g_compositor_view.superview : nil;
@@ -1365,11 +1477,33 @@ static void winios_layout_compositor(void) {
     }
     // The Qt frame includes a transparent shadow. Fit its real window
     // region, keeping all dialogs in the same guest coordinate system.
-    if (!on_tv && tonyFeverOwner && !CGRectIsEmpty(tonyFeverRect) && !CGRectIsEmpty(frame)) {
+    // A Sky Vulkan presentation replaces the shared Metal host. Use the
+    // same guest rect for desktop input and SDK overlays during the game.
+    BOOL skySurface = g_game_input_key && !g_game_input_hidden &&
+        g_game_input_key.unsignedLongLongValue != (uintptr_t)tonyFeverOwner && winios_sky_touch_active();
+    if (!on_tv && !skySurface && tonyFeverOwner && !CGRectIsEmpty(tonyFeverRect) && !CGRectIsEmpty(frame)) {
         g_px_to_pt=frame.size.width/tonyFeverRect.size.width;
         g_px_to_pt_y=frame.size.height/tonyFeverRect.size.height;
         g_desk_origin=CGPointMake(-tonyFeverRect.origin.x*g_px_to_pt,-tonyFeverRect.origin.y*g_px_to_pt_y);
         fit=CGSizeMake(desk_w*g_px_to_pt,desk_h*g_px_to_pt_y);
+    }
+    /* Uniform scale. The inverse input path uses these same values. Only
+     * fade the Wine desktop itself, never the launcher or its modal dialogs. */
+    BOOL sgFit = sgLauncher && !on_tv && !g_comp_game && !CGRectIsEmpty(frame) &&
+                 !CGRectIsEmpty(sgFrame) && !g_game_input_key;
+    if (sgFit) {
+        CGFloat factor = MIN(frame.size.width / sgFrame.size.width,
+                             frame.size.height / sgFrame.size.height) * 0.94;
+        g_px_to_pt = factor;
+        g_px_to_pt_y = 0;
+        g_desk_origin = CGPointMake(frame.size.width * 0.5 - CGRectGetMidX(sgFrame) * factor,
+                                    frame.size.height * 0.5 - CGRectGetMidY(sgFrame) * factor);
+        fit = CGSizeMake(desk_w * factor, desk_h * factor);
+    }
+    if (sgFit || sgFocused) {
+        g_layers[sgBackdrop].opacity = sgFit ? 0 : 1;
+        g_desk_bg.opacity = sgFit ? 0 : 1;
+        sgFocused = sgFit;
     }
     g_desk_bg.frame = CGRectMake(g_desk_origin.x, g_desk_origin.y, fit.width, fit.height);
 
@@ -1379,6 +1513,8 @@ static void winios_layout_compositor(void) {
         CGRect r = g_px_rects[key].CGRectValue;
         if (l) l.frame = winios_layer_rect((int)r.origin.x, (int)r.origin.y,
                                            (int)r.size.width, (int)r.size.height);
+        if (l) sgStyleWindow(key,l);
+        stagePlace(key,l);
         winios_place_metal_layer(key);
     }
     fprintf(stderr, "[winios] compositor layout: frame=(%.0f,%.0f %.0fx%.0f) desk=%dx%d px_to_pt=%.3f\n",
@@ -1387,10 +1523,32 @@ static void winios_layout_compositor(void) {
     fflush(stderr);
 }
 
+void winpad_launcher_frame(HWND hwnd, HWND desktop,int x,int y,int w,int h) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!desktop && sgLauncher != hwnd) return;
+        CGRect next=CGRectMake(x,y,w,h);
+        if (desktop && sgLauncher == hwnd && CGRectEqualToRect(next,sgFrame)) return;
+        if (desktop) sgBackdrop=@((uintptr_t)desktop);
+        if (!desktop || sgLauncher!=hwnd) sgClearChrome();
+        sgLauncher=desktop ? hwnd : NULL;
+        sgFrame=next;
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        winios_layout_compositor();
+        [CATransaction commit];
+        if (!desktop) sgBackdrop=nil;
+        fprintf(stderr,"[launcher-fit] window %p %dx%d zoom %.3f\n",hwnd,w,h,(double)g_px_to_pt);
+    });
+}
+
 void tony_fever_view(HWND hwnd,int x,int y,int width,int height) {
     dispatch_async(dispatch_get_main_queue(), ^{
         CGRect next=CGRectMake(x,y,width,height);
         if (CGRectIsEmpty(next) && hwnd!=tonyFeverOwner) return;
+        // Qt's secondary 960x670 dialog must not take over the mapping of
+        // the already presenting 1299-wide launcher. Its own layer follows it.
+        if (tonyFeverOwner && hwnd!=tonyFeverOwner && tonyFeverOuter.size.width==1299 &&
+            width<1200 && g_game_input_key.unsignedLongLongValue==(uintptr_t)tonyFeverOwner) return;
         if (hwnd==tonyFeverOwner && CGRectEqualToRect(tonyFeverOuter,next)) return;
         tonyFeverOuter=next;
         tonyFeverSamples=0;
@@ -1398,6 +1556,10 @@ void tony_fever_view(HWND hwnd,int x,int y,int width,int height) {
         tonyFeverRect=next;
         // The 1.18 Qt client reserves 50px for its translucent outer shadow.
         if (width==1299 && (height==809 || height==751)) tonyFeverRect=CGRectInset(next,50,50);
+        if (width>=1200 && height>0) {
+            extern void tony_fever_relayout(void);
+            tony_fever_relayout();
+        }
         fprintf(stderr,"[fever-fit] hwnd=%p content=%d,%d %dx%d\n",hwnd,x,y,width,height);
         [CATransaction begin]; [CATransaction setDisableActions:YES];
         winios_layout_compositor();
@@ -1449,13 +1611,15 @@ int tony_fever_metal_frame(double width,double height,double *x,double *y,double
         g_game_input_key.unsignedLongLongValue!=(uintptr_t)tonyFeverOwner || width<1 || height<1) return 0;
     CGRect client=g_client_rects[g_game_input_key].CGRectValue;
     if (client.size.width<900 || client.size.height<480) return 0;
-    // The 1.18 Qt window has a 50px border and a 32px top inset.
-    CGFloat sx=0,top=0,bottom=0;
+    // Qt 1.18 renders 1152px of content in a 1299px backing surface.
+    // Its right border is wider than the left. Scale from guest pixels on
+    // every layout, including continuous Stage Manager window resizing.
+    CGFloat sx=0,right=0,top=0,bottom=0;
     if (fabs(client.size.width-1299)<2 && client.size.height>=750) {
-        sx=49; top=79; bottom=18;
+        sx=50; right=client.size.width-sx-1152; top=80; bottom=20;
     }
     CGRect visible=CGRectMake(client.origin.x+sx,client.origin.y+top,
-        client.size.width-sx*2,client.size.height-top-bottom);
+        client.size.width-sx-right,client.size.height-top-bottom);
     if (!CGRectEqualToRect(tonyFeverRect,visible)) {
         tonyFeverRect=visible;
         winios_layout_compositor();
@@ -1743,6 +1907,8 @@ static BOOL winios_cover_has_content(NSData *data, int sw, int sh, int stride, C
 
 /* main thread only. Removes the compositor view and every window layer. */
 static void winios_drop_compositor(const char *why) {
+    sgClearChrome();
+    sgLauncher = NULL; sgFocused = NO; sgBackdrop = nil; sgFrame = CGRectZero;
     g_game_input_key = nil;
     if (!g_compositor_view) return;
     winios_forget_cursor_layer();
@@ -1750,6 +1916,7 @@ static void winios_drop_compositor(const char *why) {
     [g_layers removeAllObjects];
     [g_px_rects removeAllObjects];
     [g_surf_sizes removeAllObjects];
+    sgDropMatte();
     [g_metal_layers removeAllObjects];
     [g_client_rects removeAllObjects];
     winios_cover_forget_all();
@@ -1795,12 +1962,20 @@ void winios_note_game_metal_hwnd(void *hwnd) {
     winios_request_game_size(hwnd, 0, 0);
     dispatch_async(dispatch_get_main_queue(), ^{
         NSNumber *key = @((uintptr_t)hwnd);
-        if (![g_game_input_key isEqual:key]) {
+        if (stageOverlay && hwnd && winpad_stage_main((uintptr_t)hwnd)) {
+            if (!g_game_metal) g_game_metal = [NSMutableSet new];
+            [g_game_metal addObject:key];
+            if (g_comp_game) (void)winios_game_window_shown(key);
+            return;
+        }
+        BOOL changed = ![g_game_input_key isEqual:key];
+        if (changed) {
             g_game_input_key = key;
             g_game_input_hidden = NO;
         }
-        if (getenv("MADEIRA_FEVER_SMALL_MAP") && hwnd==tonyFeverOwner) {
+        if (getenv("MADEIRA_FEVER_SMALL_MAP") && (changed || hwnd==tonyFeverOwner)) {
             extern void tony_fever_relayout(void);
+            if (changed && tonyFeverOwner) winios_layout_compositor();
             tony_fever_relayout();
         }
         if (!g_game_metal) g_game_metal = [NSMutableSet new];
@@ -2005,7 +2180,15 @@ static CALayer *winios_layer_for(HWND hwnd, bool create) {
 static void winios_remove_layer(HWND hwnd) {
     dispatch_async(dispatch_get_main_queue(), ^{
         NSNumber *key = @((uintptr_t)hwnd);
-        if ([g_game_input_key isEqual:key]) g_game_input_key = nil;
+        if (stageOverlay) {
+            extern void winpad_stage_end(uintptr_t);
+            [stageWindows removeObject:key];
+            winpad_stage_end((uintptr_t)hwnd);
+        }
+        if ([g_game_input_key isEqual:key]) {
+            g_game_input_key = nil;
+            if (tonyFeverOwner && winios_sky_touch_active()) winios_layout_compositor();
+        }
         [g_game_metal removeObject:key];
         [g_client_rects removeObjectForKey:key];
         /* cover-window: Wine reuses handle values, a new window must start clean */
@@ -2022,6 +2205,7 @@ static void winios_remove_layer(HWND hwnd) {
         CAMetalLayer *ml = g_metal_layers[key];
         if (ml) {
             [ml removeFromSuperlayer];
+            if ([g_fit_key isEqual:key]) sgDropMatte();
             [g_metal_layers removeObjectForKey:key];
             [g_client_rects removeObjectForKey:key];
             if (g_fit_key && [g_fit_key isEqual:key]) g_fit_key = nil;
@@ -2069,6 +2253,12 @@ static BOOL winios_desktop_fit(NSNumber *key, CAMetalLayer *ml, CGRect c) {
     CGRect desk = CGRectMake(0, 0, desk_w, desk_h);
     BOOL outside = desk_w > 0 && desk_h > 0 && c.size.width >= 64 && c.size.height >= 64
         && !CGRectContainsRect(CGRectInset(desk, -8, -8), c);
+    const char *profile = getenv("MADEIRA_SG_LAUNCHER_FIT");
+    BOOL cinema = profile && !strcmp(profile,"1") && !g_external_host &&
+                  !g_comp_game && c.size.width >= 640 && c.size.height >= 360 &&
+                  fabs(c.size.width / c.size.height - 16.0 / 9) < 0.005 &&
+                  !CGRectIsEmpty(g_compositor_view.bounds);
+    outside = outside || cinema;
     if (winios_desktop_fit_enabled() && winios_fit_shown_only() && g_layers[key].hidden) {   /* (hunt-desktop-windows) */
         if (g_fit_key && [g_fit_key isEqual:key]) {
             g_fit_key = nil;
@@ -2085,6 +2275,24 @@ static BOOL winios_desktop_fit(NSNumber *key, CAMetalLayer *ml, CGRect c) {
     CGSize sz = CGSizeMake(c.size.width * k, c.size.height * k);
     CGRect view = CGRectMake(g_desk_origin.x + (desk_w * g_px_to_pt - sz.width) / 2,
                              g_desk_origin.y + (desk_h * g_px_to_pt - sz.height) / 2, sz.width, sz.height);
+    if (cinema) {
+        // Keep the original client pixels and input mapping. Cover the
+        // GDI frame and desktop only underneath the actual game drawable.
+        CGRect bounds = g_compositor_view.bounds;
+        CGFloat fitK = MIN(bounds.size.width / c.size.width, bounds.size.height / c.size.height);
+        view = CGRectMake((bounds.size.width - c.size.width * fitK) * .5,
+                          (bounds.size.height - c.size.height * fitK) * .5,
+                          c.size.width * fitK, c.size.height * fitK);
+        if (!sgMatte) {
+            sgMatte = [CALayer layer];
+            sgMatte.backgroundColor = UIColor.blackColor.CGColor;
+        }
+        if (sgMatte.superlayer != ml.superlayer) {
+            [sgMatte removeFromSuperlayer];
+            [ml.superlayer insertSublayer:sgMatte below:ml];
+        }
+        sgMatte.frame = [ml.superlayer convertRect:bounds fromLayer:g_compositor_view.layer];
+    } else if (sgMatte && sgMatte.superlayer == ml.superlayer) sgDropMatte();
     ml.frame = [ml.superlayer convertRect:view fromLayer:g_compositor_view.layer];
     BOOL changed = !g_fit_key || ![g_fit_key isEqual:key] || !CGRectEqualToRect(g_fit_client_px, c);
     g_fit_key = key; g_fit_client_px = c; g_fit_view_pt = view;
@@ -2123,7 +2331,8 @@ static void winios_place_metal_layer(NSNumber *key) {
     ml.frame = CGRectMake((c.origin.x - w.origin.x) * s,
                           (c.origin.y - w.origin.y) * WINIOS_PX_TO_PT_Y,
                           c.size.width * s, c.size.height * WINIOS_PX_TO_PT_Y);
-    winios_desktop_fit(key, ml, c);
+    if (!winios_desktop_fit(key, ml, c) && sgMatte && sgMatte.superlayer == ml.superlayer)
+        sgDropMatte();
     if (vulkan) madeira_vulkan_layer_geometry(ml, ml.frame, c.size);
 }
 
@@ -2510,11 +2719,15 @@ void winios_window_frame(HWND hwnd, int x, int y, int w, int h, int visible,
     winios_request_game_size(hwnd, cw, ch);
     /* Here, not in the block below: the census asks win32u about the window,
      * which needs this Wine thread. No-op unless the app turned it on. */
+    extern int winpad_stage_owned(HWND);
+    BOOL inStage=winpad_stage_owned(hwnd);
     winios_census_note_frame(hwnd, x, y, w, h, visible);
     dispatch_async(dispatch_get_main_queue(), ^{
         winios_ensure_compositor();
         if (!g_compositor_view) return;
         NSNumber *key = @((uintptr_t)hwnd);
+        if (inStage) [stageWindows addObject:key];
+        else [stageWindows removeObject:key];
         if (!g_client_rects) g_client_rects = [NSMutableDictionary new];
         g_client_rects[key] = [NSValue valueWithCGRect:CGRectMake(cx, cy, cw, ch)];
         if ([g_game_input_key isEqual:key]) g_game_input_hidden = !visible;

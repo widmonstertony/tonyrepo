@@ -3,6 +3,7 @@
 // Madeira Converter Exception: see LICENSE-EXCEPTION.md
 
 import Foundation
+import CryptoKit
 
 /// (hunt-dock-start) One-time installs that never ran are offered again. Off: env.MADEIRA_HUNT_DOCK_START = 0.
 enum HuntDockStart {
@@ -67,14 +68,22 @@ enum SteamInstallScripts {
     /// Install scripts: .vdf files with a "Run Process" section in `folder` and up to
     /// `depth` levels below it (`registry`: a "Registry" section counts too). Symbolic
     /// links are not followed.
-    static func scripts(folder: URL, depth: Int = 1, registry: Bool = false) -> [URL] {
+    static func scripts(folder: URL, depth: Int = 1, registry: Bool = false, binaries: Bool = false) -> [URL] {
         var found: [URL] = []
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
         guard let items = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return [] }
         for item in items.sorted(by: { $0.path < $1.path }).prefix(500) {
             guard let values = try? item.resourceValues(forKeys: Set(keys)), values.isSymbolicLink != true else { continue }
             if values.isDirectory == true {
-                if depth > 0 { found += scripts(folder: item, depth: depth - 1, registry: registry) }
+                if depth > 0 {
+                    found += scripts(folder: item, depth: depth - 1, registry: registry, binaries: binaries)
+                } else if binaries && item.lastPathComponent.lowercased() == "binaries" {
+                    // <project>/Binaries/{Win64,Win32}/installscript.vdf. Stay
+                    // bounded and preserve the symlink checks at every level.
+                    found += scripts(folder: item, depth: 1, registry: registry)
+                        .filter { $0.lastPathComponent.lowercased() == "installscript.vdf" &&
+                                  ["win64","win32"].contains($0.deletingLastPathComponent().lastPathComponent.lowercased()) }
+                }
             } else if item.pathExtension.lowercased() == "vdf", (values.fileSize ?? .max) <= maxScriptBytes,
                       let contents = try? Data(contentsOf: item) {
                 let text = String(decoding: contents, as: UTF8.self)
@@ -422,6 +431,40 @@ enum SteamInstallRegistry {
         let now = Int(Date().timeIntervalSince1970)
         return try SteamInstallScripts.rewrite(hives: Set(values.map(\.hive)), prefix: prefix) { hive, text in
             Self.write(values.filter { $0.hive == hive }, in: text, now: now)
+        }
+    }
+}
+
+/// Steam Heat uses EA's media and browser helpers. Keep the shared prefix's
+/// global DLL selection and all existing per-program preferences intact.
+enum HeatEACompatibility {
+    static func values(app: Int) -> [SteamInstallValue] {
+        guard app == 1222680 else { return [] }
+        var values: [SteamInstallValue] = []
+        func add(_ exe: String, _ dll: String, _ value: String) {
+            values.append(SteamInstallValue(hive: .user,
+                key: "Software\\Wine\\AppDefaults\\\(exe)\\DllOverrides",
+                name: dll, data: .string(value), followsInstall: false))
+        }
+        for exe in ["EADesktop.exe", "EASteamLauncher.exe", "EASteamAuthHelper.exe", "EABackgroundService.exe"] {
+            add(exe, "winegstreamer", "")
+        }
+        for exe in ["EADesktop.exe", "EACefSubProcess.exe"] {
+            add(exe, "d3d11", "builtin")
+            add(exe, "dxgi", "builtin")
+        }
+        return values
+    }
+
+    @MainActor static func prepare(app: Int, prefix: URL) {
+        let defaults = values(app: app)
+        guard !defaults.isEmpty, MadeiraConfig.flag("MADEIRA_HEAT_EA_DEFAULTS"),
+              wine_process_is_running() == 0, wineserver_is_running() == 0 else { return }
+        do {
+            let count = try SteamInstallRegistry.write(defaults, prefix: prefix)
+            LogStore.shared.log("[heat-ea] new per-program DLL defaults=\(count)")
+        } catch {
+            LogStore.shared.log("[heat-ea] could not update Wine user registry: \(error)", level: .error)
         }
     }
 }
@@ -775,7 +818,12 @@ enum DockInstallScripts {
                 let exe = expand(raw, installDir: installDir)
                 let lower = exe.lowercased()
                 guard exe.count > 3, exe.hasPrefix("C:\\"), !exe.contains("%"), !exe.contains("\""),
-                      !exe.contains(".."), lower.hasSuffix(".exe") || lower.hasSuffix(".msi") else { continue }
+                      !exe.contains(".."), !exe.contains("\r"), !exe.contains("\n"),
+                      lower.hasSuffix(".exe") || lower.hasSuffix(".msi") ||
+                      (lower.hasSuffix("\\install_pspc_sdk_runtime.bat") &&
+                       lower.hasPrefix(installDir.lowercased() + "\\") &&
+                       fields["command \(number)"]?.lowercased() == "quiet" &&
+                       !exe.contains(where: { "&|<>^!".contains($0) })) else { continue }
                 let args = expand(fields["command \(number)"] ?? "", installDir: installDir, path: false)
                     .trimmingCharacters(in: .whitespaces)
                 // No cmd.exe metacharacters: the arguments go into a batch line as they are.
@@ -1201,7 +1249,7 @@ enum DockInstallers {
         for (index, (root, depth, installDir, owner)) in roots.enumerated() {
             guard inside(root, drive: drive) else { continue }
             let earlier = Set(result.map(\.run))   // runs an earlier folder already gave
-            for file in SteamInstallScripts.scripts(folder: root, depth: depth) {
+            for file in SteamInstallScripts.scripts(folder: root, depth: depth, binaries: index == 0) {
                 guard let contents = try? Data(contentsOf: file) else { continue }
                 scripts += 1
                 for process in DockInstallScripts.processes(script: contents, installDir: installDir, appID: owner)
@@ -1209,6 +1257,16 @@ enum DockInstallers {
                     // Another library's copy of a run an earlier folder gave: the first copy is used.
                     // (Only earlier folders: one entry's process 1 and process 2 share a run and both stay.)
                     if index >= 2, earlier.contains(process.run) { continue }
+                    if process.executable.lowercased().hasSuffix(".bat") {
+                        // Only the verified, unmodified Sony 3.50.00.11 wrapper.
+                        // Never execute arbitrary .bat/.cmd files from a manifest.
+                        guard index == 0, let wrapper = resolve(process.executable, drive: drive),
+                              wrapper.resolvingSymlinksInPath().path.hasPrefix(root.resolvingSymlinksInPath().path + "/"),
+                              (try? wrapper.resourceValues(forKeys: [.fileSizeKey]).fileSize) == 1014,
+                              let bytes = try? Data(contentsOf: wrapper),
+                              SHA256.hash(data: bytes).map({ String(format: "%02x", $0) }).joined() ==
+                                "416cbc9e0f13c48f57bd425ebf987af3f442ed33d0f993ec06973f26411a9476" else { continue }
+                    }
                     result.append(process)
                 }
             }
@@ -1228,7 +1286,7 @@ enum DockInstallers {
         let language = text.range(of: #""language"\s+"([A-Za-z_]{1,32})""#, options: .regularExpression)
             .map { String(text[$0]).split(separator: "\"").last.map(String.init) ?? "english" } ?? "english"
         var result: [SteamInstallValue] = []
-        for file in SteamInstallScripts.scripts(folder: folder, depth: 1, registry: true) {
+        for file in SteamInstallScripts.scripts(folder: folder, depth: 1, registry: true, binaries: true) {
             guard let contents = try? Data(contentsOf: file) else { continue }
             for value in SteamInstallScripts.values(script: contents, installDir: game.windowsInstallPath, language: language)
             where !result.contains(value) && result.count < 64 {
@@ -1246,6 +1304,18 @@ enum DockInstallers {
     nonisolated static func inside(_ url: URL, drive: URL) -> Bool {
         let path = url.resolvingSymlinksInPath().standardizedFileURL.path
         if path.hasPrefix(drive.resolvingSymlinksInPath().standardizedFileURL.path + "/") { return true }
+        #if os(iOS)
+        // Continuity keeps games outside the replaceable Wine prefix. Only
+        // trust its exact managed link and descendants resolving inside it.
+        // Do not change reset/uninstall or grant access to other Documents.
+        let mount = drive.appendingPathComponent(SteamContinuity.legacy, isDirectory: true)
+        let rawPath = url.standardizedFileURL.path
+        if (rawPath == mount.standardizedFileURL.path || rawPath.hasPrefix(mount.standardizedFileURL.path + "/")),
+           SteamContinuity.isManagedLink(mount) {
+            let storage = mount.resolvingSymlinksInPath().standardizedFileURL.path
+            return path == storage || path.hasPrefix(storage + "/")
+        }
+        #endif
         // Drive libraries: C:\External\<name> is a link to a connected drive's folder, so
         // every path through it resolves outside drive_c and the game's install scripts were
         // never read (log: "[dock-installers] app=35140 scripts=0"). Such a path is inside
@@ -1602,6 +1672,8 @@ enum DockInstallers {
         let skipDirectX = flag("MADEIRA_INSTALL_SKIP_DIRECTX")   // 0: the DirectX redistributable runs too
         let skipLauncher = flag("MADEIRA_INSTALL_SKIP_LAUNCHER")   // 0: a shared launcher's installer runs again when the launcher is in the prefix
         let (found, scripts) = Self.found(game, drive: drive, defaultKey: defaultKey)
+        let scanRoot = drive.appendingPathComponent(game.library + "/common/" + game.installDir, isDirectory: true)
+        LogStore.shared.log("[dock-scan] app=\(app) inside=\(inside(scanRoot, drive: drive)) exists=\(FileManager.default.fileExists(atPath: scanRoot.path)) defaults=\(defaultKey)")
         launcherSessionEnv = launcherLines(found)
         // A Record as done / Reset request saved since the last start, before the plan reads
         // the registry.
@@ -1693,12 +1765,20 @@ enum DockInstallers {
                 let text = DockInstallScripts.batch(pending, resultFile: "C:\\" + resultName, services: services)
                 try Data(text.utf8).write(to: batchFile, options: .atomic)
                 script = "C:\\" + scriptName
+                let sdkInstall = pending.contains(where: { $0.executable.lowercased().hasSuffix(".bat") })
+                if sdkInstall, MadeiraConfig.gameValue("env.MADEIRA_MSIEXEC64") == nil,
+                   getenv("MADEIRA_MSIEXEC64") == nil, MadeiraConfig.get("env.MADEIRA_MSIEXEC64") == nil {
+                    setenv("MADEIRA_MSIEXEC64", "1", 0)
+                }
                 serverSync = sessionOff
                 // unset: only a game whose own lines hold an address-space layout runs them in a
                 // session of their own; 1: every game does (and then restarts); 0: none does
-                installsOnly = separateSession()
+                let separateKey = "env.MADEIRA_DOCK_INSTALL_SEPARATE"
+                let sdkSession = sdkInstall && MadeiraConfig.gameValue(separateKey) == nil &&
+                    MadeiraConfig.get(separateKey) == nil && getenv("MADEIRA_DOCK_INSTALL_SEPARATE") == nil
+                installsOnly = sdkSession || separateSession()
                 LogStore.shared.log("[dock-installers] app=\(app) " + (installsOnly
-                    ? "the installs run in a session of their own (\(separateReason())); the game starts after a restart"
+                    ? "the installs run in a session of their own (\(sdkSession ? "SDK setup" : separateReason())); the game starts after a restart"
                     : "the installs run first and the game starts after them in the same session"))
             } catch {
                 LogStore.shared.log("[dock-installers] app=\(app) batch not written: \(error.localizedDescription)", level: .error)

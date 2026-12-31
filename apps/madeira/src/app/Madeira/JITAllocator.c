@@ -1196,8 +1196,9 @@ __attribute__((constructor(101), used)) static void madeira_early_va_claim(void)
             ra += rs;
         }
     }
-    /* Largest no-overwrite run starting at the window's end, 16MB granularity. */
-    for (sz = 1024ul << 20; sz >= (256ul << 20); sz -= (16ul << 20)) {
+    /* A 352 MiB fixed image needs 224 MiB contiguous with our 128 MiB hold.
+     * Hold this exact tail even when it cannot fit a 256 MiB pool. */
+    for (sz = 1024ul << 20; sz >= (224ul << 20); sz -= (16ul << 20)) {
         a = win + winsz;
         if (vm_allocate(mach_task_self(), &a, sz, VM_FLAGS_FIXED) == KERN_SUCCESS && a == win + winsz) {
             vm_protect(mach_task_self(), a, sz, 0, VM_PROT_NONE);

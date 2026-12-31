@@ -728,6 +728,35 @@ struct LibraryEntry: Codable, Identifiable {
     }
     /// What the Start picker stores for Directly: nothing, or "direct" where the Wine desktop is the default.
     var directLaunchMode: String? { desktopByItself ? "direct" : nil }
+    // Qt hosts CEF in off-screen windows. A hidden native HWND does not mean
+    // the store, authentication dialog or game page is hidden on the iPad.
+    private func feverArguments(_ original: String) -> String {
+        var result = original
+        func append(_ flag: String) {
+            result += (result.isEmpty ? "" : " ") + flag
+        }
+        let single = ownLine("env.MADEIRA_FEVER_SINGLE_PROCESS").map {
+            !["0", "off", "no", "false"].contains($0.lowercased())
+        } ?? MadeiraConfig.flag("MADEIRA_FEVER_SINGLE_PROCESS")
+        let switches = Set(original.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init))
+        if single && !switches.contains("--single-process") {
+            append("--single-process")
+            if !switches.contains("--disable-direct-write") { append("--disable-direct-write") }
+            if !switches.contains(where: { $0.hasPrefix("--disable-features=") }) {
+                append("--disable-features=DirectWriteFontProxy,CalculateNativeWinOcclusion")
+            }
+        }
+        let jitless = ownLine("env.MADEIRA_JITLESS") ?? MadeiraConfig.get("env.MADEIRA_JITLESS") ?? "1"
+        if jitless != "0" && !switches.contains(where: { $0.hasPrefix("--js-flags=") }) {
+            append("--js-flags=--jitless")
+        }
+        for flag in ["--disable-quic", "--disable-background-timer-throttling",
+                     "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] {
+            if !switches.contains(flag) { append(flag) }
+        }
+        return result
+    }
+
     /// The program's own arguments: Steam's launch configuration for "The game",
     /// else the entry's Launch arguments; an Epic game's sign-in arguments come first
     /// while its launch is being prepared.
@@ -740,17 +769,9 @@ struct LibraryEntry: Codable, Identifiable {
             let mine = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
             if !mine.isEmpty { own = own.isEmpty ? mine : own + " " + mine }
         }
-        // Each additional Chromium process reserves another set of large
-        // address pools. Keep the installed Fever client in one process.
         let pathParts = relativePath.lowercased().split { $0 == "/" || $0 == "\\" }.map(String.init)
-        if steamAppID == nil, GameRecommendations.isFeverClient(pathParts),
-           MadeiraConfig.flag("MADEIRA_FEVER_SINGLE_PROCESS"),
-           !own.lowercased().contains("--single-process") {
-            own += (own.isEmpty ? "" : " ") + "--single-process --disable-direct-write --disable-features=DirectWriteFontProxy"
-        }
         if steamAppID == nil && GameRecommendations.isFeverClient(pathParts) {
-            if !own.contains("--js-flags=") { own += " --js-flags=--jitless" }
-            if !own.contains("--disable-quic") { own += " --disable-quic" }
+            own = feverArguments(own)
         }
         // unity-system-allocator: on a small address map Unity's own allocator runs out of room.
         if unityUsesSystemAllocator.on, !own.lowercased().contains("-systemallocator") {
@@ -1390,20 +1411,43 @@ struct LibraryEntry: Codable, Identifiable {
         configureLaunch()
         if #available(iOS 17.0, *) { unsetenv("MADEIRA_METAL_OBJECT_LINK") }
         else { setenv("MADEIRA_METAL_OBJECT_LINK", "0", 1) }
+        if ProcessInfo.processInfo.physicalMemory <= 16 * 1024 * 1024 * 1024 {
+            // FEX's failed 16 MiB allocation produced a write at 0x800010
+            // under its shared compiler lock. Recycle idle blocks first.
+            for key in ["MADEIRA_FEX_POOL_NULL", "MADEIRA_FEX_CODEBUF_ONCE"] {
+                setenv(key, ownLine("env." + key) ?? MadeiraConfig.get("env." + key) ?? "1", 1)
+            }
+        }
         let feverPath = relativePath.lowercased().split { $0 == "/" || $0 == "\\" }.map(String.init)
         if tonySkyCN || (steamAppID == nil && GameRecommendations.isFeverClient(feverPath)) {
             setenv("MADEIRA_FEVER_SMALL_MAP", "1", 1)
+            // The Mac Sky Vulkan shim can otherwise advertise a second 2x
+            // Retina scale on top of the guest client size.
+            setenv("SKY_NATIVE_RES", ownLine("env.SKY_NATIVE_RES") ?? MadeiraConfig.get("env.SKY_NATIVE_RES") ?? "0", 1)
+            setenv("MADEIRA_QCEF_102", ownLine("env.MADEIRA_QCEF_102") ?? "1", 1)
             setenv("MADEIRA_CEF_PA_EXES", "FeverGamesInstaller.exe", 1)
             // Keep Qt Quick overlays on the same raster surface as QWidget.
             setenv("QT_QUICK_BACKEND", "software", 1)
             setenv("QSG_RENDER_LOOP", "basic", 1)
         } else {
+            if getenv("MADEIRA_FEVER_SMALL_MAP") != nil {
+                unsetenv("MADEIRA_FEX_CALLRET_RESERVE_KB")
+                unsetenv("MADEIRA_CEF_PA_EXES")
+                unsetenv("SKY_NATIVE_RES")
+            }
             unsetenv("MADEIRA_FEVER_SMALL_MAP")
+            unsetenv("MADEIRA_QCEF_102")
             unsetenv("QT_QUICK_BACKEND")
             unsetenv("QSG_RENDER_LOOP")
         }
         // (test-defaults, job L change) test builds: this game's own traces ON, the previous game's off again.
         TestDefaults.applyForGame(exe: fixesProgram, steamAppID: steamAppID)   // studio-by-hand: the Desktop card
+        if getenv("MADEIRA_FEVER_SMALL_MAP") != nil {
+            // FEX only uses this smaller reservation if the call/return shadow stack is elided.
+            // Also cover existing profiles whose recommendations predate this change.
+            let limit = ownLine("env.MADEIRA_FEX_CALLRET_RESERVE_KB") ?? MadeiraConfig.get("env.MADEIRA_FEX_CALLRET_RESERVE_KB") ?? "128"
+            setenv("MADEIRA_FEX_CALLRET_RESERVE_KB", limit, 1)
+        }
         // MADEIRA_ARGS now holds an Epic game's sign-in code; nothing else needs it.
         Self.setTransientArguments(nil, for: id)
         // x87: exported only when chosen. Automatic leaves FEX's own default (reduced
@@ -1433,7 +1477,11 @@ struct LibraryEntry: Codable, Identifiable {
         // Unset otherwise, so a previous game's choice (a launch that died before the
         // session-end unset) never beats madeira.cfg for this one.
         if let cpuCount, (1..<64).contains(cpuCount) { setenv("MADEIRA_CPU_COUNT", String(cpuCount), 1) }
-        else { unsetenv("MADEIRA_CPU_COUNT") }
+        else if getenv("MADEIRA_FEVER_SMALL_MAP") != nil && ownLine("env.MADEIRA_CPU_COUNT") == nil {
+            // Bound the default size of Chromium's worker pools. The 4 GiB
+            // FEX arena also holds each thread's stack and compiler buffers.
+            setenv("MADEIRA_CPU_COUNT", "3", 1)
+        } else { unsetenv("MADEIRA_CPU_COUNT") }
         // "dinput": the host pad also as a DirectInput joystick (wine/dlls/dinput/joystick_ios.c,
         // off by default because a game reading both APIs would see two controllers).
         // Exported only for that choice, and it wins over madeira.cfg's MADEIRA_DINPUT_PAD
@@ -1526,7 +1574,7 @@ struct LibraryEntry: Codable, Identifiable {
                 if let platform = LibraryModel.shared.entries.first(where: { $0.relativePath.lowercased() == client.lowercased() }) {
                     command = (installed, platform.programArguments)
                 } else {
-                    command = (installed, "--in-process-gpu --disable-gpu --disable-gpu-compositing --disable-direct-composition --single-process --disable-direct-write --disable-features=DirectWriteFontProxy --js-flags=--jitless")
+                    command = (installed, feverArguments("--in-process-gpu --disable-gpu --disable-gpu-compositing --disable-direct-composition"))
                 }
                 let dir = Self.folder(of: "C:\\" + client.replacingOccurrences(of:"/",with:"\\"))
                 setenv("MADEIRA_WORKDIR", dir, 1)
@@ -2723,6 +2771,15 @@ final class LibraryModel: ObservableObject {
                 let recent = saved?["id"] as? String == entry.id.uuidString && now - (saved?["at"] as? Double ?? 0) < 30 * 60
                 let held = recent ? (saved?["n"] as? Int ?? 0) : 0
                 let what = String(format: "[fixed-base-check] %@ can load only at %@, taken at 0x%lx in this app run", program.exe, range, at)
+                // A second tap cannot move an occupied fixed range. Do
+                // not queue automatic launches indefinitely on repeat failure.
+                if program.base == 0x140000000 && program.end > 0x148000000 &&
+                    (Self.fixedBaseAsked.contains(entry.id) || held >= 3) {
+                    LogStore.shared.log(what + " [fixed-base] blocked retry on the same mapping", level: .error)
+                    _ = NextLibraryGame.take()
+                    restartNotice = "《\(entry.title)》所需的固定内存地址已被占用。请从多任务界面关闭 Tony WinPad，重新打开后再试。游戏文件无需重装。"
+                    return true
+                }
                 guard !Self.fixedBaseAsked.contains(entry.id), held < 3 else {
                     LogStore.shared.log("\(what); starting anyway (held \(held) time(s) already)", level: .error)
                     _ = NextLibraryGame.take()   // it starts now, not by itself next time
@@ -2751,7 +2808,7 @@ final class LibraryModel: ObservableObject {
         // A start that neither begins nor reports an error lets the screen go.
         DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
             // (hunt-game-start) Not the screen of a later start of the same game. Off: env.MADEIRA_HUNT_GAME_START = 0.
-            if let self, self.preparing?.id == id, self.current == nil, self.preparingSince == since || !MadeiraConfig.flag("MADEIRA_HUNT_GAME_START") { self.preparing = nil }
+            if let self, self.preparing?.id == id, self.current == nil, self.cloudLaunchPending == nil, self.preparingSince == since || !MadeiraConfig.flag("MADEIRA_HUNT_GAME_START") { self.preparing = nil }
         }
     }
     /// A Steam game's saves may not be the latest (SteamOwnedLibrary.cloudHold):
@@ -2767,7 +2824,7 @@ final class LibraryModel: ObservableObject {
     /// Starts the game the notice is about again.
     var cloudRetry: (() -> Void)?
     // Own the pending Play synchronously, including the turn before settleCloud starts.
-    var cloudLaunchPending: Int?
+    @Published var cloudLaunchPending: Int?
     /// The game (App ID) allowed to start once without the check ("Launch anyway").
     var cloudBypass: Int?
     /// The entry whose details page the library should open (the notice's "Choose").
@@ -3533,7 +3590,7 @@ struct LibraryArtwork: View {
                     image.resizable().scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center).clipped()
                 } placeholder: { Color.clear }
-            } else if let file = StoreArt.cover(entry), let image = UIImage(contentsOfFile: file.path) {   // [store-art]
+            } else if let file = (backdrop ? StoreArt.hero(entry) : nil) ?? StoreArt.cover(entry), let image = UIImage(contentsOfFile: file.path) {   // [store-art]
                 Image(uiImage: image).resizable().scaledToFill()
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center).clipped()
             }
@@ -3839,7 +3896,19 @@ struct LibraryView: View {
         .modifier(SigningRefreshOffer())
         // A JIT failure that has no row on screen: a banner at the top, not an alert.
         .overlay(alignment: .top) {
-            if let failure = model.jitFailure, !model.jitRowVisible { JITFailureBanner(failure: failure) }
+            if let appID = model.cloudLaunchPending, !model.startingScreen {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.entries.first { $0.steamAppID == appID }?.title ?? "Steam Cloud")
+                            .font(.subheadline.bold()).lineLimit(1)
+                        Text(L("Syncing Steam Cloud saves. The game will start automatically."))
+                            .font(.caption).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .padding().allowsHitTesting(false)
+            } else if let failure = model.jitFailure, !model.jitRowVisible { JITFailureBanner(failure: failure) }
         }
         // (get-help) After a game stopped by itself: "<game> Stopped. Get Help?" (GetHelpView.swift).
         .modifier(GetHelpOffer(play: play))
@@ -4574,7 +4643,7 @@ struct LibraryDetail: View {
             Toggle("Frame generation (experimental)", isOn: Binding(get: { entry.frameGeneration ?? false }, set: { entry.frameGeneration = $0 ? true : nil; if $0 { entry.losslessScaling = LosslessScaling.kept(nil); entry.videoFrames = nil } }))
                 .padItem("gd-framegen", cornerRadius: 12, inset: -6) { entry.frameGeneration = entry.frameGeneration == true ? nil : true; if entry.frameGeneration == true { entry.losslessScaling = LosslessScaling.kept(nil); entry.videoFrames = nil } }
             if entry.frameGeneration == true {
-                Text("Adds a generated frame between real ones. More latency; the FPS limit is ignored.")
+                Text("Uses Metal optical flow on iOS 16–18 and MetalFX on iOS 26. Turn off in-game frame generation. Increases latency and ignores the FPS limit.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if VideoFrames.enabled {
@@ -7221,6 +7290,7 @@ struct LibraryHUD: View {
     }
     /// What the start is doing before the Dock reports (or for a game without Dock).
     private var launchIdleStatus: String {
+        if model.cloudLaunchPending != nil { return L("Syncing Steam Cloud saves. The game will start automatically.") }
         if OutsideEngineSession.shared.running { return OutsideEngineSession.shared.status }   // (engine-switch)
         if model.activeEntry?.runsOnWineLinux == true { return ObeliskLinuxSession.shared.loadingDescription }
         if let entry = model.preparing { return model.startingJIT == entry.id ? L("Enabling JIT…") : L("Getting ready…") }

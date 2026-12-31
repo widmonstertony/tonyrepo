@@ -110,6 +110,7 @@ struct GameRecommendation: Equatable {
     /// nil: iPhone and iPad get the same list. Off (madeira.cfg): env.MADEIRA_PHONE_LIST_LINES = 0.
     var phoneConfig: String? = nil
     var phoneProgramArguments: String? = nil
+    var a10xConfig: String? = nil
 
     /// The iPhone-only lines this device gets, if any.
     var phoneLinesHere: String? { GameRecommendations.phoneDevice ? phoneConfig : nil }
@@ -133,6 +134,9 @@ struct GameRecommendation: Equatable {
             text += extra.hasSuffix("\n") ? extra : extra + "\n"
         }
         if let extra = phoneLinesHere {
+            text += extra.hasSuffix("\n") ? extra : extra + "\n"
+        }
+        if GameRecommendations.a10xPad, let extra = a10xConfig {
             text += extra.hasSuffix("\n") ? extra : extra + "\n"
         }
         return text
@@ -170,15 +174,17 @@ enum GameRecommendations {
     /// `smallRAMConfig`; a 12 GB phone or a 16 GB iPad does not.
     static var smallRAMDevice: Bool { deviceRAMBytes < 10 << 30 }
 
+    static var hardwareModel: String = {
+        var u = utsname()
+        uname(&u)
+        return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
+    }()
+    static var a10xPad: Bool { ["iPad7,1", "iPad7,2", "iPad7,3", "iPad7,4"].contains(hardwareModel) }
+
     /// (phone-list-lines) An iPhone: it gets a list's `phoneConfig` and `phoneProgramArguments`. Tests set it.
     /// Off (madeira.cfg): env.MADEIRA_PHONE_LIST_LINES = 0.
     /// By the model name ("iPhone19,4"), so this file needs only Foundation (the macOS fixture compiles it); a Mac or an iPad is not.
-    static var phoneIdiom: Bool = {
-        var u = utsname()
-        uname(&u)
-        let machine = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
-        return machine.hasPrefix("iPhone")
-    }()
+    static var phoneIdiom: Bool = hardwareModel.hasPrefix("iPhone")
     static var phoneDevice: Bool { phoneIdiom && MadeiraConfig.flag("MADEIRA_PHONE_LIST_LINES") }
 
     /// (drg-tight-memory) Madeira is signed with the raised memory limit. Host tests set it; there it starts as true.
@@ -2134,8 +2140,11 @@ enum GameRecommendations {
 
     // The NetEase Windows client uses Wine dialogs even while Sky is presenting
     // via Vulkan. Without a font Wine measured its message box at just 12 x 58.
+    // Both entries start the same client. On 63 GiB address maps, giving
+    // JIT 1152 MiB takes 384 MiB away from the FEX arena. Keep x64 images
+    // out of the JIT pool and bound the client's worker count instead.
     static let skyFever = GameRecommendation(
-        id: "sky-fever-cn", title: "光·遇（网易国服）", version: 2,
+        id: "sky-fever-cn", title: "光·遇（网易国服）", version: 4,
         config: """
         # Madeira settings for NetEase Sky (China).
         # Reset to Recommended restores the Chinese dialog fonts.
@@ -2143,11 +2152,16 @@ enum GameRecommendations {
         env.MADEIRA_GAME_LOCALE = zh-CN
         env.MADEIRA_CORE_FONTS = 2
         pool = 960
+        pool-split = 1
+        env.MADEIRA_X64_IMAGE_NOCOPY = 1
+        env.MADEIRA_SYSCALL_OUT_GUARD = 1
+        env.MADEIRA_CPU_COUNT = 2
+        env.MADEIRA_FEX_CALLRET_RESERVE_KB = 128
         env.MADEIRA_CEF_PA_EXES = FeverGamesInstaller.exe
         """)
 
     static let feverCN = GameRecommendation(
-        id: "fever-cn", title: "网易发烧游戏平台", version: 2,
+        id: "fever-cn", title: "网易发烧游戏平台", version: 4,
         config: """
         # Madeira settings for NetEase FeverGames.
         # Reset to Recommended restores the Chinese launcher fonts.
@@ -2155,6 +2169,11 @@ enum GameRecommendations {
         env.MADEIRA_GAME_LOCALE = zh-CN
         env.MADEIRA_CORE_FONTS = 2
         pool = 960
+        pool-split = 1
+        env.MADEIRA_X64_IMAGE_NOCOPY = 1
+        env.MADEIRA_SYSCALL_OUT_GUARD = 1
+        env.MADEIRA_CPU_COUNT = 2
+        env.MADEIRA_FEX_CALLRET_RESERVE_KB = 128
         env.MADEIRA_CEF_PA_EXES = FeverGamesInstaller.exe
         """)
 
@@ -2491,6 +2510,10 @@ extension GameRecommendations {
                    programs: ["hogwartslegacy.exe"], steamPrograms: [], list: hogwartsLegacy),
         SteamTitle(appIDs: [287700], folders: ["mgs_tpp"],
                    programs: ["mgsvtpp.exe"], steamPrograms: [], list: metalGearSolidV),
+        SteamTitle(appIDs: [310360], folders: ["higurashi when they cry"],
+                   programs: [], steamPrograms: ["higurashiep01.exe"], list: higurashi01),
+        SteamTitle(appIDs: [1222680], folders: ["need for speed heat"],
+                   programs: [], steamPrograms: ["needforspeedheat.exe"], list: heatSteam),
         SteamTitle(appIDs: [3489700], folders: ["stellarblade"],
                    programs: [], steamPrograms: [], list: stellarBladeRetail),
         SteamTitle(appIDs: [3564860], folders: ["stellarbladedemo"],
@@ -3293,9 +3316,45 @@ extension GameRecommendations {
         """,
         avx: false, nvidia: false, wineVCRT: false, display: "fit")
 
+    // Unity 5.2 Mono on WOW. A10X needs WineD3D for a readable title screen.
+    static let higurashi01 = GameRecommendation(
+        id: "higurashi-01", title: "Higurashi When They Cry Hou Ch.1", version: 1,
+        config: """
+        # Madeira settings for Higurashi When They Cry Hou Ch.1.
+        # Reset to Recommended restores the Unity thread and rendering settings.
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        env.MADEIRA_WOW_RWX_PLAIN = 1
+        env.MADEIRA_SMC_HOT_PAGE = 0
+        env.MADEIRA_FEX_SMC_CROSSPAGE = 1
+        env.MADEIRA_FEX_SMC_16K = 1
+        real-suspend = 1
+        env.MADEIRA_SUSPEND_LOCK_SAFE = 1
+        """,
+        a10xConfig: """
+        env.MADEIRA_CHILD_ARGS = HigurashiEp01.exe -force-d3d9 -screen-fullscreen 0 -screen-width 960 -screen-height 720
+        d3d9 = wined3d
+        gl-backend = zink
+        """)
+
+    // The CEF layout must be visible to the JIT planner before Wine starts.
+    static let heatSteam = GameRecommendation(
+        id: "heat-steam", title: "Need for Speed Heat", version: 3,
+        config: """
+        # Madeira settings for Need for Speed Heat on Steam.
+        # Reset to Recommended restores the EA browser layout.
+        env.MADEIRA_EC_HOOK_TRACE = 0
+        env.MADEIRA_EA_CEF = 1
+        env.MADEIRA_WOW_SMALL_VA_SLOTS = 7
+        env.MADEIRA_MSIEXEC64 = 1
+        env.MADEIRA_CHILD_NTDLL_FRESH = 1
+        env.MADEIRA_SC_PA_POOLS = 2
+        env.MADEIRA_X64_IMAGE_AUTO_RUN = 1
+        dxmt = dxgi.handleAltTab=True
+        """)
+
     // Tony iPadOS 16.1. Match the full game by ID or folder, never the demo executable.
     static let stellarBladeRetail = GameRecommendation(
-        id: "stellar-blade-retail", title: "Stellar Blade", version: 1,
+        id: "stellar-blade-retail", title: "Stellar Blade", version: 2,
         config: """
         # Madeira settings for Stellar Blade (Steam).
         # Reset to Recommended restores the suspended-thread fix.
@@ -3303,6 +3362,7 @@ extension GameRecommendations {
         pool-split = 1
         env.MADEIRA_X64_IMAGE_NOCOPY = 1
         env.MADEIRA_CREATE_SUSPENDED = 1
+        env.MADEIRA_FEX_KUSER_INLINE = 2
         """,
         avx: false, nvidia: false, wineVCRT: false, display: "fit")
 

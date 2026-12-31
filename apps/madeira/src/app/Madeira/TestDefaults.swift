@@ -239,6 +239,11 @@ enum TestDefaults {
     static let moreGames: [(name: String, value: String, games: String)] = [
         // 235, the maintainer's card (features + repairs on, riskier engine changes off except in their own games):
         ("MADEIRA_QPC_SPIN_GAPS", "1", "steam:495420 steam:374320 steam:1718570 steam:2868840 steam:3607440 steam:2131650"),   // qpc-spin-relief-2 games
+        // Unity 5.2.2 Mono writes its own code buffers. Keep WOW64 plain mappings
+        // and cross-page tracking, matching the old Unity path for The Escapists 2.
+        ("MADEIRA_WOW_RWX_PLAIN", "1", "steam:310360 exe:HigurashiEp01.exe"),
+        ("MADEIRA_SMC_HOT_PAGE", "0", "steam:310360 exe:HigurashiEp01.exe"),
+        ("MADEIRA_EA_CEF", "1", "steam:1222680 exe:NeedForSpeedHeat.exe"), // Heat: use Wine's EA browser and checked helper handoff for this session.
         ("MADEIRA_X64_IMAGE_AUTO_RUN", "1", "exe:P5R.exe exe:JWE.exe exe:jwe2.exe exe:NeedForSpeedHeat.exe steam:1222680 exe:SonicRacingCrossWorlds.exe exe:SonicRacingCrossWorldsSteam.exe steam:2486820 exe:Undisputed.exe steam:1451190 exe:Minecraft.Windows.exe steam:1687950 steam:648350 steam:1244460"),   // x64-image-auto-run: Persona 5 Royal, Jurassic World Evolution 1 and 2; x64-image-auto-run-games: Need for Speed Heat, Sonic Racing: CrossWorlds, Undisputed, Minecraft for Windows
         ("MADEIRA_DXMT_DYN_KEEP_MB", "256", "exe:fifa.exe exe:fut12go.exe"),                                // FIFA 12
         // hades-vcruntime: the Game Pass copy of Hades brings Microsoft's vcruntime140.dll but no msvcp140.dll. Our msvcp140 then
@@ -271,7 +276,7 @@ enum TestDefaults {
         // was about to end Madeira.
         ("MADEIRA_DXMT_RING_TRIM", "1", "exe:TheLongDrive.exe steam:1017180 exe:UltimateChickenHorse.exe steam:386940 exe:GH.exe exe:deadlock.exe steam:1422450 steam:1284190 steam:1313140 exe:BeamNG.drive.x64.exe steam:284160 exe:hoi4.exe exe:left4dead2.exe exe:MudRunner.exe exe:NieRAutomata.exe exe:oriwotw.exe steam:1057090 exe:PEAK.exe exe:hollow_knight.exe exe:SlimeRancher.exe steam:433340 exe:SlimeRancher2.exe exe:WaterparkSimulator.exe exe:BREACHLINE.exe exe:FSD-Win64-Shipping.exe steam:548430 exe:Denshattack_Proto-Win64-Shipping.exe steam:2524850 exe:TheWolfAmongUsRemastered.exe steam:227300 steam:394360 steam:550 steam:675010 steam:524220 steam:3527290 steam:367520 steam:1657630 steam:5393860 steam:3884860"),
         ("MADEIRA_SYSTEM_DPI_96", "1", "exe:portal2.exe steam:620"),                                          // Portal 2
-        ("MADEIRA_FEX_SMC_CROSSPAGE", "1", "steam:108600 steam:641990 steam:1313140"),                        // Zomboid, Escapists 2, Cult of the Lamb
+        ("MADEIRA_FEX_SMC_CROSSPAGE", "1", "steam:108600 steam:641990 steam:1313140 steam:310360 exe:HigurashiEp01.exe"),                        // Zomboid, Escapists 2, Cult of the Lamb
         // web-window: Bambu Studio's home page and sign-in, which need WebView2 (a player's report).
         ("MADEIRA_WEB_WINDOW", "1", "exe:bambu-studio.exe"),
         ("MADEIRA_WEBVIEW2_NO_SANDBOX", "1", "exe:Battle.net.exe exe:Overwatch.exe exe:Overwatch_loader.exe steam:2357570"),

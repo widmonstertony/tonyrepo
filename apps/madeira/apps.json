@@ -13,6 +13,16 @@
       "versions": [
         {
           "version": "0.3.31",
+          "buildVersion": "331.79",
+          "date": "2026-12-31T09:13:02Z",
+          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79.ipa",
+          "size": 380903577,
+          "minOSVersion": "16.0",
+          "sha256": "00e1f43802825935c47a34dc03a78a98ca3075cd23059d9f6c2f647a8cb8da08",
+          "localizedDescription": "Tony WinPad r79 测试版。更新网易与光·遇封面、触控、D3D12 和 iOS 16 实验性插帧。剑星部分地面缺失。请备份后用 TrollStore 覆盖安装。"
+        },
+        {
+          "version": "0.3.31",
           "buildVersion": "331.29",
           "date": "2026-12-30T07:42:06Z",
           "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.29/Tony-WinPad-0.3.31-Wine12-rc3-r29.ipa",

@@ -1595,28 +1595,25 @@ final class SteamOwnedLibrary: ObservableObject {
         return nil
     }
 
-    /// Whether Play waits for the game's running check without asking first: a check takes
-    /// seconds, while a transfer may take long and is asked about.
-    func cloudCheckOnly(_ appID: Int) -> Bool {
-        guard Self.cloudResume, cloudWaitingFor == nil else { return false }
-        switch cloud[appID]?.phase {
-        case .downloading, .uploading: return false
-        default: return true
-        }
-    }
-
-    /// Waits for a running sync, syncs once more, and returns what still holds the start.
-    /// `patience`: how long it waits before Play asks (seconds).
+    /// Join a check, upload or download without starting a second transfer.
+    /// A completed conflict or error belongs to the player, never clear it here.
     func settleCloud(_ appID: Int, patience: Int = 120) async -> CloudHold? {
         guard Self.cloudPlayCheck else { return nil }
         cloudWaitingFor = appID
         defer { cloudWaitingFor = nil }
-        for _ in 0..<(patience * 5) where cloudBusy.contains(appID) { try? await Task.sleep(nanoseconds: 200_000_000) }
-        if patience < 120, cloudBusy.contains(appID) || cloudHold(appID) == nil {
+        let joining = cloudHold(appID) == .syncing
+        if joining {
+            for _ in 0..<(max(0, patience) * 5) {
+                if cloudHold(appID) != .syncing { break }
+                if Task.isCancelled { return .syncing }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
             let hold = cloudHold(appID)
-            SteamLog.event("[steam-cloud] app=\(appID) before-play waited for the running check result=\(hold.map { "\($0)" } ?? "clear")")
-            return hold
-        }
+            SteamLog.event("[steam-cloud] app=\(appID) before-play joined sync result=\(hold.map { "\($0)" } ?? "clear")")
+            if hold != .stale { return hold }
+        } else if let hold = cloudHold(appID) {
+            if case .conflict = hold { return hold }
+        } else { return nil }
         cloud[appID]?.problem = nil      // a transfer that stops again says so again
         await syncCloud(appID)
         let hold = cloudHold(appID)

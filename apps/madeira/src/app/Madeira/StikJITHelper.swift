@@ -1281,7 +1281,7 @@ enum StikJITHelper {
         // user_tag=2", malloc). With env.MADEIRA_EXE_WINDOW_CARVE = 1 the part of the
         // placeholder the window needs is never unmapped: it becomes the extension.
         // Off by default. placeholderState is for the log line after a failed widen.
-        let carveOn = (MadeiraConfig.early("MADEIRA_EXE_WINDOW_CARVE", old: ProcessInfo.processInfo.environment["MADEIRA_EXE_WINDOW_CARVE"]).map { $0 != "0" } ?? false)
+        let carveOn = (MadeiraConfig.early("MADEIRA_EXE_WINDOW_CARVE", old: ProcessInfo.processInfo.environment["MADEIRA_EXE_WINDOW_CARVE"]).map { $0 != "0" } ?? (exeWindowAutoMB > 128 || exeWinWantedMB > 128))
         let carveWanted: vm_address_t = (exeWinWantedMB > 0 && windowHeld && vm_address_t(exeWinWantedMB) << 20 > exeWinSize)
             ? (vm_address_t(exeWinWantedMB) << 20) - exeWinSize : 0
         var carvedExt: vm_address_t = 0
@@ -1292,8 +1292,10 @@ enum StikJITHelper {
                                        Int(earlyPoolBase), Int(earlyPoolSize >> 20)))
         } else if earlyPoolBase != 0 {
             placeholderState = String(format: "released just now (0x%lx+%luMB)", Int(earlyPoolBase), Int(earlyPoolSize >> 20))
-            if carveOn && carveWanted > 0 && earlyPoolBase == exeWinBase + exeWinSize && earlyPoolSize > carveWanted {
-                vm_deallocate(mach_task_self_, earlyPoolBase + carveWanted, vm_size_t(earlyPoolSize - carveWanted))
+            if carveOn && carveWanted > 0 && earlyPoolBase == exeWinBase + exeWinSize && earlyPoolSize >= carveWanted {
+                if earlyPoolSize > carveWanted {
+                    vm_deallocate(mach_task_self_, earlyPoolBase + carveWanted, vm_size_t(earlyPoolSize - carveWanted))
+                }
                 carvedExt = carveWanted
                 LogStore.shared.log(String(format: "[exe-window-carve] rev=1 kept 0x%lx+%luMB of the early pool placeholder as the window's extension; released the rest 0x%lx+%luMB",
                                            Int(earlyPoolBase), Int(carveWanted >> 20), Int(earlyPoolBase + carveWanted),

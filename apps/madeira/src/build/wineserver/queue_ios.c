@@ -2671,6 +2671,22 @@ static void queue_pointer_message( struct pointer *pointer, int repeated )
 
     if (pointer->primary) wparam |= POINTER_MESSAGE_FLAG_PRIMARY << 16;
 
+    /* UIKit can start a tap far from the last mouse position without a
+     * preceding move. Prime legacy clients before they process the press.
+     * Never move the cursor for another finger or synthesize a second click. */
+    if (!repeated && pointer->primary && input->hw.msg == WM_POINTERDOWN &&
+        LOWORD(wparam) >= 0x5300 && LOWORD(wparam) < 0x530a &&
+        (msg = alloc_hardware_message( 0xff515700, source, time, 0 )))
+    {
+        msg->win = get_user_full_handle( win );
+        msg->msg = WM_MOUSEMOVE;
+        msg->wparam = msg->lparam = 0;
+        msg->x = x;
+        msg->y = y;
+        if (!send_hook_ll_message( desktop, msg, WH_MOUSE_LL, 0, NULL ))
+            queue_hardware_message( desktop, msg, 1 );
+    }
+
     for (i = 0; i < 2 && messages[input->hw.msg - WM_POINTERUPDATE][i]; i++)
     {
         if (!(msg = alloc_hardware_message( 0, source, time, 0 ))) return;

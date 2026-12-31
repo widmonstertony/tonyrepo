@@ -176,6 +176,13 @@ static inline void mad_dxc_key(const struct madeira_ir_convert_args *a,
     mad_dxc_hu32(&s, a->gpu_family);
     mad_dxc_hstr(&s, (const char *)(uintptr_t)a->os_version, 32);
 
+    mad_dxc_hu32(&s, a->gs_stage == 4 ? 0x7404u : a->gs_stage == 3 ? 3u : 0u);
+    if (a->gs_stage == 3 || a->gs_stage == 4) {
+        mad_dxc_hu32(&s, a->input_topology);
+        mad_dxc_hu64(&s, a->gs_bytecode_len);
+        if (a->gs_bytecode && a->gs_bytecode_len)
+            mad_dxc_hadd(&s, (const void *)(uintptr_t)a->gs_bytecode, (size_t)a->gs_bytecode_len);
+    }
     mad_dxc_hu32(&s, a->gs_emulation ? 1u : 0u);
     if (a->gs_emulation) {   /* ml927: only read under emulation */
         const struct madeira_ir_input_layout *L = (const struct madeira_ir_input_layout *)(uintptr_t)a->layout;

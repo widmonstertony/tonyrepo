@@ -2027,7 +2027,7 @@ struct NewLookBanner: View {
     let play: () -> Void
     let open: () -> Void
     var body: some View {
-        let hasHero = game.entry.coverFile == nil && (game.entry.steamID ?? game.entry.steamAppID) != nil
+        let hasHero = FluxLook.hasHero(game.entry)
         // Everything sits 16 pt in from the card's edge, so the cover's corners are the card's less 16 (concentric).
         let inset: CGFloat = 16
         ZStack(alignment: .bottomLeading) {

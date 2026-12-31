@@ -42,7 +42,18 @@ enum JITPoolMeter {
     private static let lock = NSLock()
     private static var state = State()
 
-    static func reset() { lock.lock(); state = State(); lock.unlock() }
+    // Defaults changes may synchronously notify observers on the main thread.
+    // Never hold the UI's meter lock during history I/O. One producer drains
+    // snapshots in order. Concurrent updates retain the latest peaks and any tick.
+    private static var observing = false
+    private static var pending: (State, Bool)?
+
+    static func reset() {
+        lock.lock()
+        state = State()
+        pending = nil
+        lock.unlock()
+    }
 
     static var current: State { lock.lock(); defer { lock.unlock() }; return state }
 
@@ -50,10 +61,32 @@ enum JITPoolMeter {
     static func note(_ line: String) {
         let warmer = line.contains("[pool-warmer] cycle=")
         guard warmer || line.contains("JIT pool: RX=") || line.contains("[jit-pool] ") || line.contains("no hole fits a ") else { return }
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
         state = next(state, line)
-        JITPoolFit.observe(state, tick: warmer)   // (pool-fit) this game's measured pool use, kept for its next start
-        JITPoolSmall.observe(state, tick: warmer)   // (small-phone-memory) the same, for a 4 GB phone's next start
+        if observing {
+            pending = (state, warmer || pending?.1 == true)
+            lock.unlock()
+            return
+        }
+        observing = true
+        var snapshot = (state, warmer)
+        while true {
+            lock.unlock()
+            record(snapshot.0, tick: snapshot.1)
+            lock.lock()
+            guard let nextSnapshot = pending else {
+                observing = false
+                lock.unlock()
+                return
+            }
+            pending = nil
+            snapshot = nextSnapshot
+        }
+    }
+
+    private static func record(_ state: State, tick warmer: Bool) {
+        JITPoolFit.observe(state, tick: warmer)
+        JITPoolSmall.observe(state, tick: warmer)
     }
 
     static func next(_ previous: State, _ line: String) -> State {
@@ -307,7 +340,7 @@ enum JITPoolFit {
         saved = s
         if short {
             let text = "[pool-fit] \(key): the fitted pool ran short (full \(s.exhausted)x, refused \(s.refused)x, head \(s.used >> 20) MB + tail \(s.tail >> 20) MB of \(s.sizeMB ?? 0) MB); the next starts use the standard pool"
-            // Not from here: this runs inside the log's own line handler, under the meter's lock.
+            // Not from here: this runs inside the log's own line handler, under the history lock.
             if let say { DispatchQueue.global(qos: .utility).async { say(text) } }
         }
     }

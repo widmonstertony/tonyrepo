@@ -3653,11 +3653,26 @@ static size_t ios_pool_alloc_range_ex( size_t alloc_size, size_t pool_limit,
         ios_pool_freelist[i].advised = 1;
     }
 
+    {
+        size_t bump_cand = ios_pool_holes_head_place( jit_pool_offset, alloc_size, ios_jit_hole_off_eff, ios_jit_hole_end_eff,
+                                                      ios_jit_hole2_off, ios_jit_hole2_end );
+        bump_ok = bump_cand + alloc_size <= pool_limit && IOS_POOL_IN_REACH(bump_cand);
+    }
+    /* Heat's EA offline installer faulted on a reused child ntdll range.
+     * This opt-in only changes allocation preference during child boot. All
+     * existing hole, reach, reserve and executable-range checks still apply. */
+    const char *fresh_setting = ios_pool_child_boot && bump_ok && ios_pool_free_count
+        ? getenv("MADEIRA_CHILD_NTDLL_FRESH") : NULL;
+    int fresh_child = fresh_setting && fresh_setting[0] == '1' && !fresh_setting[1];
+    if (fresh_child)
+        dprintf(2, "[child-ntdll] prefer new space over reused ranges for 0x%lx bytes\n",
+                (unsigned long)alloc_size);
+
     /* madeira-pool-same-image: a whole range whose old occupant had this
      * exact layout, poisoned or not. Its non-executable pages are that
      * image's writable sections, which are this image's writable sections
      * too, so nothing executable lands on them. */
-    if (tag && off == (size_t)-1)
+    if (!fresh_child && tag && off == (size_t)-1)
     {
         for (i = 0; i < ios_pool_free_count; i++)
         {
@@ -3686,12 +3701,7 @@ static size_t ios_pool_alloc_range_ex( size_t alloc_size, size_t pool_limit,
     }
 
     /* each `continue` below has dropped or replaced entry i: pick again */
-    {
-        size_t bump_cand = ios_pool_holes_head_place( jit_pool_offset, alloc_size, ios_jit_hole_off_eff, ios_jit_hole_end_eff,
-                                                      ios_jit_hole2_off, ios_jit_hole2_end );
-        bump_ok = bump_cand + alloc_size <= pool_limit && IOS_POOL_IN_REACH(bump_cand);
-    }
-    while (off == (size_t)-1 &&
+    while (!fresh_child && off == (size_t)-1 &&
            (i = ios_pool_best_fit( ios_pool_freelist, ios_pool_free_count, alloc_size, now,
                                    anchor_off, max_dist )) >= 0)
     {
@@ -9129,6 +9139,18 @@ static int ios_x18_arith_dest(uint32_t insn, int role)
     return -1;
 }
 
+/* iOS can clear x18 on preemption between fetching the TEB and
+ * ldr w12,[x18,x28] (b87c6a4c in a WOW child, x28=0x2000).
+ * Only the ordinary integer W/X register-offset LDR forms, valid extend
+ * options (bit 14 set), and a destination that cannot destroy the index.
+ * Leave aliasing loads, stores, SIMD, writeback and prefetch unchanged. */
+static int ios_x18_indexed_ldr_scratch(uint32_t insn)
+{
+    unsigned rt = insn & 31, rn = (insn >> 5) & 31, rm = (insn >> 16) & 31;
+    return (insn & 0xbfe04c00u) == 0xb8604800u && rn == 18 &&
+           rt != 31 && rt != 18 && rm != 18 && rt != rm;
+}
+
 /* Replace x18 in an instruction with a different register */
 static uint32_t ios_insn_replace_x18(uint32_t insn, int role, int scratch)
 {
@@ -9440,14 +9462,15 @@ int ios_jit_patch_x18(char *text_rw, char *text_rx, size_t text_size,
 
         /* LDR (unsigned immediate), integer, 32- or 64-bit, x18 as the base.
          * 41 of xtajit64.dll's 115 x18 references are this shape. */
-        int is_int_ldr_imm = (role == X18_ROLE_RN) &&
+        int is_int_ldr_dest = (role == X18_ROLE_RN) &&
+            (ios_x18_indexed_ldr_scratch(insn) || (
             (((insn & 0xFFC00000) == 0xF9400000) ||      /* ldr xT, [x18,#imm] */
              ((insn & 0xFFC00000) == 0xB9400000)) &&     /* ldr wT, [x18,#imm] */
-            rt != 31 && rt != 18;
+            rt != 31 && rt != 18));
 
         /* madeira-bcd: ADD/SUB off x18 with a usable destination (see
          * ios_x18_arith_dest): same form as the LDR below. */
-        int arith_rd = (!is_mov_from_x18 && !is_int_ldr_imm) ? ios_x18_arith_dest(insn, role) : -1;
+        int arith_rd = (!is_mov_from_x18 && !is_int_ldr_dest) ? ios_x18_arith_dest(insn, role) : -1;
 
         if (is_mov_from_x18)
         {
@@ -9462,9 +9485,9 @@ int ios_jit_patch_x18(char *text_rw, char *text_rx, size_t text_size,
             *(uint32_t *)(tramp_rw + tramp_off) = 0xF9400000 | ((slot_off / 8) << 10) | (rd << 5) | rd;
             tramp_off += 4;
         }
-        else if (is_int_ldr_imm)
+        else if (is_int_ldr_dest)
         {
-            /* LDR (unsigned immediate) off x18. The destination register is
+            /* LDR (unsigned immediate or safe index) off x18. The destination register is
              * about to be overwritten by this very instruction, so it can be
              * the scratch: nothing to save, nothing to restore.
              *   mrs xRt, TPIDRRO_EL0
@@ -13596,6 +13619,18 @@ static unsigned long ios_wow_env_ulong( const char *name, unsigned long dflt )
  */
 static unsigned ios_wow_small_va_slots;
 extern unsigned long long ios_layerkit_lo, ios_layerkit_hi;   /* ml900: measured in ios_va_profile() */
+/* EA's nested MSI and VC installers use seven independent WOW windows.
+ * On the 63 GiB map the 8 GiB FEX arena can otherwise start at 43.875 GiB
+ * and take just the last 128 MiB of slot seven. Only suggest an alternative
+ * above the measured span when that entire arena fits. */
+static int ios_wow_seventh_candidate(unsigned long slots, uint64_t high,
+                                     uint64_t limit, uint64_t size)
+{
+    const uint64_t end = 0xb00000000ULL;
+    return slots >= 7 && high > 0xa00000000ULL && high < end &&
+           limit <= 0x1000000000ULL && limit >= end && size && size <= limit - end;
+}
+
 static void ios_wow_band( ULONG_PTR *floor, ULONG_PTR *ceil )
 {
     static int announced;
@@ -16945,6 +16980,15 @@ static int ios_skip_occupied( void *addr, size_t size, size_t align_mask,
 unsigned long long ios_layerkit_lo, ios_layerkit_hi;
 /* Only the Qt launcher needs a second aligned V8 cage. Hold its address
  * before the first guest thread stacks fragment the end of the CA span. */
+/* Opt-in for the 63 GiB iOS map. Keep the regular 16 GiB pool and
+ * the beginning of the BRP pool contiguous as in ios_sc_glued_pools.
+ * Return only the size Wine actually reserved. No soft views. */
+static int ios_small_pa_ready;
+static int ios_small_pa_request(uint64_t hint, uint64_t size, int reserve, int commit)
+{
+    return reserve && !commit && size == 0x800000000ULL &&
+           hint >= 0x1000000000ULL && !(hint & 0x7ffffffffULL);
+}
 static int ios_fever_cage_held[2];
 static int ios_layerkit_enforce = 1;          /* ml901: soft -- dropped if the exclusion would fail an allocation */
 static unsigned long ios_layerkit_skips;
@@ -41465,6 +41509,17 @@ static NTSTATUS ios_allocate_vm( HANDLE process, PVOID *ret, ULONG_PTR zero_bits
                  * freeing the soft 0x7400000000). */
                 int sc_helper = ios_sc_cef_enabled() && ios_sc_current_is_cef_host();
                 int sc2 = sc_helper && ios_sc_layout_mode == 2;
+                if (ios_small_pa_ready && ios_small_map && sc_helper &&
+                    ios_small_pa_request((uintptr_t)hint, *size_ptr, type & MEM_RESERVE, type & MEM_COMMIT))
+                {
+                    SIZE_T real = 0x500000000ULL;
+                    pick = (void *)0x800000000ULL;
+                    st2 = allocate_virtual_memory(&pick, &real, type, protect, 0, 0, 0, 0);
+                    dprintf(2, "[small-pa] regular and BRP base=%p span=0x%lx st=0x%x\n",
+                            pick, (unsigned long)real, (unsigned)st2);
+                    if (!st2) sz = real;
+                    goto sc_decided;
+                }
                 /* FeverGames on a 63 GiB map: each Chromium runtime wants an
                  * 8 GiB pool and another with a leading 64 KiB guard. A random
                  * base makes it free the view and probe for 16 GiB instead.
@@ -42517,6 +42572,22 @@ void ios_reserve_fex_arena(void)
         /* madeira-bcd: env.MADEIRA_SC_PA_POOLS = 1 moves the first candidate 4 GB
          * up and holds the 4 GB below it (ios_sc_pa_hold_arena); without it this
          * is never taken. */
+        if (!i && arena_task_max >= 0xf00000000ULL && arena_task_max <= 0x1000000000ULL &&
+            (!arena_size_cap || arena_size_cap >= 0x200000000ULL) &&
+            ios_layerkit_hi <= 0xd00000000ULL && ios_wow_env_ulong("MADEIRA_CEF_SMALL_PA", 0) == 1)
+        {
+            mach_vm_address_t at = 0xd00000000ULL;
+            mach_vm_size_t room = 0x200000000ULL;
+            if (mach_vm_map(mach_task_self(), &at, room, 0xffff, VM_FLAGS_FIXED,
+                            MEMORY_OBJECT_NULL, 0, 0, PROT_NONE, VM_PROT_ALL, VM_INHERIT_COPY) == KERN_SUCCESS)
+            {
+                addr = at;
+                size = room;
+                ios_small_pa_ready = 1;
+                dprintf(2, "[small-pa] FEX at 52 GiB, keep 32 GiB boundary available to CEF\n");
+                goto sc_arena_placed;
+            }
+        }
         /* Use [44 GiB, 48 GiB - 64 KiB) for FEX. Leave the guard of
          * the second Chromium pool and two full 4 GiB aligned slots
          * at 40 and 56 GiB for the JS and garbage collector heaps. A non-overwriting
@@ -42571,6 +42642,15 @@ void ios_reserve_fex_arena(void)
              * placement back: a starved CoreAnimation is survivable, no arena is not. */
             mach_vm_address_t orig = addr, cand; unsigned tries = 0; kern_return_t k2 = KERN_FAILURE;
             mach_vm_deallocate( mach_task_self(), addr, (mach_vm_size_t)size );
+            if (ios_wow_seventh_candidate(ios_wow_env_ulong("MADEIRA_WOW_SMALL_VA_SLOTS", 2),
+                                          ios_layerkit_hi, arena_task_max, size))
+            {
+                /* Non-overwriting reservation. Keep the original search on failure. */
+                addr = 0xb00000000ULL;
+                k2 = mach_vm_map( mach_task_self(), &addr, (mach_vm_size_t)size, 0xffff, VM_FLAGS_FIXED,
+                                  MEMORY_OBJECT_NULL, 0, 0, PROT_NONE, VM_PROT_ALL, VM_INHERIT_COPY );
+                dprintf(2, "[fex-arena] preserve seventh WOW slot, candidate 44 GiB kr=%d\n", (int)k2);
+            }
             for (cand = (ios_layerkit_hi + 0xffff) & ~0xffffULL;
                  arena_task_max && cand + size <= arena_task_max && k2 != KERN_SUCCESS && tries < 64;
                  cand += 1ULL << 30, tries++)

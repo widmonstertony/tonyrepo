@@ -993,12 +993,30 @@ final class MetalBackedView: UIView {
     }
 
     // Screen pixels are mapped once, through the same client rect as the game.
-    private var skyContacts: [ObjectIdentifier: (UInt32, Int32, Int32)] = [:]
+    private var skyContacts: [ObjectIdentifier: (UInt32, Int32, Int32, Int32, Int32)] = [:]
+    // Use the visible host itself, including live window resizing, Fit bars,
+    // Fill cropping and zoom. The Wine thread chooses the target on DOWN.
+    private func skySurfacePoint(_ touch: UITouch) -> (Int32, Int32) {
+        guard !desktopMode else { return (-1, -1) }
+        let host = MetalHostView.shared
+        let sameWindow = window != nil && host.window === window && !ExternalDisplay.active
+        let rect = sameWindow ? host.bounds : gameRect()
+        let point = sameWindow ? touch.location(in: host) : touch.location(in: self)
+        guard rect.width > 0, rect.height > 0, point.x.isFinite, point.y.isFinite else { return (-1, -1) }
+        func axis(_ value: CGFloat) -> Int32 {
+            Int32((min(1, max(0, value)) * 16777216).rounded())
+        }
+        return (axis((point.x - rect.minX) / rect.width), axis((point.y - rect.minY) / rect.height))
+    }
     @objc private func skyReleaseAll() {
-        for (id, x, y) in skyContacts.values { winios_post_sky_touch(x, y, 2, id) }
+        for (id, x, y, fx, fy) in skyContacts.values { winios_post_sky_touch(x, y, 2, id, fx, fy) }
         skyContacts.removeAll()
     }
     private func skyTouches(_ touches: Set<UITouch>, phase: UInt32) -> Set<UITouch> {
+        if WinPadSkyPane.current != nil && skyContacts.isEmpty {
+            if phase == 0 { winpad_scene_focus(0) }
+            return touches
+        }
         guard !skyContacts.isEmpty || winios_sky_touch_active() != 0 else { return touches }
         var rest = touches
         for t in touches where t.type == .direct {
@@ -1012,9 +1030,10 @@ final class MetalBackedView: UIView {
             } else if let held = skyContacts[key] { id = held.0 }
             else { rest.remove(t); continue }
             let (x,y) = mapPoint(t.location(in: self))
+            let (fx,fy) = skySurfacePoint(t)
             if phase == 2 { skyContacts.removeValue(forKey: key) }
-            else { skyContacts[key] = (id,x,y) }
-            winios_post_sky_touch(x,y,phase,id)
+            else { skyContacts[key] = (id,x,y,fx,fy) }
+            winios_post_sky_touch(x,y,phase,id,fx,fy)
             rest.remove(t)
         }
         return rest
@@ -3163,10 +3182,11 @@ struct ContentView: View {
         }
         library.cloudRetry = retry
         if hold == .stale { cloudWait(appID); return false }
-        // The game's own check is running: Play waits for it a short while, then asks.
-        if hold == .syncing, SteamOwnedLibrary.shared.cloudCheckOnly(appID) {
-            LogStore.shared.log("[steam-cloud] app=\(appID) before-play: waiting for the running check")
-            cloudWait(appID, patience: 20); return false
+        // A startup check may already be uploading when Play arrives.
+        // Keep the same continuation throughout both phases.
+        if hold == .syncing, SteamOwnedLibrary.cloudResume {
+            LogStore.shared.log("[steam-cloud] app=\(appID) before-play: joining active sync")
+            cloudWait(appID); return false
         }
         LogStore.shared.log("[steam-cloud] app=\(appID) before-play: held \(hold)")
         library.cloudNotice = cloudNotice(appID, name: name, hold: hold)
@@ -3190,7 +3210,7 @@ struct ContentView: View {
 
     /// Syncs the game's saves, then starts it; if the saves are still not settled, asks again.
     private func cloudWait(_ appID: Int, patience: Int = 120) {
-        guard library.cloudLaunchPending == nil, SteamOwnedLibrary.shared.cloudWaitingFor == nil else { return }
+        guard library.cloudLaunchPending == nil else { return }
         library.cloudLaunchPending = appID
         let name = MadeiraDock.games(drive: MadeiraDock.drive).first { $0.id == appID }?.name ?? "This game"
         Task { @MainActor in
@@ -3200,10 +3220,11 @@ struct ContentView: View {
             if let notice = library.cloudNotice, notice.appID == appID, notice.kind == .syncing {
                 library.cloudNotice = nil
             }
-            guard !StartStopClean.on || library.current == nil else { library.cloudRetry = nil; return }   // another game started while it synced
+            guard library.current == nil else { library.cloudRetry = nil; return }   // another game started while it synced
             if let hold {
                 library.cloudNotice = cloudNotice(appID, name: name, hold: hold)
             } else {
+                LogStore.shared.log("[steam-cloud] app=\(appID) before-play: settled, resuming Play")
                 let retry = library.cloudRetry; library.cloudRetry = nil; retry?()
             }
         }
@@ -3316,7 +3337,7 @@ struct ContentView: View {
     /// developer interface's buttons.
     /// `again`: the same Play going on after the Steam install check (no second "play" step).
     private func launchLibraryEntry(_ entry: LibraryEntry, again: Bool = false) {
-        if let pending = library.cloudLaunchPending, entry.steamAppID == pending {
+        if let pending = library.cloudLaunchPending {
             logStore.log("[steam-cloud] pending Play already owns app=\(pending); duplicate ignored")
             return
         }
@@ -5015,6 +5036,7 @@ struct ContentView: View {
             // session. No session runs yet, so the registry files can be read and written.
             // madeira-bcd: they run in a session of their own (DockInstallers.installsOnly), and
             // a Reset takes out what they installed; the other games share those installs.
+            HeatEACompatibility.prepare(app: game.id, prefix: MadeiraDock.prefix)
             RockstarPipeTimeout.write(prefix: MadeiraDock.prefix, gameConfig: profile.map { GameProfile(windowsPath: $0.windowsPath).text } ?? "",
                                       label: "app=\(game.id)")
             UnrealIniSeed.write(prefix: MadeiraDock.prefix, gameConfig: profile.map { GameProfile(windowsPath: $0.windowsPath).text } ?? "",

@@ -291,7 +291,7 @@ struct madeira_ir_convert_args {
      * (object; specialised on tess_index_format too). gs_stage 2: dxil = the
      * geometry shader, gs_bytecode = the vertex shader (mesh). Both are
      * specialised on a list vs strip input topology. */
-    uint32_t gs_stage;              /* in: 0 none, 1 object (VS for a GS), 2 mesh (GS) */
+    uint32_t gs_stage;              /* in: 0 none, 1 object (VS for a GS), 2 mesh (GS), 3 verified triangle passthrough */
     uint32_t gs_strip;              /* in: 1 = the draw's topology is a strip */
     uint64_t gs_bytecode, gs_bytecode_len;   /* in: the other shader of the pair */
     /* DXIL TESSELLATION through the Metal Shader Converter's own emulation

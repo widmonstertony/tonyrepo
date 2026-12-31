@@ -3135,7 +3135,29 @@ static BOOL process_hardware_message( MSG *msg, UINT hw_id, const struct hardwar
     else if (is_mouse_message( msg->message ))
         ret = process_mouse_message( msg, hw_id, msg_data->info, hwnd_filter, first, last, remove );
     else if (msg->message >= WM_POINTERUPDATE && msg->message <= WM_POINTERLEAVE)
+    {
+        /* The server records the shared mouse in pt. UIKit contacts have
+         * individual virtual-screen coordinates in lParam. Use those after
+         * raw mapping and before Wine converts to the recipient's DPI. */
+        BOOL direct = LOWORD(msg->wParam) >= 0x5300 && LOWORD(msg->wParam) < 0x530a;
+        if (direct)
+        {
+            msg->pt.x = (short)LOWORD(msg->lParam);
+            msg->pt.y = (short)HIWORD(msg->lParam);
+            /* Leave the wire source intact for pointer_type_from_hw(). */
+            thread_info->client_info->msg_source.deviceType = IMDT_TOUCH;
+            thread_info->client_info->msg_source.originId = IMO_HARDWARE;
+        }
         ret = process_pointer_message( msg, hw_id, msg_data );
+        if (direct && ret && remove && msg->message == WM_POINTERDOWN)
+        {
+            static unsigned int samples;
+            if (__atomic_fetch_add(&samples, 1, __ATOMIC_RELAXED) < 16)
+                dprintf(2, "[sky-contact] hwnd=%p id=%u physical=%d,%d message=%d,%d\n",
+                        msg->hwnd, (unsigned)LOWORD(msg->wParam), (short)LOWORD(msg->lParam),
+                        (short)HIWORD(msg->lParam), (int)msg->pt.x, (int)msg->pt.y);
+        }
+    }
     else if (msg->message == WM_WINE_CLIPCURSOR)
         process_wine_clipcursor( msg->hwnd, msg->wParam, msg->lParam );
     else if (msg->message == WM_WINE_SETCURSOR)

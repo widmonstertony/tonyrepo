@@ -1785,6 +1785,12 @@ static int mad_rgb10a2_input(const struct madeira_ir_input_layout *L, const char
 }
 
 /* ml1149: read once; madeira.cfg ags-rewrite = 0 turns the rewrite off. */
+extern "C" int madeira_atomic32_rewrite(const void *bc, size_t len, void **out, size_t *out_len,
+                                        char *note, size_t note_cap, uint32_t *texture_mask);
+extern "C" int madeira_cube_rewrite(const void *,size_t,const void *,size_t,void **,size_t *);
+extern "C" int madeira_geometry_passthrough_rewrite(const void *, size_t, const void *, size_t,
+                                                     void **, size_t *);
+
 static int mad_ags_enabled(void)
 {
     static int enabled = -1;
@@ -1925,6 +1931,7 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
     IRCompiler *compiler = NULL;
     IRMetalLibBinary *lib = NULL;
     IRShaderReflection *refl = NULL;
+    void *geometry_fold_buf = NULL, *atomic32_buf = NULL;
     void *ags_buf = NULL;   /* ml1149: rewritten container, borrowed by `input` */
     void *wave_buf = NULL;  /* d3d12-wavesize: rewritten container, borrowed by `input` */
     void *cull_buf = NULL;  /* d3d12-persistent-cull: rewritten container, borrowed by `input` */
@@ -2047,6 +2054,23 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
         }
     }
 
+    // The folded cube VS fetches the geometry stage's b0 from space 87.
+    // Preserve root indices, table offsets and shader visibility of every other parameter.
+    if (a->gs_stage == 4) for (uint64_t i=0; i<np; ++i) {
+        if (ps[i].visibility != MADEIRA_IR_VIS_GEOMETRY) continue;
+        if (ps[i].type == MADEIRA_IR_PARAM_CBV && !ps[i].register_space && !ps[i].shader_register) {
+            irp[i].ShaderVisibility=IRShaderVisibilityVertex;
+            irp[i].Descriptor.RegisterSpace=87;
+        } else if (ps[i].type == MADEIRA_IR_PARAM_TABLE) {
+            for (uint64_t j=0;j<ps[i].num_ranges;++j) {
+                uint64_t r=ps[i].first_range+j;
+                if(rs[r].range_type==MADEIRA_IR_RANGE_CBV && !rs[r].base_register && !rs[r].register_space) {
+                    irp[i].ShaderVisibility=IRShaderVisibilityVertex;
+                    for(uint64_t k=0;k<ps[i].num_ranges;k++)irr[ps[i].first_range+k].RegisterSpace=87;
+                }
+            }
+        }
+    }
     if (a->num_samplers) {
         const struct madeira_ir_static_sampler *ss = (const struct madeira_ir_static_sampler *)(uintptr_t)a->samplers;
         irs = (IRStaticSamplerDescriptor *)calloc(a->num_samplers, sizeof *irs);
@@ -2101,10 +2125,38 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
             dprintf(2, "[madeira-ir] ml1149 AGS %s: %s%s\n", nm + 4, note,
                     rc < 0 ? " -- converting the original, which the converter will refuse" : "");
         }
-        input = rc == 1 ? g_ir.IRObjectCreateFromDXIL((const uint8_t *)ags_buf, ags_len, IRBytecodeOwnershipNone)
-                        : g_ir.IRObjectCreateFromDXIL(src, src_len, IRBytecodeOwnershipNone);
-        in_bytes = rc == 1 ? (const void *)ags_buf : (const void *)src;   /* d3d12-wavesize */
-        in_len = rc == 1 ? ags_len : src_len;
+        const uint8_t *converted_src = rc == 1 ? (const uint8_t *)ags_buf : src;
+        size_t converted_len = rc == 1 ? ags_len : src_len, atomic32_len = 0;
+        const char *target_version = mad_ios16_effective_os_version(a);
+        if (a->gs_stage == 3 || a->gs_stage == 4) {
+            size_t folded_len = 0;
+            if (a->target_os != MADEIRA_IR_OS_IOS || !target_version || strtod(target_version, NULL) >= 17.0 ||
+                a->input_topology != 3 || a->gs_emulation ||
+                (a->gs_stage==4 ? madeira_cube_rewrite : madeira_geometry_passthrough_rewrite)(converted_src, converted_len,
+                    (const void *)(uintptr_t)a->gs_bytecode, (size_t)a->gs_bytecode_len,
+                    &geometry_fold_buf, &folded_len) != 1) {
+                snprintf(a->ret_note, sizeof a->ret_note, "GS is not a verified triangle passthrough with a uint array-layer output");
+                status = MADEIRA_IR_UNSUPPORTED; goto done;
+            }
+            converted_src = (const uint8_t *)geometry_fold_buf; converted_len = folded_len;
+            if (a->gs_stage==3) dprintf(2, "[madeira-ir] iOS16 geometry: verified triangle passthrough folded into VS with array-layer output\n");
+        }
+        if (a->target_os == MADEIRA_IR_OS_IOS && target_version && strtod(target_version, NULL) < 17.0 &&
+            (mad_ir_compat_flags() & IRCompatibilityFlagBoundsCheck)) {
+            uint32_t texture_mask = 0;
+            int lowered = madeira_atomic32_rewrite(converted_src, converted_len, &atomic32_buf,
+                                                   &atomic32_len, note, sizeof note, &texture_mask);
+            // This runtime has no matching linear texture binding yet.
+            // An image UAV must never be rebound as a raw buffer.
+            if (texture_mask) lowered = 0;
+            if (lowered != 0 && (a->out_buf || dxc_slot))
+                dprintf(2, "[madeira-ir] iOS16 buffer atomics: %s%s\n", note,
+                        lowered < 0 ? " -- preserving the original shader" : "");
+            if (lowered == 1) { converted_src = (const uint8_t *)atomic32_buf; converted_len = atomic32_len; }
+        }
+        input = g_ir.IRObjectCreateFromDXIL(converted_src, converted_len, IRBytecodeOwnershipNone);
+        in_bytes = converted_src;
+        in_len = converted_len;
     }
     if (input && mad_cull_fix_on()) {   /* d3d12-persistent-cull */
         size_t cl = 0;
@@ -2450,6 +2502,8 @@ done:
     free(irs);
     free(irr);
     free(irp);
+    free(geometry_fold_buf);
+    free(atomic32_buf);
     free(ags_buf);
     free(wave_buf);   /* d3d12-wavesize: after `input`, which borrowed it */
     free(cull_buf);   /* d3d12-persistent-cull: the same */

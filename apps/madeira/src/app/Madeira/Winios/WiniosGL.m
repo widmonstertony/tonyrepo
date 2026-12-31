@@ -319,6 +319,15 @@ void madeira_vk_frame_presented(const void *layer) {
 // frames (KosmicKrisp) this count stands back: it is used once the library has
 // reported none for `quiet` presents in a row. Off with MADEIRA_FPS_COUNT_VK = 0.
 void madeira_vk_window_presented(const void *layer) {
+    static _Atomic uintptr_t firstLayer;
+    if (layer && atomic_load(&firstLayer)!=(uintptr_t)layer &&
+        atomic_exchange(&firstLayer,(uintptr_t)layer)!=(uintptr_t)layer) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            extern void winpad_stage_ready(void);
+            winpad_stage_ready();
+            fprintf(stderr,"[winpad-stage] first Vulkan present layer=%p\n",layer);
+        });
+    }
     enum { quiet = 60 };
     static _Atomic uint64_t seen;            // vk_driver_calls at the last present
     static _Atomic int silent = quiet;       // presents since it last moved; a session starts out counted

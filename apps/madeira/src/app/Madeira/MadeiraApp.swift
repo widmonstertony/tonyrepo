@@ -352,6 +352,12 @@ final class MadeiraAppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if connectingSceneSession.role == .windowApplication &&
+            options.userActivities.contains(where: { $0.activityType == WinPadSkyPane.activity }) {
+            let cfg = UISceneConfiguration(name: "WinPadSky", sessionRole: .windowApplication)
+            cfg.delegateClass = WinPadSkySceneDelegate.self
+            return cfg
+        }
         let external = connectingSceneSession.role == .windowExternalDisplayNonInteractive
         LogStore.shared.log("[display] scene asked for: role \(connectingSceneSession.role.rawValue), fix \(ExternalDisplay.enabled ? "on" : "off")")
         let config = UISceneConfiguration(name: external ? "External Display" : nil, sessionRole: connectingSceneSession.role)
@@ -370,7 +376,7 @@ extension UIApplication {
     /// The phone's own scenes: an external-display scene is not a place for
     /// the controls, banners or overlays that look for "the" scene.
     var phoneScenes: [UIScene] {
-        connectedScenes.filter { $0.session.role != .windowExternalDisplayNonInteractive }
+        connectedScenes.filter { $0.session.role != .windowExternalDisplayNonInteractive && !($0.delegate is WinPadSkySceneDelegate) }
     }
 }
 
@@ -438,3 +444,202 @@ enum GameOrientation {
         }
     }
 }
+
+// A second iPad scene is a presentation endpoint for the same Wine session.
+// Neither SwiftUI's library view nor the engine is created in this scene.
+@MainActor
+final class WinPadSkyPane: UIView {
+    static let activity = "com.tonytan.Madeira0331.sky"
+    static var current: WinPadSkyPane?
+    let hwnd: UInt
+    let surface = MetalHostView(frame: CGRect(x: 0, y: 0, width: 800, height: 500))
+    let dialogs = CALayer()
+    let loading = UIActivityIndicatorView(style: .large)
+    private var contacts: [ObjectIdentifier: (UInt32, Int32, Int32, Int32, Int32)] = [:]
+    private weak var primary: UIWindow?
+    weak var scene: UIWindowScene?
+    private var requested = false
+    private var guest = CGSize(width: 1440, height: 900)
+    private let reopen = UIButton(type: .system)
+    init(hwnd: UInt, main: UIWindow) {
+        self.hwnd = hwnd
+        primary = main
+        super.init(frame: main.bounds)
+        clipsToBounds = true
+        backgroundColor = .black
+        isMultipleTouchEnabled = true
+        addSubview(surface)
+        layer.addSublayer(dialogs)
+        loading.color = .white
+        addSubview(loading)
+        loading.startAnimating()
+        // Keep the renderer attached even while iPadOS is creating the scene.
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        main.addSubview(self)
+        layoutIfNeeded()
+        winpad_stage_overlay(Unmanaged.passUnretained(dialogs).toOpaque())
+        main.windowScene?.title = "网易游戏启动器"
+        reopen.configuration = .tinted()
+        reopen.setTitle("打开光·遇窗口", for: .normal)
+        reopen.addTarget(self, action: #selector(open), for: .touchUpInside)
+        reopen.sizeToFit()
+        reopen.frame.origin = CGPoint(x: 16, y: main.safeAreaInsets.top + 14)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc func open() {
+        guard Self.current === self, scene == nil, !requested else { return }
+        requested = true
+        let activity = NSUserActivity(activityType: Self.activity)
+        activity.title = "光·遇"
+        let options = UIScene.ActivationRequestOptions()
+        options.requestingScene = primary?.windowScene
+        UIApplication.shared.requestSceneSessionActivation(nil, userActivity: activity, options: options) { [weak self] err in
+            DispatchQueue.main.async {
+                guard let self, Self.current === self else { return }
+                self.requested = false
+                NSLog("[winpad-stage] request failed %ld", (err as NSError).code)
+                self.embed()
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, Self.current === self, self.scene == nil else { return }
+            self.requested = false
+            self.embed()
+        }
+    }
+    func attach(_ scene: UIWindowScene, to parent: UIView) {
+        requested = false
+        self.scene = scene
+        reopen.removeFromSuperview()
+        removeFromSuperview()
+        frame = parent.bounds
+        parent.addSubview(self)
+        setNeedsLayout()
+        layoutIfNeeded()
+        winpad_scene_focus(2) // restore the launcher without taking the game's focus
+        NSLog("[winpad-stage] attached game hwnd=%lx", hwnd)
+    }
+    func embed() {
+        guard Self.current === self, let primary else { return }
+        scene = nil
+        frame = primary.bounds
+        primary.addSubview(self)
+        addSubview(reopen)
+        setNeedsLayout()
+        winpad_scene_focus(1)
+        NSLog("[winpad-stage] using original window")
+    }
+    func finish() {
+        releaseTouches()
+        Self.current = nil
+        winpad_stage_overlay(nil)
+        removeFromSuperview()
+        primary?.windowScene?.title = nil
+        winpad_scene_focus(0)
+        if let session = scene?.session {
+            UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
+        }
+    }
+    func ready() { loading.stopAnimating() }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var w: Int32 = 0, h: Int32 = 0
+        winios_screen_size(&w, &h)
+        if w > 0 && h > 0 { guest = CGSize(width: Int(w), height: Int(h)) }
+        let scale = min(bounds.width / guest.width, bounds.height / guest.height)
+        guard scale > 0 else { return }
+        let mid = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.bounds = CGRect(origin: .zero, size: guest)
+        surface.center = mid
+        surface.contentScaleFactor = 1
+        surface.transform = CGAffineTransform(scaleX: scale, y: scale)
+        dialogs.bounds = surface.bounds
+        dialogs.position = mid
+        dialogs.setAffineTransform(surface.transform)
+        loading.center = mid
+        CATransaction.commit()
+    }
+
+    private func send(_ touches: Set<UITouch>, _ phase: UInt32) {
+        for touch in touches {
+            let key = ObjectIdentifier(touch)
+            let id: UInt32
+            let p = touch.location(in: surface)
+            if phase == 0 {
+                guard surface.bounds.contains(p), let free = (UInt32(0x5300)...UInt32(0x5309)).first(where: { i in
+                    !contacts.values.contains(where: { $0.0 == i })
+                }) else { continue }
+                id = free
+                if contacts.isEmpty { winpad_scene_focus(1) }
+            } else if let prev = contacts[key] { id = prev.0 }
+            else { continue }
+            let x = min(max(0,p.x),guest.width-1), y = min(max(0,p.y),guest.height-1)
+            let fx = Int32((x / guest.width * 16777216).rounded(.up))
+            let fy = Int32((y / guest.height * 16777216).rounded(.up))
+            if phase == 2 { contacts.removeValue(forKey: key) }
+            else { contacts[key] = (id,Int32(x),Int32(y),fx,fy) }
+            winios_post_sky_touch(Int32(x),Int32(y),phase,id,fx,fy)
+        }
+    }
+    func releaseTouches() {
+        for (id,x,y,fx,fy) in contacts.values { winios_post_sky_touch(x,y,2,id,fx,fy) }
+        contacts.removeAll()
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches,0) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches,1) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches,2) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches,2) }
+}
+
+@_cdecl("winpad_stage_layer")
+@MainActor func winpadStageLayer(_ hwnd: UInt) -> UnsafeMutableRawPointer? {
+    guard UIDevice.current.userInterfaceIdiom == .pad, UIApplication.shared.supportsMultipleScenes,
+          !ExternalDisplay.active, let main = MetalHostView.shared.window else { return nil }
+    if WinPadSkyPane.current == nil {
+        let pane = WinPadSkyPane(hwnd: hwnd, main: main)
+        WinPadSkyPane.current = pane
+        DispatchQueue.main.async { pane.open() }
+    }
+    guard let pane = WinPadSkyPane.current, pane.hwnd == hwnd else { return nil }
+    return Unmanaged.passRetained(pane.surface.metalLayer).toOpaque()
+}
+@_cdecl("winpad_stage_end")
+@MainActor func winpadStageEnd(_ hwnd: UInt) {
+    if let pane = WinPadSkyPane.current, pane.hwnd == hwnd { pane.finish() }
+}
+@_cdecl("winpad_stage_ready")
+@MainActor func winpadStageReady() { WinPadSkyPane.current?.ready() }
+
+@objc(WinPadSkySceneDelegate)
+final class WinPadSkySceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene, let pane = WinPadSkyPane.current, pane.scene == nil else {
+            UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
+            return
+        }
+        ws.title = "光·遇"
+        let w = UIWindow(windowScene: ws)
+        let controller = UIViewController()
+        controller.view.backgroundColor = .black
+        w.rootViewController = controller
+        window = w
+        pane.attach(ws, to: controller.view)
+        w.makeKeyAndVisible()
+    }
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        if WinPadSkyPane.current?.scene === scene { winpad_scene_focus(1) }
+    }
+    func sceneWillResignActive(_ scene: UIScene) {
+        if WinPadSkyPane.current?.scene === scene { WinPadSkyPane.current?.releaseTouches() }
+    }
+    func sceneDidDisconnect(_ scene: UIScene) {
+        if WinPadSkyPane.current?.scene === scene { WinPadSkyPane.current?.embed() }
+        window = nil
+    }
+}
+@_cdecl("winpad_stage_main")
+@MainActor func winpadStageMain(_ hwnd: UInt) -> Int32 { WinPadSkyPane.current?.hwnd == hwnd ? 1 : 0 }

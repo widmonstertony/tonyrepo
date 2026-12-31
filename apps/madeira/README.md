@@ -2,27 +2,44 @@
 
 这个独立 App 基于 [willfaust/Madeira v0.3.31](https://github.com/willfaust/Madeira/tree/v0.3.31) 修改，使用 Wine、FEX 和 Metal 运行 Windows 程序。感谢上游作者和各组件贡献者。
 
-**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.29/Tony-WinPad-0.3.31-Wine12-rc3-r29.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.29/Tony-WinPad-0.3.31-Wine12-rc3-r29-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.29/SHA256SUMS)
+**[下载完整 TrollStore IPA](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79.ipa)** · [移植源码和构建脚本](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79-source.tar.gz) · [SHA-256](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/SHA256SUMS)
 
-### r29 · Wine 12.0-rc3 实验版
+### r79 · Wine 12.0-rc3 测试版
 
-- M2 / iPadOS 16.1 真机已验证 Windows 标准警告框的中文标题、多行正文、确认及取消按钮显示。确认后 Windows 测试程序收到了返回值。自绘窗口仍由原程序绘制。
-- 国服《光·遇》从网易平台进入。下次启动会选择已安装的新版客户端。加入登录输入框唤起键盘的处理，调整主窗口缩放与点击坐标。
-- M2 上网易平台已从 1.18.47.6 切到 1.18.47.13，沿用原登录。商店和《光·遇》详情页尚未正常加载，可能报网络错误、卡在加载中或退出。扫码进入游戏未通过。自动键盘仍待重新登录测试。
-- 在 M2 上点《光·遇》已验证会打开网易启动器。单进程模式下，网页的就绪检查超时。切换为多进程时，网页子进程无法再预留所需的 8 GiB 连续虚拟地址。请勿为此删除或重装游戏。
-- 《剑星》保留并行管线编译，修正跨批次任务计数。主机压力测试已通过，黑屏仍在排查。
+**安装前请备份游戏、存档和下载目录。用 TrollStore 覆盖安装，保留原数据容器。** 版本 0.3.31，构建 331.79，Bundle ID `com.tonytan.Madeira0331`。这是独立应用。Tony MacPointer、WindowBoost 等系统插件单独分发。请自行提供游戏、启动器和有效账号。
 
-Tony WinPad 延续原有的 Madeira 应用标识，两台 iPad 可以共用同一份 IPA 和更新源。Steam 账号、游戏和进度各自保存在设备上。安装前请备份存档，覆盖安装时请勿卸载旧版。
+- M2 和 A10X 共用 [Tony 更新源](https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/apps.json) 与 IPA。设置中检查更新，点「Tony 版下载与源码」，再通过 TrollStore 安装。账号、游戏与下载进度分别保存在各自设备上。
+- r79 在 M2 iPad Pro、iPadOS 16.1、Dopamine rootless、TrollStore 上验证了覆盖安装、游戏库新封面和《剑星》中文主菜单。iPadOS 17 需检测本机 JIT 能力。A10X 未完成本构建回归。
+- 保留 Debug、FEX、ARM64EC、Wine、DXMT、D3D12 与 Metal 3.0。远程配对和 Xbox/Xodus 停用。切换 Windows 游戏前完全退出应用再打开。
+- 早期 D3D12 缓存清理曾误删游戏。自 r18 起移除对应递归清理，限制 Wine 对 Steam 和网易安装目录的删除、覆盖与截断。游戏自更新可能受限。已经丢失的内容需校验补缺。Steam Cloud 支持只补本地缺失的映射存档，遇到版本冲突请先核对内容。
+- 游戏库与下载页保留下载进度、断点、后台与锁屏下载。新增网易启动器和《光·遇》的独立竖版封面与横幅。离线按程序路径识别，保留用户自选图和 Steam 匹配优先级。画面不会改变游戏所属平台或登录入口。
 
-- 同步更新 Wine 的 Vulkan DLL 与原生组件。在 M2 的 r17 测试中，《光·遇》已能显示海面并持续出帧。r18 另加入网易弹窗重绘与鼠标输入、中文字体回退和偏好文件写入修复。尚未确认扫码登录通过。
-- A10X 的游戏兼容性仍在测试。《剑星》仍有渲染超时问题。需要稳定运行这些游戏的用户建议暂缓更新。
+### 游戏兼容性
 
-**请先备份游戏、存档和下载目录。** 早期版本的 D3D12 缓存清理曾波及游戏目录，建议停止使用这些旧版本。r18 移除了递归清理，并在 Wine 服务器限制对已安装文件的删除、覆盖与截断。游戏自更新可能受限。已丢失的游戏请通过 Steam 校验补缺。
+下表综合 r29 以后各测试版的实测情况。能进游戏不代表所有场景或设备均能稳定运行。
 
-- iPadOS 16 和 17 共用一个完整 IPA。保留 FEX、DXMT 和 D3D12。iPadOS 17 会先检测本地 JIT 能力。安装成功不代表每款游戏都能启动。
-- 设置里可以检查 [Tony 更新源](https://raw.githubusercontent.com/widmonstertony/tonyrepo/main/apps/madeira/apps.json)，点「Tony 版下载与源码」获取新版本，用 TrollStore 覆盖安装。请勿先卸载。
-- Steam Cloud 可以只补缺失的本地存档。修复同步成功后旧冲突提示仍会出现的问题。《剑星》实测能提交首帧，仍可能黑屏，暂不推荐游玩。《光·遇》的多点触控仍待实测。
-- [在线查看主要源码](https://github.com/widmonstertony/tonyrepo/tree/main/apps/madeira/src) · 完整移植源码请使用上方带版本号的压缩包。请自行提供合法的游戏和账号。
+| 项目 | 已完成 | 限制 |
+| --- | --- | --- |
+| 网易平台和国服《光·遇》 | 从网易登录后进入游戏详情并选择扫码。加入 CEF 网页适配、版本选择、窗口缩放、中文对话框、键盘和触屏坐标修正。M2 曾扫码进游戏，触屏修正已获实测确认 | 会话可能过期，可能需要重新扫码。独立窗口与台前调度仍属实验功能 |
+| 《剑星》 | M2 可进入菜单、读档和战斗。保留并行管线。修复一处 iOS 16 上启用 FSR 3 后退出设置或重启触发的 Metal 描述符断言和后续 0xC0000005 | 部分 Boss 场地地面缺块、远景偏色、读档长停顿、高内存压力与低原始帧率仍在排查 |
+| 《极品飞车：热度》 | Steam 安装、EA 窗口和 CEF 兼容参数、子进程地址分配调整 | EA 网页进程仍可能分配失败，未验证进入赛车 |
+| 《命运石之门 0》 | A10X 测试过中文启动器、窗口适配与 16:9 游戏区域。可用单游戏参数 `env.MADEIRA_SG_CLASSIC = 1` 恢复原启动器外观 | 不保证完整流程或长时间稳定 |
+| 《寒蝉鸣泣之时》第一章 | 低内存设备的线程与 Metal 管线兼容调整，提供独立配置 | A10X 仍需复测，不保证无闪退 |
+
+### 图形与插帧
+
+- iOS 16 的 WineMetal 会移除系统不识别的 ShaderAtomic 纹理用途标志。该修正不模拟缺失的 GPU 原子能力。D3D12 增加资源绑定范围判断、遮挡结果按序交付、BC 纹理和着色器兼容改动。按游戏启用的实验项请勿写入全局配置。
+- `cube-depth-instances` 只适配可识别的六面深度和深度复制几何着色器。r77 的 M2 测试已看到实际六层绘制，未再记录 MainForGS 管线创建失败。r78 增加 GPU 间接绘制参数展开。仍有未覆盖的着色器。
+- M2 的 [单游戏配置示例](https://github.com/widmonstertony/tonyrepo/blob/main/apps/madeira/src/tony-extras/StellarBlade-3489700-r77.cfg) 搭配 1440×1080 等比适配和 MetalFX 空间放大，输出 2732×2048。另开游戏内 FSR 3 质量档时，游戏内部渲染分辨率更低。配置不会自动写入其他设备。
+- 游戏详情的显示选项中可以开启实验性帧生成。iOS 16 使用 Metal 双向光流估算中间帧。iOS 26 保留系统插帧路径。使用 WinPad 插帧时请关闭游戏内帧生成。快速运动和遮挡可能出现重影，操作延迟可能上升，优先响应时建议关闭。
+- r77 在同一 M2 的一段约 19.9 秒 Boss 战中，显示回调记录了 286 张原帧和 268 张生成帧，平均 14.4 原帧/秒、27.9 显示帧/秒。该结果只描述当次场景。它不能代表输入响应、其他设备或 r79 的稳定帧率。
+
+### 源码和资源
+
+[主要代码](https://github.com/widmonstertony/tonyrepo/tree/main/apps/madeira/src) · [构建说明](https://github.com/widmonstertony/tonyrepo/blob/main/apps/madeira/src/TONY.md) · [各版实验记录](https://github.com/widmonstertony/tonyrepo/blob/main/apps/madeira/src/tony-extras/HISTORY.md) · [旧版 r29](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.29)
+
+完整移植源码使用本次 Release 的 `-source.tar.gz` 附件。Debug 重建需要同版 IPA 中的运行时资源和源码包里的静态库。仓库自动生成的压缩包仅含选取的代码和目录。光·遇图片来自 [Sky 的 Steam 商店](https://store.steampowered.com/app/2325290/)，网易启动器使用为本移植制作的非官方主题图。第三方组件、图片和商标保留各自权利。
+
 
 ### Steam 后台与锁屏下载
 
@@ -36,15 +53,15 @@ Tony WinPad 延续原有的 Madeira 应用标识，两台 iPad 可以共用同�
 
 ### 安装与兼容性
 1. 在 iPad 上下载上方 IPA。更新同一 Bundle ID 的旧版前，请先备份游戏与存档。
-2. 退出 Madeira，通过「分享」用 TrollStore 打开 IPA 并安装。无需添加 APT 源。请保留旧版数据容器。
-3. 打开 Madeira，从自己的游戏文件添加程序。切换 Wine 会话前，请完全退出并重新打开 App。
+2. 退出 Tony WinPad，通过「分享」用 TrollStore 打开 IPA 并安装。无需添加 APT 源。请保留旧版数据容器。
+3. 打开 Tony WinPad，从自己的游戏文件添加程序。切换 Wine 会话前，请完全退出并重新打开 App。
 
 - 实测环境为 M2 iPad Pro（iPad14,6，16 GB）、iPadOS 16.1、Dopamine 3.0.13 rootless 和 TrollStore。最低部署目标 16.0，其他设备及系统版本待测。
-- 版本 0.3.31，构建 331.29，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
-- 新增 5 张离线封面，覆盖光·遇 PC、FeverGames 启动器和安装包、DX11 与 DX12 Cube。根据路径匹配，手选封面和 Steam 图片优先。包内不含这些游戏或启动器。
+- 版本 0.3.31，构建 331.79，Bundle ID 为 `com.tonytan.Madeira0331`。保留 Debug 配置和本地 JIT，适配 SwiftUI、FEX、Wine、DXMT 与 Metal 3.0。远程配对及 Xbox/Xodus 已停用。
+- 内置 5 张离线封面，覆盖光·遇 PC、FeverGames 启动器和安装包、DX11 与 DX12 Cube。根据路径匹配，手选封面和 Steam 图片优先。包内不含这些游戏或启动器。
 - 在 M2 iPad Pro 上验证了覆盖安装、Steam 登录状态保留、断点识别、暂停状态恢复、后台下载与锁屏期间的持续写入。后台运行受系统资源和电量影响。
 
 ### Source and rebuild
-This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r29-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
+This independent Tony port targets a jailbroken M2 iPad Pro on iPadOS 16.1. Install the IPA with TrollStore. Use the **r79-source.tar.gz** asset and the matching IPA for a Debug rebuild. Start with `TONY.md` inside the archive. GitHub’s automatic archives include the catalog and selected sources. The full port archive includes the build scripts. The Debug app rebuild reuses runtime assets from the matching IPA and bundled static libraries.
 
 [Upstream commit](https://github.com/willfaust/Madeira/commit/230497ba900a6f5ca8d2588a76607235aa898e12) · [GPL-3.0-or-later](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE) · [Madeira Converter Exception](https://github.com/willfaust/Madeira/blob/v0.3.31/LICENSE-EXCEPTION.md). Third-party components retain their respective terms.

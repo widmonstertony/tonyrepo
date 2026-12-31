@@ -27,7 +27,7 @@ enum FluxLook {
     /// The game's wide art from Steam exists (LibraryArtwork's backdrop); another game shows
     /// its cover blurred behind (NewLookBanner's rule).
     static func hasHero(_ entry: LibraryEntry) -> Bool {
-        entry.coverFile == nil && (entry.steamID ?? entry.steamAppID) != nil
+        StoreArt.hero(entry) != nil || (entry.coverFile == nil && (entry.steamID ?? entry.steamAppID) != nil)
     }
 }
 
