@@ -1,0 +1,77 @@
+name: Publish and verify plugin catalog
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/catalog-*', 'release/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 15 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-${{ github.event_name == 'schedule' && 'audit' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 tools/test_catalog.py
+      - run: python3 tools/catalog.py _site
+      - name: Test staged versions links images languages and phone widths
+        run: |
+          npm install --prefix "$RUNNER_TEMP/audit" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          NODE_PATH="$RUNNER_TEMP/audit/node_modules" node tools/catalog-browser.cjs _site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+        with:
+          path: _site
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - id: release
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify:
+    needs: [check, publish]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.check.result == 'success' &&
+      (needs.publish.result == 'success' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: python3 tools/catalog.py _site
+      - name: Verify both public sites and downloaded SHA256 values
+        run: |
+          npm install --prefix "$RUNNER_TEMP/audit" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/audit/node_modules"
+          for delay in 0 30 90 180 300; do
+            sleep "$delay"
+            if node tools/catalog-browser.cjs _site --live; then
+              echo "两站版本与下载校验通过" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::公开站点核验失败 请查看出错的插件和网址"
+          exit 1
