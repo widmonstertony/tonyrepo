@@ -13,6 +13,16 @@
       "versions": [
         {
           "version": "0.3.31",
+          "buildVersion": "331.84",
+          "date": "2026-12-31T17:19:49Z",
+          "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.84/Tony-WinPad-0.3.31-Wine12-rc3-r84.ipa",
+          "size": 380914827,
+          "minOSVersion": "16.0",
+          "sha256": "f147d4ff6e84b3e3590e93e86b5d7a2a5770bf6f301084e36770f14d8f19b8c4",
+          "localizedDescription": "Tony WinPad r84 测试版。新增台前调度窗口分辨率跟随，改进 DX12、MetalFX 和 iOS 16 插帧。《剑星》首次运行仍可能缺地板。请备份后用 TrollStore 覆盖安装。"
+        },
+        {
+          "version": "0.3.31",
           "buildVersion": "331.79",
           "date": "2026-12-31T09:13:02Z",
           "downloadURL": "https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79.ipa",

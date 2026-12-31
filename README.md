@@ -26,11 +26,11 @@ See the [catalog workflow](tools/CATALOG.md) for the separate publication checks
 
 <img src="apps/madeira/icon.png" width="64" alt="Madeira">
 
-**[Tony WinPad 0.3.31 · iPadOS 16 / 17 · r79](apps/madeira/)**
+**[Tony WinPad 0.3.31 · iPadOS 16 / 17 · r84](apps/madeira/)**
 
-在 iPad 上运行 Windows 程序。r79 测试版使用 Wine 12.0-rc3，支持 Steam 后台与锁屏续传，更新网易和《光·遇》封面，提供实验性 iOS 16 插帧。《剑星》部分场景仍缺地面。请先备份，再用 TrollStore 覆盖安装。
+在 iPad 上运行 Windows 程序。r84 测试版加入台前调度窗口分辨率跟随，改进 DX12、MetalFX 和 iOS 16 光流插帧。《剑星》首次运行仍可能缺地板。请先备份，再用 TrollStore 覆盖安装。
 
-[下载 IPA · 363 MiB](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79.ipa) · [Release & installation](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.79) · [Port source](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.79/Tony-WinPad-0.3.31-Wine12-rc3-r79-source.tar.gz) · [SHA-256](apps/madeira/SHA256SUMS)
+[下载 IPA · 363 MiB](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.84/Tony-WinPad-0.3.31-Wine12-rc3-r84.ipa) · [Release & installation](https://github.com/widmonstertony/tonyrepo/releases/tag/madeira-ios16-v0.3.31-tony.84) · [Port source](https://github.com/widmonstertony/tonyrepo/releases/download/madeira-ios16-v0.3.31-tony.84/Tony-WinPad-0.3.31-Wine12-rc3-r84-source.tar.gz) · [SHA-256](apps/madeira/SHA256SUMS)
 
 <img src="apps/madeira/local-sky.jpg" width="17%" alt="sky"> <img src="apps/madeira/local-fever.jpg" width="17%" alt="fever"> <img src="apps/madeira/local-setup.jpg" width="17%" alt="setup"> <img src="apps/madeira/local-dx11.jpg" width="17%" alt="dx11"> <img src="apps/madeira/local-dx12.jpg" width="17%" alt="dx12">
 
