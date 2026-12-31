@@ -3,47 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tony Native Network Speed 1.1.5 · Tony Repo</title>
+<title>Tony Native Network Speed 1.1.5 Tony Repo</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<nav><a href="../">Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
 <main>
 <article lang="zh-CN">
-<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.5</h1>
-<p><strong>设置 → 实时网速</strong><br>在这里开关网速显示，重载提示也在同一页。</p>
-<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="设置 → 实时网速"></a><figcaption>查看截图</figcaption></figure>
-<p>同一安装包与 arm64/arm64e 二进制保留已核验的设备配置：iPad14,6 / iPadOS 16.1 与 iPad7,2 / iPadOS 17.7.11。其他组合不启用，不表示所有 iOS 16–17 均已支持。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"><span>Tony Native Network Speed <small>1.1.5</small></span></h1>
+<p><strong>设置 实时网速</strong><br>在这里开关网速显示 重载提示也在同一页</p>
+<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="设置 实时网速"></a><figcaption>查看截图</figcaption></figure>
+<p>同一安装包与 arm64 arm64e 二进制保留已核验的设备配置 iPad14,6 iPadOS 16.1 与 iPad7,2 iPadOS 17.7.11<br>其他组合不启用 不表示所有 iOS 16 至 17 均已支持</p>
 
-<p>1.1.5 修复了 iPadOS 16.1 关闭台前调度后，全屏 App 不显示网速的问题。系统切换状态栏时，同一组读数会移到当前可见的状态栏，不会出现在缩小的窗口里。</p>
-<p>下载/上传速度只嵌入最外层右侧原生状态栏，不在 App 窗口重复，不创建悬浮窗。每秒更新；修复合法短路由记录导致冻结的问题，读取失败清除旧值。避开定位、Wi-Fi、电池等原生图标，保留至少 7 点间距。K/M 为 KiB/s 与 MiB/s，低于 1 KiB/s 显示 0K。系统状态栏隐藏时网速也隐藏，不强制盖住游戏。只注入 SpringBoard，不注入 CoC 或其他游戏，也不包含音量反转。</p>
-<p>默认开启，在设置的「实时网速 / Network speed」开关关闭。加载新的运行代码时需手动重启一次 SpringBoard；若此设备正在运行虚拟 Mac，请先保存并关闭虚拟 Mac。包内 postinst 仅打印提示，不重启，也不发出 GUI 重启完成动作。Sileo 原生完成动作可能被其自动完成设置直接执行，因此本版不使用那个动作。</p>
-<p>在 iPad14,6 上实测了主屏和关闭台前调度后的全屏状态栏。iPad7,2 延用上一版的状态栏识别规则。</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 源码快照</a> <a href="reverse-volume.html">独立音量插件</a> <a href="../">Tony Repo ↗</a></footer>
+<p>1.1.5 修复了 iPadOS 16.1 关闭台前调度后 全屏 App 不显示网速的问题<br>系统切换状态栏时 同一组读数会移到当前可见的状态栏 不会出现在缩小的窗口里</p>
+<p>下载 上传速度只嵌入最外层右侧原生状态栏 不在 App 窗口重复 不创建悬浮窗<br>每秒更新<br>修复合法短路由记录导致冻结的问题 读取失败清除旧值<br>避开定位 Wi-Fi 电池等原生图标 保留至少 7 点间距<br>K M 为 KiB/s 与 MiB/s 低于 1 KiB/s 显示 0K<br>系统状态栏隐藏时网速也隐藏 不强制盖住游戏<br>只注入 SpringBoard 不注入 CoC 或其他游戏 也不包含音量反转</p>
+<p>默认开启 在设置的实时网速 Network speed开关关闭<br>加载新的运行代码时需手动重启一次 SpringBoard<br>若此设备正在运行虚拟 Mac 请先保存并关闭虚拟 Mac<br>包内 postinst 仅打印提示 不重启 也不发出 GUI 重启完成动作<br>Sileo 原生完成动作可能被其自动完成设置直接执行 因此本版不使用那个动作</p>
+<p>在 iPad14,6 上实测了主屏和关闭台前调度后的全屏状态栏<br>iPad7,2 延用上一版的状态栏识别规则</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 源码快照</a> <a href="reverse-volume.html">独立音量插件</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="zh-Hant">
-<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.5</h1>
-<p><strong>設定 → 即時網速</strong><br>在這裡開關網速顯示，重新載入提示也在同一頁。</p>
-<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="設定 → 即時網速"></a><figcaption>查看截圖</figcaption></figure>
-<p>同一安裝套件與 arm64/arm64e 二進位保留已核驗的裝置設定：iPad14,6 / iPadOS 16.1 與 iPad7,2 / iPadOS 17.7.11。其他組合不啟用，不表示所有 iOS 16–17 均已支援。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"><span>Tony Native Network Speed <small>1.1.5</small></span></h1>
+<p><strong>設定 即時網速</strong><br>在這裡開關網速顯示 重新載入提示也在同一頁</p>
+<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="設定 即時網速"></a><figcaption>查看截圖</figcaption></figure>
+<p>同一安裝套件與 arm64 arm64e 二進位保留已核驗的裝置設定 iPad14,6 iPadOS 16.1 與 iPad7,2 iPadOS 17.7.11<br>其他組合不啟用 不表示所有 iOS 16 至 17 均已支援</p>
 
-<p>1.1.5 修正 iPadOS 16.1 關閉幕前調度後，全螢幕 App 無法顯示網速的問題。系統切換狀態列時，同一組讀數會移至目前可見的狀態列，不會出現在縮小的視窗裡。</p>
-<p>下載/上傳速度只嵌入最外層右側原生狀態列，不在 App 視窗重復，不建立懸浮窗。每秒更新；修復合法短路由記錄導致凍結的問題，讀取失敗清除舊值。避開定位、Wi-Fi、電池等原生圖示，保留至少 7 點間距。K/M 為 KiB/s 與 MiB/s，低於 1 KiB/s 顯示 0K。系統狀態列隱藏時網速也隱藏，不強制蓋住遊戲。只注入 SpringBoard，不注入 CoC 或其他遊戲，也不包含音量反轉。</p>
-<p>預設開啟，在設定的「即時網速 / Network speed」開關關閉。載入新的執行程式碼時需手動重新啟動一次 SpringBoard；若此裝置正在執行虛擬 Mac，請先儲存並關閉虛擬 Mac。包內 postinst 僅列印提示，不重新啟動，也不發出 GUI 重新啟動完成動作。Sileo 原生完成動作可能被其自動完成設定直接執行，因此本版不使用那個動作。</p>
-<p>在 iPad14,6 上實測了主畫面與關閉幕前調度後的全螢幕狀態列。iPad7,2 沿用上一版的狀態列辨識規則。</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 原始碼快照</a> <a href="reverse-volume.html">獨立音量外掛</a> <a href="../">Tony Repo ↗</a></footer>
+<p>1.1.5 修正 iPadOS 16.1 關閉幕前調度後 全螢幕 App 無法顯示網速的問題<br>系統切換狀態列時 同一組讀數會移至目前可見的狀態列 不會出現在縮小的視窗裡</p>
+<p>下載 上傳速度只嵌入最外層右側原生狀態列 不在 App 視窗重復 不建立懸浮窗<br>每秒更新<br>修復合法短路由記錄導致凍結的問題 讀取失敗清除舊值<br>避開定位 Wi-Fi 電池等原生圖示 保留至少 7 點間距<br>K M 為 KiB/s 與 MiB/s 低於 1 KiB/s 顯示 0K<br>系統狀態列隱藏時網速也隱藏 不強制蓋住遊戲<br>只注入 SpringBoard 不注入 CoC 或其他遊戲 也不包含音量反轉</p>
+<p>預設開啟 在設定的即時網速 Network speed開關關閉<br>載入新的執行程式碼時需手動重新啟動一次 SpringBoard<br>若此裝置正在執行虛擬 Mac 請先儲存並關閉虛擬 Mac<br>包內 postinst 僅列印提示 不重新啟動 也不發出 GUI 重新啟動完成動作<br>Sileo 原生完成動作可能被其自動完成設定直接執行 因此本版不使用那個動作</p>
+<p>在 iPad14,6 上實測了主畫面與關閉幕前調度後的全螢幕狀態列<br>iPad7,2 沿用上一版的狀態列辨識規則</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 原始碼快照</a> <a href="reverse-volume.html">獨立音量外掛</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="en">
-<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"> Tony Native Network Speed 1.1.5</h1>
-<p><strong>Settings → Network speed</strong><br>Toggle the speed indicator and check when to restart SpringBoard.</p>
-<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="Settings → Network speed"></a><figcaption>View screenshot</figcaption></figure>
-<p>One arm64 and arm64e package supports two verified setups, iPad14,6 on iPadOS 16.1 and iPad7,2 on iPadOS 17.7.11. Other device and OS combinations stay inactive.</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/netstatus.png"><span>Tony Native Network Speed <small>1.1.5</small></span></h1>
+<p><strong>Settings Network speed</strong><br>Toggle the speed indicator and check when to restart SpringBoard</p>
+<figure><a href="../assets/screenshots/netstatus.jpg"><img src="../assets/screenshots/netstatus.jpg" alt="Settings Network speed"></a><figcaption>View screenshot</figcaption></figure>
+<p>One arm64 and arm64e package supports two verified setups iPad14,6 on iPadOS 16.1 and iPad7,2 on iPadOS 17.7.11<br>Other device and OS combinations stay inactive</p>
 
-<p>Version 1.1.5 restores the indicator in full-screen apps when Stage Manager is off on iPadOS 16.1. The same indicator moves to the active system bar and stays out of smaller windows.</p>
-<p>Download and upload speeds update every second on the right of the outer system bar. The indicator leaves at least seven points around Location, Wi-Fi and battery icons. K and M mean KiB/s and MiB/s. Speeds below 1 KiB/s show 0K. Short route records no longer freeze the counter. Failed reads clear old values. The label hides with the bar, including in games. It runs only in SpringBoard, with no floating overlays, duplicate labels, game hooks or volume changes.</p>
-<p>The indicator starts enabled. Turn it off under Settings → Network speed. Save your work and shut down any VirtualMac guest before restarting SpringBoard to load new code. The installer only prints a reminder. Sileo can execute its finish action automatically, so the package leaves that action unset.</p>
-<p>Tested on iPad14,6 on the Home Screen and in full-screen apps with Stage Manager off. The iPad7,2 status bar selection rules are unchanged.</p>
-<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 source snapshot</a> <a href="reverse-volume.html">Separate volume tweak</a> <a href="../">Tony Repo ↗</a></footer>
+<p>Version 1.1.5 restores the indicator in full screen apps when Stage Manager is off on iPadOS 16.1<br>The same indicator moves to the active system bar and stays out of smaller windows</p>
+<p>Download and upload speeds update every second on the right of the outer system bar<br>The indicator leaves at least seven points around Location Wi-Fi and battery icons<br>K and M mean KiB/s and MiB/s<br>Speeds below 1 KiB/s show 0K<br>Short route records no longer freeze the counter<br>Failed reads clear old values<br>The label hides with the bar including in games<br>It runs only in SpringBoard with no floating overlays duplicate labels game hooks or volume changes</p>
+<p>The indicator starts enabled<br>Turn it off under Settings Network speed<br>Save your work and shut down any VirtualMac guest before restarting SpringBoard to load new code<br>The installer only prints a reminder<br>Sileo can execute its finish action automatically so the package leaves that action unset</p>
+<p>Tested on iPad14,6 on the Home Screen and in full screen apps with Stage Manager off<br>The iPad7,2 status bar selection rules are unchanged</p>
+<footer><a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/native-network-speed-1.1.4">1.1.4 source snapshot</a> <a href="reverse-volume.html">Separate volume tweak</a> <a href="../">Tony Repo</a></footer>
 </article>
 </main>
 <script src="guide.js"></script>

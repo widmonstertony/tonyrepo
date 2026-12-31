@@ -42,7 +42,7 @@ function refreshGuide(override){
   select.value=root.dataset.languagePreference
   select.options[0].textContent=tr('跟随系统','跟隨系統','System')
   select.setAttribute('aria-label',tr('语言','語言','Language'))
-  document.title=document.querySelector('article[lang="'+root.lang+'"] h1').textContent.trim()+' · Tony Repo'
+  document.title=document.querySelector('article[lang="'+root.lang+'"] h1').textContent.trim()+' Tony Repo'
 }
 select.addEventListener('change',()=>{
   try { localStorage.setItem('tonyrepo.language',select.value) } catch {}

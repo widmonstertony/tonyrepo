@@ -3,62 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ThermalLightControl 3.9.6-2+icons2 · Tony Repo</title>
+<title>ThermalLightControl 3.9.6-2+icons2 Tony Repo</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<nav><a href="../">‹ Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
+<nav><a href="../">Tony Repo</a><select hidden><option value="system">System</option><option value="zh-CN">简体中文</option><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></nav>
 <main>
 <article lang="zh-CN">
-<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"> ThermalLightControl 3.9.6-2+icons2</h1>
-<p><strong>设置 → ThermalLightControl</strong><br>查看热状态和当前亮度上限。可用读数取决于设备。</p>
-<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="设置 → ThermalLightControl"></a><figcaption>查看截图</figcaption></figure>
-<p>iPhone 和 iPad 使用同一个 <code>com.tony.thermalcontrol</code> 包，适用于 iOS / iPadOS 16–17 的 Dopamine rootless 环境。需要 ElleKit 1.2 以上、PreferenceLoader 和 dopamine-basebin-link。</p>
-<p>在 Sileo 刷新 Tony Repo，选择 ThermalLightControl。原 com.tony.thermalcontrol 用户点“更新”。原 com.codex.thermalcontrol 或临时 com.tony.thermalcontrol.phone 用户可直接点“获取”，Sileo 会把旧标识和新版放进同一队列。无需提前卸载。升级后仅保留一个设置入口。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"><span>ThermalLightControl <small>3.9.6-2+icons2</small></span></h1>
+<p><strong>设置 ThermalLightControl</strong><br>查看热状态和当前亮度上限<br>可用读数取决于设备</p>
+<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="设置 ThermalLightControl"></a><figcaption>查看截图</figcaption></figure>
+<p>iPhone 和 iPad 使用同一个 <code>com.tony.thermalcontrol</code> 包 适用于 iOS 和 iPadOS 16 至 17 的 Dopamine rootless 环境<br>需要 ElleKit 1.2 以上 PreferenceLoader 和 dopamine-basebin-link</p>
+<p>在 Sileo 刷新 Tony Repo 选择 ThermalLightControl<br>原 com.tony.thermalcontrol 用户点更新<br>原 com.codex.thermalcontrol 或临时 com.tony.thermalcontrol.phone 用户可直接点获取 Sileo 会把旧标识和新版放进同一队列<br>无需提前卸载<br>升级后仅保留一个设置入口</p>
 <h2>iPhone</h2>
-<p>3.9.6-2 增加 AppleARMBacklight 面板上限读取。面板校准上限和当前实际亮度分开显示，校准上限不代表当前可持续亮度。</p>
-<p>重载 SpringBoard 后打开设置 → ThermalLightControl / 温度与亮度。显示设备热状态、电池温度、屏幕亮度和可读取的亮度上限。可开启“降温后恢复亮度”。系统温度恢复正常时才尝试一次恢复亮度，熄屏或进入低电量模式会取消本次恢复。保留系统过热保护。</p>
+<p>3.9.6-2 增加 AppleARMBacklight 面板上限读取<br>面板校准上限和当前实际亮度分开显示 校准上限不代表当前可持续亮度</p>
+<p>重载 SpringBoard 后打开设置 ThermalLightControl 温度与亮度<br>显示设备热状态 电池温度 屏幕亮度和可读取的亮度上限<br>可开启降温后恢复亮度<br>系统温度恢复正常时才尝试一次恢复亮度 熄屏或进入低电量模式会取消本次恢复<br>保留系统过热保护</p>
 <h2>iPad</h2>
-<p>iPadOS 16–17 通用 <code>arm64 + arm64e</code> 版本，统一阻止温控、CPMS 功耗预算及室内动态滑块上限压低屏幕亮度，同时保留 CPU/GPU 降频、温度监控、过热提示、watchdog 和紧急关机保护。</p>
-<p>在 Sileo 刷新 Tony Repo 后更新到 3.9.6-2（包名统一改为 <code>com.tony.thermalcontrol</code>）。新增原生设置面板（<strong>设置 → ThermalLightControl / 温度与亮度</strong>）， 可在插件页面直接查看<strong>当前最高满血上限（nit）</strong>、面板 SDR / 峰值上限、当前屏幕实测亮度、核心状态与拦截计数， 并支持一键「刷新实时满血亮度」与「立即重置亮度上限」；同时修复 iPadOS 17（如 <code>iPad7,2 / 17.7.11</code>）上被历史 <code>3.7.x</code> 失败熔断记录拦截导致新版本无法加载的问题。安装后先保存并关闭虚拟机（如有），再自行在 Dopamine 重启用户空间。安装器不会自动重启。</p>
+<p>iPadOS 16 至 17 通用 <code>arm64　arm64e</code> 版本 统一阻止温控 CPMS 功耗预算及室内动态滑块上限压低屏幕亮度 同时保留 CPU GPU 降频 温度监控 过热提示 watchdog 和紧急关机保护</p>
+<p>在 Sileo 刷新 Tony Repo 后更新到 3.9.6-2 包名统一改为 <code>com.tony.thermalcontrol</code><br>新增原生设置面板 <strong>设置 ThermalLightControl 温度与亮度</strong> 可在插件页面直接查看<strong>当前最高满血上限 nit</strong> 面板 SDR 峰值上限 当前屏幕实测亮度 核心状态与拦截计数 并支持一键刷新实时满血亮度与立即重置亮度上限<br>同时修复 iPadOS 17 如 <code>iPad7,2　17.7.11</code> 上被历史 <code>3.7.x</code> 失败熔断记录拦截导致新版本无法加载的问题<br>安装后先保存并关闭虚拟机 如有 再自行在 Dopamine 重启用户空间<br>安装器不会自动重启</p>
 <h2>控制与注意事项</h2>
-<p>在设置中可切换插件开关。命令行工具支持 <code>status</code>、<code>on</code>、<code>off</code>、<code>reset</code> 和 <code>check</code>。</p>
-<p>高温下持续高亮会增加耗电、屏幕损耗和过热风险。请监测设备温度，异常发热时停用插件。</p>
-<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="thermallight-rc2.html">历史 RC2 验收记录</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">源码与打包</a> <a href="../">Tony Repo ↗</a></footer>
+<p>在设置中可切换插件开关<br>命令行工具支持 <code>status</code> <code>on</code> <code>off</code> <code>reset</code> 和 <code>check</code> </p>
+<p>高温下持续高亮会增加耗电 屏幕损耗和过热风险<br>请监测设备温度 异常发热时停用插件</p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="thermallight-rc2.html">历史 RC2 验收记录</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">源码与打包</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="zh-Hant">
-<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"> ThermalLightControl 3.9.6-2+icons2</h1>
-<p><strong>設定 → ThermalLightControl</strong><br>查看溫度狀態與目前亮度上限。可用讀數依裝置而異。</p>
-<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="設定 → ThermalLightControl"></a><figcaption>查看截圖</figcaption></figure>
-<p>iPhone 和 iPad 使用同一個 <code>com.tony.thermalcontrol</code> 包，適用於 iOS / iPadOS 16–17 的 Dopamine rootless 環境。需要 ElleKit 1.2 以上、PreferenceLoader 和 dopamine-basebin-link。</p>
-<p>在 Sileo 刷新 Tony Repo，選擇 ThermalLightControl。原 com.tony.thermalcontrol 使用者點“更新”。原 com.codex.thermalcontrol 或臨時 com.tony.thermalcontrol.phone 使用者可直接點“獲取”，Sileo 會把舊標識和新版放進同一隊列。無需提前移除。升級後僅保留一個設定入口。</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"><span>ThermalLightControl <small>3.9.6-2+icons2</small></span></h1>
+<p><strong>設定 ThermalLightControl</strong><br>查看溫度狀態與目前亮度上限<br>可用讀數依裝置而異</p>
+<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="設定 ThermalLightControl"></a><figcaption>查看截圖</figcaption></figure>
+<p>iPhone 和 iPad 使用同一個 <code>com.tony.thermalcontrol</code> 包 適用於 iOS 與 iPadOS 16 至 17 的 Dopamine rootless 環境<br>需要 ElleKit 1.2 以上 PreferenceLoader 和 dopamine-basebin-link</p>
+<p>在 Sileo 刷新 Tony Repo 選擇 ThermalLightControl<br>原 com.tony.thermalcontrol 使用者點更新<br>原 com.codex.thermalcontrol 或臨時 com.tony.thermalcontrol.phone 使用者可直接點獲取 Sileo 會把舊標識和新版放進同一隊列<br>無需提前移除<br>升級後僅保留一個設定入口</p>
 <h2>iPhone</h2>
-<p>3.9.6-2 增加 AppleARMBacklight 面板上限讀取。面板校准上限和目前實際亮度分開顯示，校准上限不代表目前可持續亮度。</p>
-<p>重載 SpringBoard 後開啟設定 → ThermalLightControl / 溫度與亮度。顯示裝置熱狀態、電池溫度、螢幕亮度和可讀取的亮度上限。可開啟“降溫後恢復亮度”。系統溫度恢復正常時才嘗試一次恢復亮度，熄屏或進入低電量模式會取消本次恢復。保留系統過熱保護。</p>
+<p>3.9.6-2 增加 AppleARMBacklight 面板上限讀取<br>面板校准上限和目前實際亮度分開顯示 校准上限不代表目前可持續亮度</p>
+<p>重載 SpringBoard 後開啟設定 ThermalLightControl 溫度與亮度<br>顯示裝置熱狀態 電池溫度 螢幕亮度和可讀取的亮度上限<br>可開啟降溫後恢復亮度<br>系統溫度恢復正常時才嘗試一次恢復亮度 熄屏或進入低電量模式會取消本次恢復<br>保留系統過熱保護</p>
 <h2>iPad</h2>
-<p>iPadOS 16–17 通用 <code>arm64 + arm64e</code> 版本，統一阻止溫控、CPMS 功耗預算及室內動態滑塊上限壓低螢幕亮度，同時保留 CPU/GPU 降頻、溫度監控、過熱提示、watchdog 和緊急關機保護。</p>
-<p>在 Sileo 刷新 Tony Repo 後更新到 3.9.6-2（包名統一改為 <code>com.tony.thermalcontrol</code>）。新增原生設定面板（<strong>設定 → ThermalLightControl / 溫度與亮度</strong>）， 可在外掛頁面直接查看<strong>目前最高滿血上限（nit）</strong>、面板 SDR / 峰值上限、目前螢幕實測亮度、核心狀態與攔截計數， 並支援一鍵「刷新即時滿血亮度」與「立即重置亮度上限」；同時修復 iPadOS 17（如 <code>iPad7,2 / 17.7.11</code>）上被歷史 <code>3.7.x</code> 失敗熔斷記錄攔截導致新版本無法載入的問題。安裝後先儲存並關閉虛擬機器（如有），再自行在 Dopamine 重新啟動使用者空間。安裝器不會自動重新啟動。</p>
+<p>iPadOS 16 至 17 通用 <code>arm64　arm64e</code> 版本 統一阻止溫控 CPMS 功耗預算及室內動態滑塊上限壓低螢幕亮度 同時保留 CPU GPU 降頻 溫度監控 過熱提示 watchdog 和緊急關機保護</p>
+<p>在 Sileo 刷新 Tony Repo 後更新到 3.9.6-2 包名統一改為 <code>com.tony.thermalcontrol</code><br>新增原生設定面板 <strong>設定 ThermalLightControl 溫度與亮度</strong> 可在外掛頁面直接查看<strong>目前最高滿血上限 nit</strong> 面板 SDR 峰值上限 目前螢幕實測亮度 核心狀態與攔截計數 並支援一鍵刷新即時滿血亮度與立即重置亮度上限<br>同時修復 iPadOS 17 如 <code>iPad7,2　17.7.11</code> 上被歷史 <code>3.7.x</code> 失敗熔斷記錄攔截導致新版本無法載入的問題<br>安裝後先儲存並關閉虛擬機器 如有 再自行在 Dopamine 重新啟動使用者空間<br>安裝器不會自動重新啟動</p>
 <h2>控制與注意事項</h2>
-<p>在設定中可切換外掛開關。命令行工具支援 <code>status</code>、<code>on</code>、<code>off</code>、<code>reset</code> 和 <code>check</code>。</p>
-<p>高溫下持續高亮會增加耗電、螢幕損耗和過熱風險。請監測裝置溫度，異常發熱時停用外掛。</p>
-<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="thermallight-rc2.html">歷史 RC2 驗收記錄</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">原始碼與打包</a> <a href="../">Tony Repo ↗</a></footer>
+<p>在設定中可切換外掛開關<br>命令行工具支援 <code>status</code> <code>on</code> <code>off</code> <code>reset</code> 和 <code>check</code> </p>
+<p>高溫下持續高亮會增加耗電 螢幕損耗和過熱風險<br>請監測裝置溫度 異常發熱時停用外掛</p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">用 Sileo 添加 Tony Repo</a> <a href="thermallight-rc2.html">歷史 RC2 驗收記錄</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">原始碼與打包</a> <a href="../">Tony Repo</a></footer>
 </article>
 <article lang="en">
-<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"> ThermalLightControl 3.9.6-2+icons2</h1>
-<p><strong>Settings → ThermalLightControl</strong><br>Check thermal status and brightness limits. Available readings vary by device.</p>
-<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="Settings → ThermalLightControl"></a><figcaption>View screenshot</figcaption></figure>
-<p>iPhone and iPad share <code>com.tony.thermalcontrol</code>. It requires a rootless Dopamine installation on iOS or iPadOS 16–17, ElleKit 1.2 or later, PreferenceLoader and dopamine-basebin-link.</p>
-<p>Refresh Tony Repo in Sileo and select ThermalLightControl. Choose Update if you have com.tony.thermalcontrol. For com.codex.thermalcontrol or the temporary com.tony.thermalcontrol.phone, choose Get. Sileo queues replacement of the old package in the same transaction. You can skip manual removal. One Settings entry remains.</p>
+<h1><img width="48" height="48" alt="" src="../assets/icons/thermalcontrol.png"><span>ThermalLightControl <small>3.9.6-2+icons2</small></span></h1>
+<p><strong>Settings ThermalLightControl</strong><br>Check thermal status and brightness limits<br>Available readings vary by device</p>
+<figure><a href="../assets/screenshots/thermalcontrol.jpg"><img src="../assets/screenshots/thermalcontrol.jpg" alt="Settings ThermalLightControl"></a><figcaption>View screenshot</figcaption></figure>
+<p>iPhone and iPad share <code>com.tony.thermalcontrol</code><br>It requires a rootless Dopamine installation on iOS or iPadOS 16 to 17 ElleKit 1.2 or later PreferenceLoader and dopamine-basebin-link</p>
+<p>Refresh Tony Repo in Sileo and select ThermalLightControl<br>Choose Update if you have com.tony.thermalcontrol<br>For com.codex.thermalcontrol or the temporary com.tony.thermalcontrol.phone choose Get<br>Sileo queues replacement of the old package in the same transaction<br>You can skip manual removal<br>One Settings entry remains</p>
 <h2>iPhone</h2>
-<p>Version 3.9.6-2 reads the panel limit from AppleARMBacklight. The display lists the calibrated peak separately from actual brightness. The panel may be unable to sustain its peak.</p>
-<p>After restarting SpringBoard, open Settings → ThermalLightControl (温度与亮度) to see thermal state, battery temperature, screen brightness and available limits. Optional brightness recovery makes one attempt when temperature returns to normal. Screen sleep or Low Power Mode cancels that attempt. System overheating protection stays active.</p>
+<p>Version 3.9.6-2 reads the panel limit from AppleARMBacklight<br>The display lists the calibrated peak separately from actual brightness<br>The panel may be unable to sustain its peak</p>
+<p>After restarting SpringBoard open Settings ThermalLightControl 温度与亮度 to see thermal state battery temperature screen brightness and available limits<br>Optional brightness recovery makes one attempt when temperature returns to normal<br>Screen sleep or Low Power Mode cancels that attempt<br>System overheating protection stays active</p>
 <h2>iPad</h2>
-<p>The universal arm64 and arm64e build for iPadOS 16–17 controls brightness caps set by thermal policy, CPMS power budgets and the indoor slider. CPU and GPU throttling, temperature monitoring, thermal warnings, watchdog monitoring and emergency shutdown remain active.</p>
-<p>Update to 3.9.6-2 in Sileo. In Settings → ThermalLightControl, check the current limit in nits (BLNitsCap), SDR and HDR panel limits, actual brightness, CoreBrightness limits, hook status and intervention counts. You can refresh readings and reset limits. This release clears a legacy 3.7.x lockout that prevented loading on iPadOS 17, including iPad7,2 on 17.7.11. Save your work, shut down any VirtualMac guest and manually restart userspace in Dopamine. The installer leaves the restart to you.</p>
+<p>The universal arm64 and arm64e build for iPadOS 16 to 17 controls brightness caps set by thermal policy CPMS power budgets and the indoor slider<br>CPU and GPU throttling temperature monitoring thermal warnings watchdog monitoring and emergency shutdown remain active</p>
+<p>Update to 3.9.6-2 in Sileo<br>In Settings ThermalLightControl check the current limit in nits BLNitsCap SDR and HDR panel limits actual brightness CoreBrightness limits hook status and intervention counts<br>You can refresh readings and reset limits<br>This release clears a legacy 3.7.x lockout that prevented loading on iPadOS 17 including iPad7,2 on 17.7.11<br>Save your work shut down any VirtualMac guest and manually restart userspace in Dopamine<br>The installer leaves the restart to you</p>
 <h2>Controls and precautions</h2>
-<p>Use the on/off switch in Settings. The command-line utility supports <code>status</code>, <code>on</code>, <code>off</code>, <code>reset</code> and <code>check</code>.</p>
-<p>Sustained high brightness at elevated temperatures can increase power consumption, display wear and overheating risk. Monitor temperature and disable the tweak if the device becomes unusually hot.</p>
-<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Add Tony Repo to Sileo</a> <a href="thermallight-rc2.html">RC2 test record</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">Source and packaging</a> <a href="../">Tony Repo ↗</a></footer>
+<p>Use the on off switch in Settings<br>The command line utility supports <code>status</code> <code>on</code> <code>off</code> <code>reset</code> and <code>check</code> </p>
+<p>Sustained high brightness at elevated temperatures can increase power consumption display wear and overheating risk<br>Monitor temperature and disable the tweak if the device becomes unusually hot</p>
+<footer><a href="sileo://source/https://widmonstertony.github.io/tonyrepo/">Add Tony Repo to Sileo</a> <a href="thermallight-rc2.html">RC2 test record</a> <a href="https://github.com/widmonstertony/tonyrepo/tree/main/sources/thermallight-3.9.4">Source and packaging</a> <a href="../">Tony Repo</a></footer>
 </article>
 </main>
 <script src="guide.js"></script>
