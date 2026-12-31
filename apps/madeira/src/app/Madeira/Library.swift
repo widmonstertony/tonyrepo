@@ -313,6 +313,7 @@ struct LibraryEntry: Codable, Identifiable {
     var resolution = ResolutionChoices.newEntryValue
     /// How the monitor is scaled to the screen (DisplayMode raw value; nil = Fit).
     var display: String?
+    var followWindowSize: Bool?
     /// FPS limit: 1 = 60, 3 = 30, 4 = 40, 0 = display maximum, 2 = uncapped (madeira_set_vsync_locked).
     var fpsMode = 1
     /// FEX's X87ReducedPrecision for this game: true exports 1 (reduced, fast).
@@ -1493,6 +1494,8 @@ struct LibraryEntry: Codable, Identifiable {
         else { unsetenv("DXMT_D9_ANISO_LIMIT") }
         // Set or unset, so a previous session's choice never stays.
         if avx == true { setenv("MADEIRA_FEX_AVX", "1", 1) } else { unsetenv("MADEIRA_FEX_AVX") }
+        if followWindowSize == true { setenv("MADEIRA_FOLLOW_WINDOW", "1", 1) }
+        else { unsetenv("MADEIRA_FOLLOW_WINDOW") }
         if frameGeneration == true { setenv("MADEIRA_FRAMEGEN", "1", 1) } else { unsetenv("MADEIRA_FRAMEGEN") }
         GraphicsPresets.atLaunch(entry: self)
         // "Report an NVIDIA GPU": DXMT's vendor extension (DXGI vendor 10DE,
@@ -4601,6 +4604,17 @@ struct LibraryDetail: View {
             }
             // (new-look) The controller: A steps to the next choice (the maintainer, Nov 9: nothing worked in here).
             .padItem("gd-resolution", cornerRadius: 12, inset: -6) { entry.resolution = padNext(groups.flatMap { $0.choices.map(\.value) }, after: entry.resolution) }
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Toggle("分辨率跟随 iPad 窗口", isOn: Binding(get: { entry.followWindowSize == true },
+                    set: { entry.followWindowSize = $0 ? true : nil }))
+                    .padItem("gd-follow-window", cornerRadius: 12, inset: -6) {
+                        entry.followWindowSize = entry.followWindowSize == true ? nil : true
+                    }
+                if entry.followWindowSize == true {
+                    Text("全屏使用上方分辨率。拖动窗口后，支持调整大小的游戏会收到新的分辨率。下次启动生效。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Picker("Aspect & scaling", selection: Binding(get: { entry.displayMode.rawValue }, set: { entry.display = $0 })) {
                 ForEach(DisplayMode.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
             }

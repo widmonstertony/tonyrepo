@@ -1269,6 +1269,14 @@ static int mad_note_sampler(struct mad_device *d, obj_handle_t smp) {
  * DXMT's ring allocator uses and the one the remote shadow machinery already
  * understands. DEFAULT is GPU-private and deliberately not mappable. */
 struct mad_memheap;
+/* Coherent RG UAVs can alias individual mips of a private texture.
+ * Preserve the texture for all other accesses, stage only the referenced mip. */
+struct mad_pair {
+    struct mad_pair *next;
+    obj_handle_t texture, buf;
+    UINT64 gpu, bytes;
+    UINT w, h, row, level;
+};
 struct mad_resource {
     ID3D12Resource2Vtbl *vtbl;   /* ml886: Resource2-sized slot table */
     LONG refs;
@@ -1317,6 +1325,9 @@ struct mad_resource {
      * "Invalid texture type MTLTextureType2D bound to shader, expected
      * MTLTextureType2DArray", 6520 reports in one run). Views are cached per
      * (type, levels, slices). */
+    struct mad_pair *pairs;
+    obj_handle_t atomic_backing;
+    UINT64 atomic_address, atomic_bytes;
     enum WMTTextureType tex_type; enum WMTPixelFormat tex_pf; UINT tex_mips, tex_layers; UINT tex_depth;   /* ml924: 3D depth */
     struct mad_xview { UINT type, lvl0, nlvl, sl0, nsl, pf, swz; obj_handle_t tex; UINT64 id; } *xview;
     unsigned nxview, xview_cap;
@@ -1481,6 +1492,8 @@ struct mad_pso {
      * and an argument table at the same indices but through different setters.
      * The compute path reuses the fields above. */
     UINT air_slot_mask;                             /* ml1011: the mask its vertex fetch was built for */
+    UINT texture_pair_mask;
+    UINT texture_atomic_mask;                       /* validated linear R32 UAVs */
     UINT ps_cb_bind, ps_arg_bind, ps_arg_qwords, ps_nair;
     struct madeira_ir_air_range *ps_air;
     struct mad_air_plan *volatile air_plan[2];      /* table-reuse: vertex or compute, fragment */
@@ -1513,6 +1526,8 @@ struct mad_tess {
 /* ml1008: what the DXBC backend reports back about one stage. */
 struct mad_air_out {
     UINT backend, cb_bind, arg_bind, arg_qwords, nranges, slot_mask;
+    UINT texture_pair_mask;
+    UINT texture_atomic_mask;
     struct madeira_ir_air_range ranges[MADEIRA_IR_AIR_RANGE_MAX];
 };
 
@@ -9450,6 +9465,31 @@ static int mad_bound_id(struct mad_device *d, UINT64 id, UINT32 usage, struct ma
     }
     return ok;
 }
+/* Only a confirmed R32 texture view may carry a raw buffer address.
+ * Resolve against the active view, not just a descriptor's nonzero bits. */
+static struct mad_pair *mad_pair_lookup(const struct mad_descriptor *de);
+static obj_handle_t mad_linear_backing(const struct mad_descriptor *de);
+static int mad_linear_r32_on(void) {
+    static int on = -1;
+    if (on < 0) on = !!mad_cfg_int_pe("d3d12-r32-linear", 0);
+    return on;
+}
+static int mad_bound_view_buffer(struct mad_device *d, const struct mad_descriptor *de,
+                                 UINT32 usage, struct mad_bound *out, unsigned *n) {
+    if (de->gpu_va && de->texture_view_id && mad_linear_r32_on()) {
+        obj_handle_t buf = mad_linear_backing(de);
+        if (!buf) {
+            struct mad_pair *v = mad_pair_lookup(de);
+            if (v) buf = v->buf;
+        }
+        if (buf) {
+            if (*n >= MAD_BOUND_CAP) return 0;
+            out[(*n)++] = (struct mad_bound){buf, usage};
+            return 1;
+        }
+    }
+    return mad_bound_buf(d, de->gpu_va, usage, out, n);
+}
 static int mad_bound_collect(struct mad_exec *e, int compute, struct mad_bound *out, unsigned *n) {
     const struct mad_rootsig *rs = compute ? e->crs : e->rs;
     const UINT64 *root = compute ? e->croot : e->root;
@@ -9527,7 +9567,7 @@ static int mad_bound_collect(struct mad_exec *e, int compute, struct mad_bound *
                 if (off + k >= h->count - base) MAD_WALK_FAIL("index");
                 const struct mad_descriptor de = h->cpu[base + off + k];
                 if (!mad_bound_id(d, de.texture_view_id, usage, out, n) ||
-                    !mad_bound_buf(d, de.gpu_va, usage, out, n)) MAD_WALK_FAIL("descriptor");
+                    !mad_bound_view_buffer(d, &de, usage, out, n)) MAD_WALK_FAIL("descriptor");
                 if (usage == rw && de.gpu_va && !mad_bound_buf(d, mad_uavctr_get(de.gpu_va), rw, out, n)) MAD_WALK_FAIL("counter");
             }
         }
@@ -11438,6 +11478,26 @@ static void exec_resolve(struct mad_exec *e, const struct mad_cmd *c) {
     if (dview) NSObject_release(dview);
 }
 
+/* Encoder transitions order these blits with compute, no CPU wait. */
+static int mad_pair_copy(struct mad_exec *e, const struct mad_pair *v, int back) {
+    if (!exec_begin_blit(e)) return 0;
+    if (back) {
+        struct wmtcmd_blit_copy_from_buffer_to_texture k = {0};
+        k.type = WMTBlitCommandCopyFromBufferToTexture;
+        k.src = v->buf; k.src_offset = 256; k.dst = v->texture; k.level = v->level;
+        k.size.width = v->w; k.size.height = v->h; k.size.depth = 1;
+        k.bytes_per_row = v->row; k.bytes_per_image = v->row * v->h;
+        MTLBlitCommandEncoder_encodeCommands(e->benc, (const struct wmtcmd_base *)&k);
+    } else {
+        struct wmtcmd_blit_copy_from_texture_to_buffer k = {0};
+        k.type = WMTBlitCommandCopyFromTextureToBuffer;
+        k.src = v->texture; k.level = v->level; k.dst = v->buf; k.offset = 256;
+        k.size.width = v->w; k.size.height = v->h; k.size.depth = 1;
+        k.bytes_per_row = v->row; k.bytes_per_image = v->row * v->h;
+        MTLBlitCommandEncoder_encodeCommands(e->benc, (const struct wmtcmd_base *)&k);
+    }
+    return 1;
+}
 static void exec_dispatch(struct mad_exec *e, const struct mad_cmd *c) {
     struct wmtcmd_compute_setpso c_pso;
     e->wr_all = 1;   /* ml1116: a dispatch writes through UAVs we do not enumerate here */
@@ -11457,6 +11517,35 @@ static void exec_dispatch(struct mad_exec *e, const struct mad_cmd *c) {
         MAD_SKIP(e);
         return;
     }
+    obj_handle_t linear[32];
+    struct mad_pair *pairs[32];
+    unsigned nlinear = 0, np = 0;
+    for (UINT mask = e->cpso->texture_atomic_mask; mask; mask &= mask - 1) {
+        struct madeira_ir_air_range rg = {0}; struct mad_descriptor de = {0};
+        UINT64 direct = 0; const char *why = "view";
+        rg.type = MADEIRA_IR_AIR_UAV; rg.lower_bound = __builtin_ctz(mask);
+        if (!mad_air_resolve(e,e->crs,e->croot,(const UINT32 (*)[64])e->cconsts,&rg,~0u,&de,&direct,&why,NULL) ||
+            ((e->cpso->texture_pair_mask & (1u << rg.lower_bound)) ?
+               !(pairs[np] = mad_pair_lookup(&de)) : !(linear[nlinear] = mad_linear_backing(&de)))) {
+            static LONG rejects;
+            LONG n = InterlockedIncrement(&rejects);
+            if (!(n & (n-1))) d3d12_log("[winpad-r32] reject u%u mask=%x count=%ld reason=%s pairmask=%x view=%d linear=%d\n",
+                rg.lower_bound, e->cpso->texture_atomic_mask, n, why ? why : "backing",
+                e->cpso->texture_pair_mask, !!de.texture_view_id, !!de.gpu_va);
+            MAD_SKIP(e); return;
+        }
+        if (e->cpso->texture_pair_mask & (1u << rg.lower_bound)) {
+            static LONG pair_hits;
+            LONG n = InterlockedIncrement(&pair_hits);
+            struct mad_pair *v = pairs[np++];
+            linear[nlinear] = v->buf;
+            if (n <= 8 || !(n & (n-1)))
+                d3d12_log("[winpad-rg] u%u mip=%u %ux%u row=%u count=%ld\n",
+                          rg.lower_bound, v->level, v->w, v->h, v->row, n);
+        }
+        nlinear++;
+    }
+    for (unsigned j = 0; j < np; j++) if (!mad_pair_copy(e, pairs[j], 0)) { MAD_SKIP(e); return; }
     /* ml930: pre-dispatch captures FIRST. exec_capture_cs blits through
      * exec_begin_blit, which ends every open encoder; doing it after the
      * compute encoder was created left e->cenc = 0 and the dispatch encoded
@@ -11576,6 +11665,13 @@ static void exec_dispatch(struct mad_exec *e, const struct mad_cmd *c) {
         LeaveCriticalSection(&dev->view_lock); \
     } \
 } while (0)
+    if (nlinear) {
+        static LONG issued;
+        LONG n = InterlockedIncrement(&issued);
+        if (n <= 8 || !(n & (n-1))) d3d12_log("[winpad-r32] bound mask=%x count=%ld\n", e->cpso->texture_atomic_mask, n);
+        for (i = 0; i < nlinear; ++i)
+            MAD_CUSE(linear[i], (enum WMTResourceUsage)(WMTResourceUsageRead | WMTResourceUsageWrite));
+    }
     if (e->srv) MAD_CUSE(e->srv->buffer, WMTResourceUsageRead);
     if (e->smp) MAD_CUSE(e->smp->buffer, WMTResourceUsageRead);
     const int roots_held = mad_use_roots_held(e, MAD_USE_SET_PLAIN);
@@ -11617,6 +11713,7 @@ static void exec_dispatch(struct mad_exec *e, const struct mad_cmd *c) {
     if (!ml1060_cskip) { mad_eb_flush_cur(EBF_OTHER); ReleaseSRWLockShared(&dev->list_lock); }   /* ml1302: held until the batch is encoded, see exec_draw */
     mad_use_commit(e, MAD_USE_SET_PLAIN, roots_done, views_done, view_gen);
     e->draws++;
+    for (unsigned j = 0; j < np; j++) if (!mad_pair_copy(e, pairs[j], 1)) { MAD_SKIP(e); return; }
     if (g_capture_on && g_cap_uav) mad_capture_dispatch_outputs(e, c);   /* madeira-bcd: contact sheets */
     if (e->ncap_after_buf) {   /* ml922 */
         unsigned j; for (j = 0; j < e->ncap_after_buf; j++) exec_capture_bytes(e, e->cap_after_buf[j].label, e->cap_after_buf[j].r, e->cap_after_buf[j].off, 64, 15);
@@ -15469,6 +15566,61 @@ static int mad_uavtex_get(UINT64 id, struct mad_uavtex *out) {
     ReleaseSRWLockShared(&g_uavtex_lock);
     return found;
 }
+static SRWLOCK g_pair_lock = SRWLOCK_INIT;
+static struct mad_pair *mad_pair_get(struct mad_resource *r, UINT level, DXGI_FORMAT fmt, int create) {
+    UINT step;
+    if (fmt == DXGI_FORMAT_R16G16_FLOAT && r->tex_pf == WMTPixelFormatRG16Float) step = 4;
+    else if (fmt == DXGI_FORMAT_R32G32_FLOAT && r->tex_pf == WMTPixelFormatRG32Float) step = 8;
+    else return NULL;
+    /* The converter forces an array representation even for an ordinary 2D
+     * image. Validate the D3D dimension before accepting its one Metal slice. */
+    if (!r->texture || r->desc.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D ||
+        (r->tex_type != WMTTextureType2D && r->tex_type != WMTTextureType2DArray) || r->tex_layers != 1 ||
+        r->desc.SampleDesc.Count != 1 || level >= r->tex_mips || level >= 32) return NULL;
+    UINT w = r->width >> level, h = r->height >> level;
+    if (!w) w = 1;
+    if (!h) h = 1;
+    if (w > 256 || h > 256) return NULL;
+    struct mad_pair *v;
+    AcquireSRWLockExclusive(&g_pair_lock);
+    for (v = r->pairs; v && v->level != level; v = v->next) {}
+    if (!v && create && (v = calloc(1, sizeof *v))) {
+        struct WMTBufferInfo info = {0};
+        v->texture = r->texture; v->level = level; v->w = w; v->h = h;
+        v->row = (w * step + 255u) & ~255u;
+        info.length = v->bytes = 256 + h * v->row;
+        info.options = WMTResourceStorageModeShared;
+        v->buf = MTLDevice_newBuffer(r->owner->mtl_device, &info);
+        if (v->buf && info.gpu_address && info.memory.ptr) {
+            UINT32 header[4] = {w, h, v->row, step};
+            memcpy(info.memory.ptr, header, sizeof header);
+            v->gpu = info.gpu_address;
+            mad_resident(r->owner, v->buf);
+            v->next = r->pairs; r->pairs = v;
+        } else {
+            if (v->buf) NSObject_release(v->buf);
+            free(v); v = NULL;
+        }
+    }
+    ReleaseSRWLockExclusive(&g_pair_lock);
+    return v;
+}
+static struct mad_pair *mad_pair_lookup(const struct mad_descriptor *de) {
+    struct mad_uavtex u;
+    if (!de->gpu_va || !de->metadata || !mad_uavtex_get(de->texture_view_id, &u) ||
+        !u.res || u.sl0 || (u.nsl != 1 && u.nsl != ~0u)) return NULL;
+    struct mad_pair *v = mad_pair_get(u.res, u.level, u.fmt, 0);
+    return v && de->gpu_va == v->gpu && de->metadata == v->bytes ? v : NULL;
+}
+static obj_handle_t mad_linear_backing(const struct mad_descriptor *de) {
+    struct mad_uavtex u;
+    if (!de->gpu_va || !de->metadata || !mad_uavtex_get(de->texture_view_id, &u) ||
+        !u.res || u.level || u.sl0 || (u.nsl != 1 && u.nsl != ~0u) ||
+        (u.fmt != DXGI_FORMAT_R32_UINT && u.fmt != DXGI_FORMAT_R32_SINT) ||
+        de->gpu_va != u.res->atomic_address || de->metadata != u.res->atomic_bytes)
+        return 0;
+    return u.res->atomic_backing;
+}
 /* A released resource's ids keep their slot (the probe chain stays intact)
  * but no longer name it. */
 static void mad_uavtex_forget(const struct mad_resource *r, UINT64 id) {
@@ -15567,7 +15719,7 @@ static unsigned mad_ffx_uavs(const struct mad_exec *e, struct mad_resource **out
             for (k = 0; k < nd && base + off + k < e->srv->count; k++) {
                 const struct mad_descriptor *de = &e->srv->cpu[base + off + k];
                 struct mad_uavtex u; struct mad_resource *r;
-                if (!de->texture_view_id || de->gpu_va || (de->metadata >> 63)) continue;
+                if (!de->texture_view_id || (de->gpu_va && !mad_linear_backing(de) && !mad_pair_lookup(de)) || (de->metadata >> 63)) continue;
                 if (!mad_uavtex_get(de->texture_view_id, &u) || !(r = u.res) || !r->texture || u.level) continue;
                 if (r->tex_type == WMTTextureType3D || r->samples > 1 || r->height < 4) continue;
                 if (r32 ? r->tex_pf != WMTPixelFormatR32Uint && r->tex_pf != WMTPixelFormatR32Sint : !mad_ffx_pf4((UINT)r->tex_pf)) continue;
@@ -16330,6 +16482,15 @@ static void STDMETHODCALLTYPE device_CreateUnorderedAccessView(ID3D12Device *Thi
         }
         mad_uavtex_put(view_id, r, clr_level, clr_sl0, clr_nsl, clr_fmt);
         e->gpu_va = 0; e->texture_view_id = view_id; e->metadata = 0;
+        if (r->atomic_backing && clr_level == 0 && clr_sl0 == 0 &&
+            (clr_nsl == 1 || clr_nsl == ~0u) &&
+            (clr_fmt == DXGI_FORMAT_R32_UINT || clr_fmt == DXGI_FORMAT_R32_SINT)) {
+            e->gpu_va = r->atomic_address;
+            e->metadata = r->atomic_bytes;
+        } else if (view_id && !clr_sl0 && (clr_nsl == 1 || clr_nsl == ~0u) && mad_linear_r32_on()) {
+            struct mad_pair *v = mad_pair_get(r, clr_level, clr_fmt, 1);
+            if (v) { e->gpu_va = v->gpu; e->metadata = v->bytes; }
+        }
         return;
     }
     if (!said_kind++) d3d12_log("[madeira-d3d12] CreateUnorderedAccessView: resource has no backend object\n");
@@ -17050,11 +17211,19 @@ static ULONG STDMETHODCALLTYPE res_Release(ID3D12Resource *This) {
         if (r->acct_bytes) mad_acct(r, r->acct_cat, r->acct_bytes, -1);   /* ml1057 */
         if (r->reserved_bytes) { InterlockedExchangeAdd64(&g_reserved_live_bytes, -(LONG64)r->reserved_bytes); InterlockedDecrement(&g_reserved_live_n); }   /* d3d12-tiled-resources census */
         if (r->buffer && !r->placed_heap) mad_unresident(r->owner, r->buffer);
+        if (r->atomic_backing) mad_unresident(r->owner, r->atomic_backing);
+        while (r->pairs) {
+            struct mad_pair *v = r->pairs;
+            r->pairs = v->next;
+            mad_unresident(r->owner, v->buf);
+            NSObject_release(v->buf); free(v);
+        }
         if (r->texture && !r->borrowed && !r->hp_used && !r->placed_heap) mad_unresident(r->owner, r->texture);
         if (r->hp_used && r->owner) mad_hp_release(r->owner, r);   /* ml1072: block returns after the GPU is done with it */
         { unsigned k; for (k = 0; k < r->nview_old; k++) free(r->view_old[k]); free(r->tview); free(r->tvh); free(r->xview); }
         if (r->buffer) NSObject_release(r->buffer);
         if (r->texture && !r->borrowed) NSObject_release(r->texture);
+        if (r->atomic_backing) NSObject_release(r->atomic_backing);
         if (r->resolve_tmp) NSObject_release(r->resolve_tmp);
         if (r->placed_heap) { mad_pl_del(r->placed_heap, r); ID3D12Heap_Release((ID3D12Heap *)r->placed_heap); }   /* ml1145 */
         if (r->own_mem) {   /* ml1154: the GPU may still read it; free after its serial (reclaimed with the ml1148 list) */
@@ -17514,6 +17683,41 @@ static HRESULT mad_create_resource_ex(struct mad_device *d, D3D12_HEAP_TYPE heap
                 else { r->hp_used = 1; r->hp_heap = (unsigned)hidx; r->hp_off = hoff; r->hp_size = hsz; mad_hp_release(d, r); r->hp_used = 0; InterlockedIncrement(&d->hp_fallbacks); }
             }
         }
+        // Reuse the MoltenVK one-layer, one-mip linear R32 image-atomic
+        // representation. A 256-byte immutable header lets DXIL lowering use
+        // the device's real row pitch without guessing width or alignment.
+        if (!r->texture && !ph && mad_linear_r32_on() && ti.width && ti.height &&
+            desc->Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE2D &&
+            (desc->Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS) &&
+            !(desc->Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET) &&
+            ti.array_length == 1 && ti.mipmap_level_count == 1 && ti.sample_count == 1 &&
+            (pf == WMTPixelFormatR32Uint || pf == WMTPixelFormatR32Sint)) {
+            struct WMTBufferInfo info; UINT64 alignment, pitch, bytes;
+            alignment = MTLDevice_minimumLinearTextureAlignmentForPixelFormat(d->mtl_device, pf);
+            if (alignment && alignment <= 256 && !(alignment & (alignment - 1))) {
+                pitch = ((UINT64)ti.width * 4 + alignment - 1) & ~(alignment - 1);
+                bytes = 256 + pitch * ti.height;
+                if (bytes <= 0xffffffffu) {
+                    memset(&info,0,sizeof info); info.length = bytes; info.options = WMTResourceStorageModeShared;
+                    r->atomic_backing = MTLDevice_newBuffer(d->mtl_device,&info);
+                    if (r->atomic_backing && info.memory.ptr && info.gpu_address) {
+                        UINT32 header[4] = {ti.width,ti.height,(UINT32)pitch,256};
+                        memcpy(info.memory.ptr,header,sizeof header);
+                        struct WMTTextureInfo linear = ti;
+                        linear.type = WMTTextureType2D; linear.options = WMTResourceStorageModeShared;
+                        linear.usage = (enum WMTTextureUsage)(linear.usage & ~WMTTextureUsageShaderAtomic);
+                        r->texture = MTLBuffer_newTexture(r->atomic_backing,&linear,256,pitch);
+                        if (r->texture) {
+                            ti = linear; r->atomic_address = info.gpu_address; r->atomic_bytes = bytes;
+                            mad_resident(d,r->atomic_backing);
+                            d3d12_log("[madeira-d3d12] iOS16 R32 atomic backing: %ux%u pitch=%llu bytes=%llu\n",
+                                ti.width,ti.height,(unsigned long long)pitch,(unsigned long long)bytes);
+                        }
+                    }
+                    if (!r->texture && r->atomic_backing) { NSObject_release(r->atomic_backing); r->atomic_backing = 0; }
+                }
+            }
+        }
         if (!r->texture) r->texture = MTLDevice_newTexture(d->mtl_device, &ti);
         if (!r->texture) { free(r); return mad_creation_failure(d, "newTexture"); }
         if (!r->hp_used && !r->placed_heap) mad_resident(d, r->texture);   /* ml1145: a placed one is resident through its heap */
@@ -17547,6 +17751,7 @@ static HRESULT mad_create_resource_ex(struct mad_device *d, D3D12_HEAP_TYPE heap
             bytes = px * (fb ? fb : 4) / ((UINT64)blk * blk);
             if (ti.mipmap_level_count > 1) bytes += bytes / 3;
             bytes *= ti.sample_count ? ti.sample_count : 1;
+            if (r->atomic_backing) bytes = r->atomic_bytes;
             mad_acct(r, ti.sample_count > 1 ? MAD_CAT_TEX_MSAA : is_depth ? MAD_CAT_TEX_DS
                         : (desc->Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET) ? MAD_CAT_TEX_RT
                         : (desc->Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS) ? MAD_CAT_TEX_UAV : MAD_CAT_TEX_PLAIN, bytes, +1);
@@ -19523,6 +19728,7 @@ struct mad_sc_hdr {
     UINT32 ret_tg_size[3], ret_loc_count;
     UINT32 ret_vs_output_size, ret_gs_max_prims, ret_gs_payload, ret_gs_passthrough;
     UINT32 ret_air_nranges, ret_backend, ret_cb_table_bind, ret_arg_table_bind, ret_arg_qwords, ret_air_slot_mask;
+    UINT32 ret_texture_atomic_mask, ret_texture_pair_mask;
     UINT32 ret_threads_per_patch, ret_tess_out_prim, ret_max_potential_factor, ret_air_nranges2;
     UINT32 ret_cb_table_bind2, ret_arg_table_bind2, ret_arg_qwords2;
     UINT32 n_vsin, n_loc, n_air, n_air2, entry_len;
@@ -19622,6 +19828,7 @@ static void mad_sc_key_from(struct mad_sc_hash h, const struct madeira_ir_conver
     const struct madeira_ir_input_layout *lay = (const struct madeira_ir_input_layout *)(uintptr_t)a->layout;
     mad_sc_feed(&h, g_sc_stamp, strlen(g_sc_stamp) + 1);
     mad_sc_feed(&h, g_sc_rt, sizeof g_sc_rt);
+    mad_sc_feed_u64(&h, a->allow_linear_r32);
     mad_sc_feed_blob(&h, a->dxil, a->dxil_len);
     mad_sc_feed_str(&h, a->entry_point);
     mad_sc_feed_blob(&h, a->params, a->num_params * sizeof(struct madeira_ir_root_param));
@@ -20060,6 +20267,8 @@ static int mad_sc_apply(struct madeira_ir_convert_args *a, const UINT64 key[2], 
     a->ret_air_nranges = h.ret_air_nranges; a->ret_backend = h.ret_backend;
     a->ret_cb_table_bind = h.ret_cb_table_bind; a->ret_arg_table_bind = h.ret_arg_table_bind;
     a->ret_arg_qwords = h.ret_arg_qwords; a->ret_air_slot_mask = h.ret_air_slot_mask;
+    a->ret_texture_atomic_mask = h.ret_texture_atomic_mask;
+    a->ret_texture_pair_mask = h.ret_texture_pair_mask;
     a->ret_threads_per_patch = h.ret_threads_per_patch; a->ret_tess_out_prim = h.ret_tess_out_prim;
     a->ret_max_potential_factor = h.ret_max_potential_factor; a->ret_air_nranges2 = h.ret_air_nranges2;
     a->ret_cb_table_bind2 = h.ret_cb_table_bind2; a->ret_arg_table_bind2 = h.ret_arg_table_bind2;
@@ -20126,6 +20335,8 @@ static unsigned char *mad_sc_build_blob(const struct madeira_ir_convert_args *a,
     h.ret_air_nranges = a->ret_air_nranges; h.ret_backend = a->ret_backend;
     h.ret_cb_table_bind = a->ret_cb_table_bind; h.ret_arg_table_bind = a->ret_arg_table_bind;
     h.ret_arg_qwords = a->ret_arg_qwords; h.ret_air_slot_mask = a->ret_air_slot_mask;
+    h.ret_texture_atomic_mask = a->ret_texture_atomic_mask;
+    h.ret_texture_pair_mask = a->ret_texture_pair_mask;
     h.ret_threads_per_patch = a->ret_threads_per_patch; h.ret_tess_out_prim = a->ret_tess_out_prim;
     h.ret_max_potential_factor = a->ret_max_potential_factor; h.ret_air_nranges2 = a->ret_air_nranges2;
     h.ret_cb_table_bind2 = a->ret_cb_table_bind2; h.ret_arg_table_bind2 = a->ret_arg_table_bind2;
@@ -21039,6 +21250,7 @@ static void mad_fill_convert_inputs(struct madeira_ir_convert_args *a, struct ma
     a->ranges = (uint64_t)(uintptr_t)(rs ? rs->ranges : NULL);
     a->num_ranges = rs ? rs->nranges : 0;
     a->target_os = g_target.os;
+    a->allow_linear_r32 = mad_linear_r32_on();
     a->gpu_family = g_target.family;
     a->os_version = (uint64_t)(uintptr_t)g_target.os_version;
     a->samplers = (uint64_t)(uintptr_t)(rs ? rs->samplers : NULL);
@@ -21337,7 +21549,9 @@ converted:
         o->air->arg_qwords = a.ret_arg_qwords;
         o->air->nranges    = a.ret_air_nranges > MADEIRA_IR_AIR_RANGE_MAX
                            ? MADEIRA_IR_AIR_RANGE_MAX : a.ret_air_nranges;
-        o->air->slot_mask  = a.ret_air_slot_mask;   /* ml1011 */
+        o->air->slot_mask  = a.ret_air_slot_mask;
+        o->air->texture_atomic_mask = a.ret_texture_atomic_mask;   /* ml1011 */
+        o->air->texture_pair_mask = a.ret_texture_pair_mask;
     }
     if (o && o->tess_stage) {   /* ml1083 */
         if (o->air2) {
@@ -22896,6 +23110,8 @@ static HRESULT device_CreateComputePipelineState_impl(ID3D12Device *This,
         if (g_dxil_dump_state && mad_dxil_dump_wanted(entry))   /* madeira-bcd: diagnostic, off unless dxil-dump is set */
             mad_dxil_dump_one("cs", entry, desc->CS.pShaderBytecode, desc->CS.BytecodeLength);
         p->backend = air.backend;
+        p->texture_atomic_mask = air.texture_atomic_mask;
+        p->texture_pair_mask = air.texture_pair_mask;
         if (air.backend == MADEIRA_IR_BACKEND_AIRCONV) {   /* ml1008 */
             static unsigned said_air;
             p->cb_bind = air.cb_bind; p->arg_bind = air.arg_bind;
@@ -23478,7 +23694,8 @@ static void mad_record_uav_clear(ID3D12GraphicsCommandList *This, D3D12_CPU_DESC
     struct mad_cmd *c;
     static unsigned said_tex, said_approx;
     if (!e || !l) return;
-    if (!e->gpu_va) {   /* a texture view */
+    if (!e->gpu_va || (res && e->texture_view_id && (((struct mad_resource *)res)->atomic_backing || mad_pair_lookup(e)))) {
+        /* R32 linear UAVs must clear pixels through the texture view. */
         if (e->texture_view_id) mad_record_uav_tex_clear(l, cpu.ptr, e->texture_view_id, (struct mad_resource *)res, v, is_float, what, n, rects);
         else if (said_tex++ < 2) d3d12_log("[madeira-d3d12] %s on a null view; skipped\n", what);
         return;
@@ -25615,7 +25832,7 @@ static void mad_swap_make_fx(struct mad_swapchain *s) {
     ow = ((UINT)(s->desc.Width * f + 0.5)) & ~1u;
     oh = ((UINT)(s->desc.Height * f + 0.5)) & ~1u;
     /* Optional exact panel dimensions. Reject aspect mismatches and oversize allocations. */
-    if (mad_cfg_int_pe("metalfx-ipad-2732",0) && s->desc.Width==1440 && s->desc.Height==1080) {
+    if (mad_cfg_int_pe("metalfx-ipad-2732",0) && ((s->desc.Width==1440 && s->desc.Height==1080) || (s->desc.Width==1920 && s->desc.Height==1440))) {
         ow=2732; oh=2048;
     }
     if (ow > 8192 || oh > 8192 || ow <= s->desc.Width) return;

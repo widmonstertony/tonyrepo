@@ -189,9 +189,9 @@ struct madeira_ir_convert_args {
     uint32_t ret_vs_input_count;/* out: how many the shader has (may exceed cap) */
     uint64_t samplers;          /* in: const struct madeira_ir_static_sampler *, may be 0 */
     uint32_t num_samplers;      /* in */
-    uint32_t reserved2;
+    uint32_t ret_texture_pair_mask; /* out: subset of linear UAVs using float pairs */
     uint32_t ret_tg_size[3];    /* out: compute threadgroup size from reflection */
-    uint32_t reserved3;
+    uint32_t allow_linear_r32; /* in: PE supports validated buffer-backed 2D R32 UAVs */
     char ret_note[128];         /* out: a diagnostic sentence from the service, may be empty */
     /* ml882: where the converter placed each top-level resource in the
      * argument buffer (IRShaderReflectionGetResourceLocations). Ground truth
@@ -254,7 +254,7 @@ struct madeira_ir_convert_args {
      * Its table is indexed by PACKED position within this mask, not by raw
      * slot, so the runtime must build the table against the same mask. */
     uint32_t ret_air_slot_mask;
-    uint32_t reserved_ml1011b;
+    uint32_t ret_texture_atomic_mask; /* out: space-0 UAVs needing linear backing */
     /* ml1083: TESSELLATION through the DXBC backend's mesh-shader emulation.
      *
      * The hull/domain pair becomes an object/mesh pipeline: the OBJECT function

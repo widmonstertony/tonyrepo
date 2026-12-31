@@ -1786,7 +1786,7 @@ static int mad_rgb10a2_input(const struct madeira_ir_input_layout *L, const char
 
 /* ml1149: read once; madeira.cfg ags-rewrite = 0 turns the rewrite off. */
 extern "C" int madeira_atomic32_rewrite(const void *bc, size_t len, void **out, size_t *out_len,
-                                        char *note, size_t note_cap, uint32_t *texture_mask);
+                                        char *note, size_t note_cap, uint32_t *texture_mask, uint32_t *pair_mask);
 extern "C" int madeira_cube_rewrite(const void *,size_t,const void *,size_t,void **,size_t *);
 extern "C" int madeira_geometry_passthrough_rewrite(const void *, size_t, const void *, size_t,
                                                      void **, size_t *);
@@ -1874,6 +1874,8 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
     a->ret_len = 0;
     a->ret_stage = 0;
     a->ret_error_code = 0;
+    a->ret_texture_atomic_mask = 0;
+    a->ret_texture_pair_mask = 0;
     if (a->out_entry) *(char *)(uintptr_t)a->out_entry = '\0';
 
     a->ret_backend = MADEIRA_IR_BACKEND_MSC;
@@ -2145,10 +2147,10 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
             (mad_ir_compat_flags() & IRCompatibilityFlagBoundsCheck)) {
             uint32_t texture_mask = 0;
             int lowered = madeira_atomic32_rewrite(converted_src, converted_len, &atomic32_buf,
-                                                   &atomic32_len, note, sizeof note, &texture_mask);
-            // This runtime has no matching linear texture binding yet.
-            // An image UAV must never be rebound as a raw buffer.
-            if (texture_mask) lowered = 0;
+                                                   &atomic32_len, note, sizeof note, &texture_mask, &a->ret_texture_pair_mask);
+            if (texture_mask && !a->allow_linear_r32) lowered = 0;
+            if (lowered != 1) a->ret_texture_pair_mask = 0;
+            if (lowered == 1) a->ret_texture_atomic_mask = texture_mask;
             if (lowered != 0 && (a->out_buf || dxc_slot))
                 dprintf(2, "[madeira-ir] iOS16 buffer atomics: %s%s\n", note,
                         lowered < 0 ? " -- preserving the original shader" : "");
@@ -2477,6 +2479,8 @@ extern "C" int madeira_ir_convert_impl(struct madeira_ir_convert_args *a) {
         parts.vsin = all_vsin; parts.nvsin = n_vsin; parts.vs_input_count = vs_count;
         parts.tg[0] = tg[0]; parts.tg[1] = tg[1]; parts.tg[2] = tg[2];
         parts.vs_output_size = vs_out_size;
+        parts.texture_atomic_mask = a->ret_texture_atomic_mask;
+        parts.texture_pair_mask = a->ret_texture_pair_mask;
         parts.gs_max_prims = gs_max; parts.gs_payload = gs_payload; parts.gs_passthrough = gs_pt;
         memcpy(parts.hs, hs, sizeof parts.hs); memcpy(parts.ds, ds, sizeof parts.ds);
         parts.lib = lib_bytes; parts.lib_len = need;

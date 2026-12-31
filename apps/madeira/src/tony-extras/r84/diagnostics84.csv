@@ -1,0 +1,8 @@
+session,mode,mtlfx,drawable,depth,compute_conversion_failed,previous_pair_failed,rg_reports,rejected_reports,missing_compute,device_error,MainForGS_failed
+fight81,fit,1440x1080 -> 2732x2048,2732x2048 px on 1365x1024 pt,964x724,19,4,0,0,1,0,0
+nofsr81,fit,1440x1080 -> 2732x2048,2732x2048 px on 1365x1024 pt,1440x1080,15,0,0,0,0,0,0
+boss82,fit,1920x1440 -> 2732x2048,2732x2048 px on 1365x1024 pt,1920x1440,11,0,0,0,0,0,0
+fsr82,fill,1920x1440 -> 2732x2048,2732x2048 px on 1366x1024 pt,1284x964,11,0,0,13,0,0,0
+boss83,fill,1920x1440 -> 2732x2048,2732x2048 px on 1208x906 pt,1284x964,11,0,17,0,0,0,0
+full84,fill,1920x1440 -> 2732x2048,2732x2048 px on 1366x1024 pt,,11,0,0,0,0,0,0
+warm84,fill,1920x1440 -> 2732x2048,2732x2048 px on 1366x1024 pt,1920x1440,11,0,0,0,0,0,0

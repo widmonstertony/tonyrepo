@@ -42,7 +42,7 @@ unsigned coordinate(CallInst *c) {
 }
 struct Target {
   uint32_t space, lower;
-  bool texture, coherent, structured;
+  bool texture, coherent, structured, pair;
   uint32_t stride;
   std::vector<CallInst *> handles, atomics, stores, loads;
 };
@@ -51,8 +51,8 @@ struct Target {
 // immutable header: width, height, row bytes, pixel-data offset. Texture and
 // buffer accesses address the same allocation, with no stale shadow copy.
 // References are pinned in docs/IOS16_PORT.md (reuse audit).
-struct Address { Value *offset, *valid; };
-Address address(Module &m, IRBuilder<> &ir, Value *h, Value *x, Value *y, bool texture, uint32_t stride = 4) {
+struct Address { Value *offset, *valid, *wide = nullptr; };
+Address address(Module &m, IRBuilder<> &ir, Value *h, Value *x, Value *y, bool texture, uint32_t stride = 4, bool pair = false) {
   auto *i32 = ir.getInt32Ty();
   if (!texture) {
     if (!y) return {ir.CreateShl(x, 2), ir.CreateICmpULT(x, ir.getInt32(0x40000000))};
@@ -69,12 +69,17 @@ Address address(Module &m, IRBuilder<> &ir, Value *h, Value *x, Value *y, bool t
   auto *header = ir.CreateCall(load, {ir.getInt32(139),h,ir.getInt32(0),UndefValue::get(i32),ir.getInt8(15),ir.getInt32(4)});
   Value *width = ir.CreateExtractValue(header,0), *height = ir.CreateExtractValue(header,1);
   Value *pitch = ir.CreateExtractValue(header,2), *base = ir.CreateExtractValue(header,3);
+  // Coherent RG views have a 256-byte header. Its last word is the
+  // physical texel size, unlike the scalar path where it is the data offset.
+  Value *wide = pair ? ir.CreateICmpEQ(base,ir.getInt32(8)) : nullptr;
+  Value *step = pair ? ir.CreateZExt(base,ir.getInt64Ty()) : (Value*)ir.getInt64(4);
+  if (pair) base=ir.getInt32(256);
   Value *offset = ir.CreateAdd(ir.CreateZExt(base,ir.getInt64Ty()),
       ir.CreateAdd(ir.CreateMul(ir.CreateZExt(y,ir.getInt64Ty()),ir.CreateZExt(pitch,ir.getInt64Ty())),
-                   ir.CreateMul(ir.CreateZExt(x,ir.getInt64Ty()),ir.getInt64(4))));
+                   ir.CreateMul(ir.CreateZExt(x,ir.getInt64Ty()),step)));
   Value *valid = ir.CreateAnd(ir.CreateICmpULT(x,width),ir.CreateICmpULT(y,height));
   valid = ir.CreateAnd(valid,ir.CreateICmpULE(offset,ir.getInt64(0xfffffffc)));
-  return {ir.CreateTrunc(offset,i32),valid};
+  return {ir.CreateTrunc(offset,i32),valid,wide};
 }
 int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
   // Texture backing requirements are enforced by the compute dispatcher.
@@ -108,8 +113,9 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
     // Accept only layouts whose scalar member offsets are known exactly:
     // one 32-bit integer or an unpacked struct of three 32-bit integers.
     // Other layouts retain their original path.
-    if (shape == 12 ? (tag != 1 || (component != 4 && component != 12)) :
-                     (tag != 0 || (component != 4 && component != 5))) continue;
+    bool pair = shape == 2 && coherent && tag == 0 && component == 9;
+    if (!pair && (shape == 12 ? (tag != 1 || (component != 4 && component != 12)) :
+                     (tag != 0 || (component != 4 && component != 5)))) continue;
     auto *mdtype = dyn_cast_or_null<ConstantAsMetadata>(u->getOperand(1).get());
     auto *pointer = mdtype ? dyn_cast<PointerType>(mdtype->getValue()->getType()) : nullptr;
     auto *element = pointer && !pointer->isOpaque() ? dyn_cast<StructType>(pointer->getNonOpaquePointerElementType()) : nullptr;
@@ -119,9 +125,11 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
     bool three_ints = members && !members->isOpaque() && !members->isPacked() &&
         members->getNumElements() == 3 && members->getElementType(0)->isIntegerTy(32) &&
         members->getElementType(1)->isIntegerTy(32) && members->getElementType(2)->isIntegerTy(32);
-    if (shape == 12 ? !(component == 4 ? scalar : three_ints) : !scalar) continue;
+    auto *v = dyn_cast<FixedVectorType>(element->getElementType(0));
+    if (pair ? !(v && v->getNumElements()==2 && v->getElementType()->isFloatTy()) :
+        shape == 12 ? !(component == 4 ? scalar : three_ints) : !scalar) continue;
     if (shape == 2 && (!compute || space != 0 || lo >= 32)) continue; // bounded compute validation mask
-    targets.emplace((uint32_t)id, Target{(uint32_t)space, (uint32_t)lo, shape == 2, coherent != 0, shape == 12,
+    targets.emplace((uint32_t)id, Target{(uint32_t)space, (uint32_t)lo, shape == 2, coherent != 0, shape == 12, pair,
         shape == 12 ? (uint32_t)component : 4u, {}, {}, {}, {}});
   }
   for (Function &f : m) for (BasicBlock &b : f) for (Instruction &i : b) {
@@ -136,6 +144,7 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
     bool safe = !it->second.handles.empty();
     for (CallInst *h : it->second.handles) for (User *u : h->users()) {
       auto *a = dyn_cast<CallInst>(u); unsigned at = a ? coordinate(a) : 0;
+      bool pair = it->second.pair;
       bool texture = it->second.texture;
       bool structured = it->second.structured;
       auto member_offset = [&](Value *v) {
@@ -147,7 +156,7 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
           ((!texture && a->getCalledFunction()->getName() == "dx.op.bufferLoad.i32" && a->arg_size() == 4 &&
             value_int(a->getArgOperand(0),68) &&
             (structured ? member_offset(a->getArgOperand(3)) : isa<UndefValue>(a->getArgOperand(3)))) ||
-           (texture && a->getCalledFunction()->getName() == "dx.op.textureLoad.i32" && a->arg_size() == 9 &&
+           (texture && a->getCalledFunction()->getName() == (pair ? "dx.op.textureLoad.f32" : "dx.op.textureLoad.i32") && a->arg_size() == 9 &&
             value_int(a->getArgOperand(0),66) && (isa<UndefValue>(a->getArgOperand(2)) || value_int(a->getArgOperand(2),0)) &&
             isa<UndefValue>(a->getArgOperand(5)) &&
             (isa<UndefValue>(a->getArgOperand(6)) || value_int(a->getArgOperand(6),0)) &&
@@ -159,8 +168,8 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
         bool scalar = true;
         for (User *use : a->users()) {
           auto *extract = dyn_cast<ExtractValueInst>(use);
-          if (!extract || extract->getNumIndices() != 1 || *extract->idx_begin() != 0 ||
-              !extract->getType()->isIntegerTy(32)) { scalar = false; break; }
+          if (!extract || extract->getNumIndices() != 1 || *extract->idx_begin() > (pair ? 1u : 0u) ||
+              (pair ? !extract->getType()->isFloatTy() : !extract->getType()->isIntegerTy(32))) { scalar = false; break; }
         }
         if (scalar) { it->second.loads.push_back(a); continue; }
       }
@@ -168,17 +177,19 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
           ((!texture && a->getCalledFunction()->getName() == "dx.op.bufferStore.i32" && a->arg_size() == 9 &&
             value_int(a->getArgOperand(0),69) &&
             (structured ? member_offset(a->getArgOperand(3)) : isa<UndefValue>(a->getArgOperand(3)))) ||
-           (texture && a->getCalledFunction()->getName() == "dx.op.textureStore.i32" && a->arg_size() == 10 &&
+           (texture && a->getCalledFunction()->getName() == (pair ? "dx.op.textureStore.f32" : "dx.op.textureStore.i32") && a->arg_size() == 10 &&
             value_int(a->getArgOperand(0),67) && isa<UndefValue>(a->getArgOperand(4))))) {
         unsigned value = texture ? 5 : 4;
         auto *mask = dyn_cast<ConstantInt>(a->getArgOperand(texture ? 9 : 8));
         if (mask && (mask->getZExtValue() & 1) && mask->getZExtValue() <= 15 &&
             (!structured || it->second.stride == 4 || mask->getZExtValue() == 1) &&
-            a->getArgOperand(value)->getType()->isIntegerTy(32)) {
+            (pair ? ((mask->getZExtValue()&3)==3 && a->getArgOperand(value)->getType()->isFloatTy() &&
+                     a->getArgOperand(value+1)->getType()->isFloatTy()) :
+                    a->getArgOperand(value)->getType()->isIntegerTy(32))) {
           it->second.stores.push_back(a); continue;
         }
       }
-      if (!at || a->getArgOperand(1) != h || !a->getArgOperand(at)->getType()->isIntegerTy(32) ||
+      if (pair || !at || a->getArgOperand(1) != h || !a->getArgOperand(at)->getType()->isIntegerTy(32) ||
           (texture ? !a->getArgOperand(at + 1)->getType()->isIntegerTy(32) :
            structured ? !member_offset(a->getArgOperand(at + 1)) : !isa<UndefValue>(a->getArgOperand(at + 1))) ||
           !isa<UndefValue>(a->getArgOperand(at + 2))) {
@@ -195,6 +206,61 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
   }
   if (targets.empty()) return 0;
   auto &ctx = m.getContext(); auto *i32 = Type::getInt32Ty(ctx);
+  // Preserve the original workgroup barriers and globallycoherent bit.
+  // Read/write the exact RG16F or RG32F representation, including rounding.
+  for (auto &t : targets) if (t.second.pair) {
+    for (bool write : {false,true}) for (CallInst *a : write ? t.second.stores : t.second.loads) {
+      IRBuilder<> ir(a);
+      auto *h = a->getArgOperand(1);
+      unsigned xy = write ? 2 : 3;
+      auto pos = address(m,ir,h,a->getArgOperand(xy),a->getArgOperand(xy+1),true,4,true);
+      BasicBlock *source = a->getParent();
+      BasicBlock *join = source->splitBasicBlock(a,"rg.end");
+      source->getTerminator()->eraseFromParent();
+      auto *op = BasicBlock::Create(ctx,"rg.valid",source->getParent(),join);
+      IRBuilder<>(source).CreateCondBr(pos.valid,op,join);
+      ir.SetInsertPoint(op);
+      auto *fp = ir.getFloatTy();
+      auto *ud = UndefValue::get(i32);
+      auto *off2 = ir.CreateAdd(pos.offset,ir.getInt32(4));
+      if (write) {
+        auto half = m.getOrInsertFunction("dx.op.legacyF32ToF16", FunctionType::get(i32,{i32,fp},false));
+        auto store = m.getOrInsertFunction("dx.op.bufferStore.i32",FunctionType::get(ir.getVoidTy(),
+          {i32,h->getType(),i32,i32,i32,i32,i32,i32,ir.getInt8Ty()},false));
+        auto *x = a->getArgOperand(5), *y = a->getArgOperand(6);
+        auto *packed = ir.CreateOr(ir.CreateAnd(ir.CreateCall(half,{ir.getInt32(130),x}),ir.getInt32(65535)),
+            ir.CreateShl(ir.CreateCall(half,{ir.getInt32(130),y}),16));
+        auto *lo = ir.CreateSelect(pos.wide,ir.CreateBitCast(x,i32),packed);
+        ir.CreateCall(store,{ir.getInt32(69),h,pos.offset,ud,lo,ud,ud,ud,ir.getInt8(1)});
+        auto *hi = BasicBlock::Create(ctx,"rg.y",source->getParent(),join);
+        ir.CreateCondBr(pos.wide,hi,join); ir.SetInsertPoint(hi);
+        ir.CreateCall(store,{ir.getInt32(69),h,off2,ud,ir.CreateBitCast(y,i32),ud,ud,ud,ir.getInt8(1)});
+        ir.CreateBr(join);
+      } else {
+        auto half = m.getOrInsertFunction("dx.op.legacyF16ToF32", FunctionType::get(fp,{i32,i32},false));
+        auto *rr = StructType::getTypeByName(ctx,"dx.types.ResRet.i32");
+        auto load = m.getOrInsertFunction("dx.op.rawBufferLoad.i32",FunctionType::get(rr,
+          {i32,h->getType(),i32,i32,ir.getInt8Ty(),i32},false));
+        auto word = [&](Value *off){return ir.CreateExtractValue(ir.CreateCall(load,
+          {ir.getInt32(139),h,off,ud,ir.getInt8(1),ir.getInt32(4)}),0);};
+        auto *lo = word(pos.offset), *hi = word(ir.CreateSelect(pos.wide,off2,pos.offset));
+        Value *v[2];
+        v[0]=ir.CreateSelect(pos.wide,ir.CreateBitCast(lo,fp),ir.CreateCall(half,{ir.getInt32(131),ir.CreateAnd(lo,ir.getInt32(65535))}));
+        v[1]=ir.CreateSelect(pos.wide,ir.CreateBitCast(hi,fp),ir.CreateCall(half,{ir.getInt32(131),ir.CreateLShr(lo,16)}));
+        ir.CreateBr(join);
+        for(unsigned lane=0;lane<2;lane++) {
+          auto *p=PHINode::Create(fp,2,"rg.component",&*join->getFirstInsertionPt());
+          p->addIncoming(v[lane],op);p->addIncoming(ConstantFP::get(fp,0.0),source);v[lane]=p;
+        }
+        while(!a->use_empty()){
+          auto *x=cast<ExtractValueInst>(*a->user_begin());
+          x->replaceAllUsesWith(v[*x->idx_begin()]);x->eraseFromParent();
+        }
+      }
+      a->eraseFromParent();
+    }
+    t.second.loads.clear();t.second.stores.clear();
+  }
   for (auto &t : targets) for (CallInst *a : t.second.loads) {
     IRBuilder<> ir(a);
     auto pos = address(m,ir,a->getArgOperand(1),a->getArgOperand(t.second.texture ? 3 : 2),
@@ -284,7 +350,8 @@ int lower(Module &m, std::map<uint32_t, Target> &targets, unsigned &count) {
 }
 
 extern "C" int madeira_atomic32_rewrite(const void *input, size_t len, void **out,
-    size_t *out_len, char *note, size_t note_cap, uint32_t *texture_mask) {
+    size_t *out_len, char *note, size_t note_cap, uint32_t *texture_mask, uint32_t *pair_mask) {
+  if (pair_mask) *pair_mask = 0;
   if (texture_mask) *texture_mask = 0;
   *out = nullptr; *out_len = 0; if (note_cap) note[0] = 0;
   const auto *d = (const uint8_t *)input;
@@ -308,6 +375,8 @@ extern "C" int madeira_atomic32_rewrite(const void *input, size_t len, void **ou
   int changed = lower(**module, targets, count); if (changed <= 0) return changed;
   uint32_t mask = 0; for (auto &t : targets) if (t.second.texture) mask |= 1u << t.second.lower;
   if (texture_mask) *texture_mask = mask;
+  if (pair_mask) for (auto &t : targets)
+    if (t.second.pair) *pair_mask |= 1u << t.second.lower;
   SmallVector<char, 0> bitcode; { raw_svector_ostream s(bitcode); WriteBitcodeToFile(**module, s); }
   while (bitcode.size() & 3) bitcode.push_back(0);
   std::vector<std::pair<uint32_t, std::vector<uint8_t>>> parts;

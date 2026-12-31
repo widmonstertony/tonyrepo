@@ -452,6 +452,11 @@ BOOL winios_pCreateWindow(HWND hwnd) {
 #define WINIOS_SWAP_HWNDS 32
 #define WINIOS_SWAP_KINDS 8   /* style, pos-begin, pos, activate (driver_ios.c); show, layer (here) */
 static _Atomic(uintptr_t) g_swap_hwnds[WINIOS_SWAP_HWNDS];
+/* One pending geometry, consumed by the HWND owner. */
+static _Atomic(uint64_t) wpPendingSize;
+static unsigned wpGeometrySerial;
+static CGSize wpLastFrame;
+extern int winpad_scene_resize(void *, int, int);
 static _Atomic(uintptr_t) g_size_game_hwnd;
 static _Atomic unsigned g_swap_said[WINIOS_SWAP_HWNDS][WINIOS_SWAP_KINDS];
 enum { WINIOS_SWAP_SHOW = 4, WINIOS_SWAP_LAYER = 5 };
@@ -789,6 +794,8 @@ void winios_pDestroyWindow(HWND hwnd) {
     atomic_compare_exchange_strong(&g_restore_foreground, &pending, 0);
     pending = (uintptr_t)hwnd;
     atomic_compare_exchange_strong(&g_size_game_hwnd, &pending, 0);
+    uint64_t resize = atomic_load(&wpPendingSize);
+    if ((resize >> 32) == (uintptr_t)hwnd) atomic_compare_exchange_strong(&wpPendingSize, &resize, 0);
     winios_census_forget(hwnd);
     if (winios_forget_swapchain_hwnd(hwnd)) {   /* madeira-bcd: [swap-win] */
         fprintf(stderr, "[swap-win] hwnd=%p destroyed (pDestroyWindow) while a swapchain had presented into it\n", hwnd);
@@ -1136,6 +1143,10 @@ static BOOL winios_drain_input(void) {
 }
 
 BOOL winios_pProcessEvents(DWORD mask) {
+    uint64_t request = atomic_load(&wpPendingSize);
+    if (request && winpad_scene_resize((void *)(uintptr_t)(request >> 32),
+                                       (request >> 16) & 65535, request & 65535))
+        atomic_compare_exchange_strong(&wpPendingSize, &request, 0);
     uintptr_t size_hwnd = atomic_exchange(&g_size_game_hwnd, 0);
     if (size_hwnd) {
         int width, height;
@@ -1438,6 +1449,48 @@ static void sgStyleWindow(NSNumber *key,CALayer *layer) {
     fprintf(stderr,"[sg-chrome] native launcher controls, guest input preserved\n");
 }
 
+/* Resize from the scene's unscaled bounds. Never feed the fitted or
+ * cropped Metal layer size back into the guest. Coalesce drag updates. */
+static void wpScheduleResize(CGSize frame, BOOL newLayer) {
+    const char *option = getenv("MADEIRA_FOLLOW_WINDOW");
+    if (!option || strcmp(option,"1") || !g_metal_layers.count ||
+        UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPad) return;
+    if (!newLayer && CGSizeEqualToSize(frame, wpLastFrame)) return;
+    wpLastFrame = frame;
+    unsigned serial = ++wpGeometrySerial;
+    atomic_store(&wpPendingSize, 0);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, newLayer ? 1750*NSEC_PER_MSEC : 600*NSEC_PER_MSEC),
+                   dispatch_get_main_queue(), ^{
+        if (serial != wpGeometrySerial || !g_compositor_view.window || g_external_host == g_compositor_view.superview) return;
+        CGSize panel = g_compositor_view.window.screen.bounds.size;
+        const char *we = getenv("MADEIRA_SCREEN_W"), *he = getenv("MADEIRA_SCREEN_H");
+        int baseW = we ? atoi(we) : 0, baseH = he ? atoi(he) : 0;
+        if (baseW < 320 || baseH < 200 || baseW > 16384 || baseH > 16384 ||
+            frame.width < 200 || frame.height < 160 || panel.width < 200 || panel.height < 160) return;
+        int dw, dh; winios_screen_size(&dw,&dh);
+        NSNumber *owner = nil;
+        CGFloat area = 0;
+        for (NSNumber *key in g_metal_layers) {
+            CGRect c = g_client_rects[key].CGRectValue;
+            CAMetalLayer *ml = g_metal_layers[key];
+            if (ml.hidden || ml.superlayer.hidden || !ml.superlayer ||
+                c.size.width < dw*.75 || c.size.height < dh*.75 ||
+                key.unsignedLongLongValue > UINT32_MAX) continue;
+            if (c.size.width*c.size.height > area) { area=c.size.width*c.size.height; owner=key; }
+        }
+        if (!owner) return;
+        CGFloat scale = MIN(baseW / panel.width, baseH / panel.height);
+        scale = MAX(scale, MAX(320/frame.width,200/frame.height));
+        BOOL full = fabs(frame.width-panel.width)<1 && fabs(frame.height-panel.height)<1;
+        int w = full ? baseW : 2 * (int)llround(frame.width * scale / 2);
+        int h = full ? baseH : 2 * (int)llround(frame.height * scale / 2);
+        if (w < 320 || h < 200 || w > 16384 || h > 16384 || (dw == w && dh == h)) return;
+        fprintf(stderr,"[winpad-window] scene %.0fx%.0f target %dx%d hwnd=%#x\n",
+                frame.width,frame.height,w,h,owner.unsignedIntValue);
+        atomic_store(&wpPendingSize, (owner.unsignedLongLongValue << 32) | ((uint64_t)w << 16) | h);
+    });
+}
+
 static void winios_layout_compositor(void) {
     if (!g_compositor_view) return;
     UIWindow *win = g_compositor_view.superview ? (UIWindow *)g_compositor_view.superview : nil;
@@ -1505,6 +1558,7 @@ static void winios_layout_compositor(void) {
         g_desk_bg.opacity = sgFit ? 0 : 1;
         sgFocused = sgFit;
     }
+    if (!on_tv) wpScheduleResize(frame.size, NO);
     g_desk_bg.frame = CGRectMake(g_desk_origin.x, g_desk_origin.y, fit.width, fit.height);
 
     /* re-place existing window layers under the new mapping */
@@ -2017,6 +2071,7 @@ void winios_note_game_picture(void) {
  * starts with no overlay windows and no known Metal windows. */
 void winios_session_reset(void) {
     atomic_store(&g_size_game_hwnd, 0);
+    atomic_store(&wpPendingSize, 0); ++wpGeometrySerial; wpLastFrame = CGSizeZero;
     atomic_store(&g_close_desktop, 0);
     winios_swapchain_hwnds_reset();   /* [swap-win]: HWND values of the last session mean nothing now */
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -2630,6 +2685,7 @@ CAMetalLayer *winios_metal_layer_for_hwnd(void *hwnd) {
             winios_census_note_metal((HWND)hwnd);
             winios_metal_hud_pick();
             winios_swap_layer_note(key, "metal layer created");
+            wpScheduleResize(g_compositor_view.bounds.size, YES);
         }
         result = ml;
     };

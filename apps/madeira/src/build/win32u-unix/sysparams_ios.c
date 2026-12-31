@@ -4828,6 +4828,41 @@ static void ios_publish_screen_size_once(void)
  * window: visible, top level, no caption or border, at 0,0, at least 320x200 and smaller than the session default. No
  * WM_DISPLAYCHANGE (the program chose that size); the default comes back when that window is hidden, destroyed, moved, given a
  * caption or grown. Driven from the window-position callback (driver_ios.c). */
+/* An opt-in Stage Manager resize comes from the window thread's event
+ * pump. Never change the display from UIKit, or persist an intermediate
+ * size as a game-requested session mode. */
+extern int winios_drv_size_game_window( HWND hwnd, int width, int height );
+int winpad_scene_resize( HWND hwnd, int w, int h )
+{
+    static _Thread_local BOOL changing;
+    struct window_rects r;
+    int sw, sh, ok;
+    DWORD owner;
+    if (changing) return 0;
+    if (!hwnd || !(owner = get_window_thread( hwnd, NULL ))) return -1;
+    if (owner != GetCurrentThreadId()) return 0;
+    if (w < 320 || h < 200 || NtUserGetAncestor( hwnd, GA_ROOT ) != hwnd ||
+        !get_window_rects( hwnd, COORDS_SCREEN, &r, get_thread_dpi() )) return -1;
+    ios_screen_size( &sw, &sh );
+    if (w == sw && h == sh) return 1;
+    if (r.client.right - r.client.left < sw * 3 / 4 ||
+        r.client.bottom - r.client.top < sh * 3 / 4) return -1;
+    changing = TRUE;
+    ios_screen_cur_w = w; ios_screen_cur_h = h;
+    ios_publish_screen_size( FALSE );
+    ok = winios_drv_size_game_window( hwnd, w, h );
+    if (ok <= 0) {
+        ios_screen_cur_w = sw; ios_screen_cur_h = sh;
+        ios_publish_screen_size( FALSE );
+    } else {
+        send_notify_message( get_desktop_window(), WM_DISPLAYCHANGE, 32, MAKELPARAM(w,h), FALSE );
+        send_notify_message( hwnd, WM_DISPLAYCHANGE, 32, MAKELPARAM(w,h), FALSE );
+    }
+    dprintf(2, "[winpad-window] client %dx%d -> %dx%d ok=%d\n", sw,sh,w,h,ok);
+    changing = FALSE;
+    return ok > 0 ? 1 : -1;
+}
+
 static HWND ios_follow_hwnd;
 
 int ios_display_follow_enabled(void)

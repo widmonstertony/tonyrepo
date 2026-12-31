@@ -43,7 +43,7 @@
 #include "../madeira_ir_abi.h"
 
 #define MAD_DXC_MAGIC   0x4358444du   /* "MDXC" */
-#define MAD_DXC_VERSION 2u   /* 2: DXIL hull/domain reflection */
+#define MAD_DXC_VERSION 4u   /* 3: preserve linear R32 UAV requirements */
 #define MAD_DXC_EXT     "mdxc"
 #define MAD_DXC_MAX_FILE (64u << 20)  /* refuse to trust anything larger */
 
@@ -102,6 +102,7 @@ static inline void mad_dxc_key(const struct madeira_ir_convert_args *a,
     mad_dxc_hinit(&s);
     mad_dxc_hadd(&s, "mdxc", 4);
     mad_dxc_hu32(&s, MAD_DXC_VERSION);
+    mad_dxc_hu32(&s, a->allow_linear_r32);
     mad_dxc_hu64(&s, env->converter_ident);
     mad_dxc_hstr(&s, env->build_stamp, 64);
     mad_dxc_hu32(&s, env->ags_rewrite);
@@ -211,7 +212,7 @@ struct mad_dxc_header {
     uint64_t lib_len, lib2_len;
     uint32_t stage, nlocs, nvsin, vs_input_count;
     uint32_t tg[3], vs_output_size;
-    uint32_t gs_max_prims, gs_payload, gs_passthrough, reserved;
+    uint32_t gs_max_prims, gs_payload, gs_passthrough, texture_atomic_mask, texture_pair_mask;
     char entry[MADEIRA_IR_ENTRY_MAX];
     char note[128];
     uint32_t hs[8], ds[4];   /* ret_hs_* / ret_ds_* in madeira_ir_abi.h order */
@@ -224,7 +225,7 @@ struct mad_dxc_parts {
     const struct madeira_ir_loc *locs; uint32_t nlocs;
     const struct madeira_ir_vs_input *vsin; uint32_t nvsin;
     uint32_t vs_input_count;
-    uint32_t tg[3], vs_output_size, gs_max_prims, gs_payload, gs_passthrough;
+    uint32_t tg[3], vs_output_size, gs_max_prims, gs_payload, gs_passthrough, texture_atomic_mask, texture_pair_mask;
     uint32_t hs[8], ds[4];
     const void *lib; uint64_t lib_len;
     const void *lib2; uint64_t lib2_len;
@@ -251,6 +252,8 @@ static inline void *mad_dxc_blob_build(uint64_t key, uint64_t check,
     h.tg[0] = p->tg[0]; h.tg[1] = p->tg[1]; h.tg[2] = p->tg[2];
     h.vs_output_size = p->vs_output_size;
     h.gs_max_prims = p->gs_max_prims; h.gs_payload = p->gs_payload; h.gs_passthrough = p->gs_passthrough;
+    h.texture_atomic_mask = p->texture_atomic_mask;
+    h.texture_pair_mask = p->texture_pair_mask;
     memcpy(h.hs, p->hs, sizeof h.hs); memcpy(h.ds, p->ds, sizeof h.ds);
     snprintf(h.entry, sizeof h.entry, "%s", p->entry ? p->entry : "");
     snprintf(h.note, sizeof h.note, "%s", p->note ? p->note : "");
@@ -327,6 +330,8 @@ static inline int mad_dxc_deliver(const void *blob, struct madeira_ir_convert_ar
     a->ret_gs_max_prims = h.gs_max_prims;
     a->ret_gs_payload = h.gs_payload;
     a->ret_gs_passthrough = h.gs_passthrough;
+    a->ret_texture_atomic_mask = h.texture_atomic_mask;
+    a->ret_texture_pair_mask = h.texture_pair_mask;
     a->ret_hs_patches_per_tg = h.hs[0]; a->ret_hs_threads_per_patch = h.hs[1];
     a->ret_hs_input_cps = h.hs[2]; a->ret_hs_output_cps = h.hs[3];
     a->ret_hs_output_cp_size = h.hs[4]; a->ret_hs_patch_const_size = h.hs[5];
