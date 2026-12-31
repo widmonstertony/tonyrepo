@@ -321,3 +321,10 @@ Tony Repo 收录了 19 个适用于 Rootless 越狱设备的软件包。请先�
 | Shadow 3 Compatibility Pin | `com.tony.shadowcompatpin` | `iphoneos-arm64` | — |
 
 </details>
+
+
+## Software license
+
+Original repository tooling and documentation by widmonstertony may be used, modified and distributed commercially under the [MIT License](LICENSE). Keep the copyright and permission notice in all copies or substantial portions of the software.
+
+Distributed packages, apps, third-party sources, derivative patches and artwork are excluded. Consult their individual licenses and notices before reuse.
