@@ -1,0 +1,117 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -1931,9 +1931,11 @@
+ #include "WMEffectRegions.inc"
+ #include "WMMobilePasses.inc"
+ #include "WMStockEffects.inc"
++#include "WMUVRegions.inc"
+ struct MetalRender::Impl
+ {
+     WMMobilePlan wmMobile;
++    WMUVPlan wmUV;
+     std::vector<WMEffectChain> wmChains;
+     std::vector<MTLScissorRect> wmRects;
+     // ---- device
+@@ -2997,7 +2999,7 @@
+ 
+ void MetalRender::Impl::releaseGraph()
+ {
+-    wmMobile={};
++    wmMobile={};wmUV={};
+     framing_scene = nullptr;
+     sorted_draws.clear();
+     sorted_scratch.clear();
+@@ -8926,8 +8928,14 @@
+         auto& mobile=impl.wmMobile;
+         const bool optimize=[impl.layer respondsToSelector:@selector(wmPaceOutput)] &&
+             [(id<WMSharedOutput>)impl.layer wmPaceOutput] && !split_passes && impl.execution_order.empty();
+-        if(optimize) WMPrepareMobileFrame(impl,scene,uniform_base,command);
+-        else if(mobile.planned) mobile={};
++        if(optimize) {
++            const bool fresh=!mobile.planned;
++            WMPrepareMobileFrame(impl,scene,uniform_base,command);
++            if(mobile.simple) {
++                if(fresh)WMPlanUV(impl);
++                WMUpdateUV(impl,uniform_base);
++            }
++        } else if(mobile.planned) {mobile={};impl.wmUV={};}
+         for (std::size_t step = 0; step < (mobile.order.empty()?impl.prepared.size():mobile.order.size()); ++step) {
+             const auto tag=mobile.order.empty()?step:mobile.order[step];
+             const bool promoted=tag>=impl.prepared.size();
+@@ -9453,39 +9461,50 @@
+                                  pass.samplers[t]);
+                 }
+ 
+-                if(region.width) [encoder setScissorRect:region];
++                const auto* pieces=mobile.simple && region.width && impl.wmUV.regions[i].active
++                    ? &impl.wmUV.regions[i].pieces : nullptr;
++                const bool sparse=pieces && !pieces->empty();
++                if(region.width && !sparse) [encoder setScissorRect:region];
+                 id<MTLBuffer> index_buffer = pass.index_buffer;
+                 if (pass.dynamic_mesh && !pass.dynamic_index_ring.empty()) {
+                     index_buffer = pass.dynamic_index_ring[geometry_slot];
+                 }
+-                if (index_buffer != nil && pass.index_count > 0) {
+-                    if (! pass.draw_ranges.empty()) {
+-                        for (const auto& range : pass.draw_ranges) {
+-                            uint64_t offset_bytes = 0;
+-                            if (! CheckedMulU64(range.indexOffset, pass.index_element_size,
+-                                                offset_bytes) ||
+-                                offset_bytes > std::numeric_limits<NSUInteger>::max()) {
+-                                continue;
++                auto encodeGeometry=[&] {
++                    if (index_buffer != nil && pass.index_count > 0) {
++                        if (! pass.draw_ranges.empty()) {
++                            for (const auto& range : pass.draw_ranges) {
++                                uint64_t offset_bytes = 0;
++                                if (! CheckedMulU64(range.indexOffset, pass.index_element_size,
++                                                    offset_bytes) ||
++                                    offset_bytes > std::numeric_limits<NSUInteger>::max()) {
++                                    continue;
++                                }
++                                [encoder
++                                    drawIndexedPrimitives:MTLPrimitiveTypeTriangle
++                                               indexCount:range.indexCount
++                                                indexType:pass.index_type
++                                              indexBuffer:index_buffer
++                                        indexBufferOffset:static_cast<NSUInteger>(offset_bytes)];
+                             }
+-                            [encoder
+-                                drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+-                                           indexCount:range.indexCount
+-                                            indexType:pass.index_type
+-                                          indexBuffer:index_buffer
+-                                    indexBufferOffset:static_cast<NSUInteger>(offset_bytes)];
++                        } else {
++                            [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
++                                                indexCount:pass.index_count
++                                                 indexType:pass.index_type
++                                               indexBuffer:index_buffer
++                                         indexBufferOffset:0];
+                         }
+-                    } else {
+-                        [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+-                                            indexCount:pass.index_count
+-                                             indexType:pass.index_type
+-                                           indexBuffer:index_buffer
+-                                     indexBufferOffset:0];
++                    } else if (pass.vertex_count > 0) {
++                        [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
++                                    vertexStart:0
++                                    vertexCount:pass.vertex_count];
+                     }
+-                } else if (pass.vertex_count > 0) {
+-                    [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip
+-                                vertexStart:0
+-                                vertexCount:pass.vertex_count];
+-                }
++                };
++                if(sparse) {
++                    for(const auto& rect:*pieces) {
++                        [encoder setScissorRect:rect];
++                        encodeGeometry();
++                    }
++                } else encodeGeometry();
+                 open.drew = true;
+                 if (region.width) close_pass();
+             }

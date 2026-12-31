@@ -1,0 +1,21 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -1933,6 +1933,7 @@
+ #include "WMEffectRegions.inc"
+ #include "WMMobilePasses.inc"
+ #include "WMStockEffects.inc"
+ #include "WMUVRegions.inc"
++#include "WMVerifyBase.inc"
+ struct MetalRender::Impl
+ {
+@@ -9511,6 +9512,10 @@
+                 } else encodeGeometry();
+                 open.drew = true;
+                 if (region.width) close_pass();
++                if (mobile.simple && mobile.compareIndex==i) {
++                    close_pass();
++                    WMCompareBase(mobile,command,target);
++                }
+             }
+             if (desc.generate_mipmaps) {
+                 close_pass();

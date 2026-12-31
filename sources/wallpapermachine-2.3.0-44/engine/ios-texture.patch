@@ -1,0 +1,74 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -10,6 +10,7 @@
+ #include "MetalBackdrop.hpp"
+ #include "MetalDisplayOutput.hpp"
+ #include "MetalImageLevels.hpp"
++#include "WMTextureUpload.hpp"
+ #include "MetalPosterCapture.hpp"
+ #include "MetalSharedImages.hpp"
+ #include "MetalUpscaler.hpp"
+@@ -364,6 +365,15 @@
+ /// is refused otherwise; it is never decoded here, which would change memory use and filtering.
+ /// `block_bytes` is non-zero for a block-compressed format, where a row is
+ /// counted in 4x4 blocks rather than pixels and `bytes_per_pixel` means nothing.
++static bool WMNativeBC(id<MTLDevice> device)
++{
++    if (@available(iOS 16.4, *)) {
++        return [device respondsToSelector:@selector(supportsBCTextureCompression)] &&
++               device.supportsBCTextureCompression;
++    }
++    return false;
++}
++
+ bool ToMetalImageFormat(TextureFormat format, bool block_compression, MTLPixelFormat& out,
+                         uint32_t& bytes_per_pixel, uint32_t& block_bytes)
+ {
+@@ -3604,7 +3614,13 @@
+         if (parsed == nullptr || parsed->slots.empty() || parsed->slots.front().mipmaps.empty()) {
+             continue;
+         }
+-        const auto& source = parsed->slots.front();
++        const auto originalFormat = parsed->header.format;
++        const bool native = WMNativeBC(device);
++        const bool expand = !native && (originalFormat == TextureFormat::BC1 ||
++            originalFormat == TextureFormat::BC2 || originalFormat == TextureFormat::BC3);
++        Image::Slot decoded;
++        if (expand && !WMDecodeTextureSlot(parsed->slots.front(), originalFormat, decoded)) continue;
++        const auto& source = expand ? decoded : parsed->slots.front();
+         const auto& mipmap = source.mipmaps.front();
+         if (mipmap.data == nullptr || mipmap.width <= 0 || mipmap.height <= 0) continue;
+ 
+@@ -3614,7 +3630,7 @@
+         MTLPixelFormat format {};
+         uint32_t       bytes_per_pixel = 0;
+         uint32_t       block_bytes     = 0;
+-        if (! ToMetalImageFormat(parsed->header.format, ([device respondsToSelector:@selector(supportsBCTextureCompression)] ? device.supportsBCTextureCompression : NO),
++        if (! ToMetalImageFormat(expand ? TextureFormat::RGBA8 : originalFormat, native,
+                                  format, bytes_per_pixel, block_bytes)) {
+             continue;
+         }
+@@ -3768,7 +3784,11 @@
+     MTLPixelFormat format {};
+     uint32_t       bytes_per_pixel = 0;
+     uint32_t       block_bytes     = 0;
+-    if (! ToMetalImageFormat(parsed->header.format, ([device respondsToSelector:@selector(supportsBCTextureCompression)] ? device.supportsBCTextureCompression : NO), format,
++    const auto originalFormat = parsed->header.format;
++    const bool native = WMNativeBC(device);
++    const bool expand = !native && (originalFormat == TextureFormat::BC1 ||
++        originalFormat == TextureFormat::BC2 || originalFormat == TextureFormat::BC3);
++    if (! ToMetalImageFormat(expand ? TextureFormat::RGBA8 : originalFormat, native, format,
+                              bytes_per_pixel, block_bytes)) {
+         return nil;
+     }
+@@ -3786,7 +3806,9 @@
+     std::vector<id<MTLTexture>> slot_textures;
+     slot_textures.reserve(wanted);
+     for (std::size_t slot_index = 0; slot_index < wanted; ++slot_index) {
+-        const auto& slot = parsed->slots[slot_index];
++        Image::Slot decoded;
++        if (expand && !WMDecodeTextureSlot(parsed->slots[slot_index], originalFormat, decoded)) return nil;
++        const auto& slot = expand ? decoded : parsed->slots[slot_index];
+         if (slot.mipmaps.empty() || slot.width <= 0 || slot.height <= 0) break;
+         // Block-compressed volumes are not a thing the reference loads either.
+         if (slot.depth > 1 && block_bytes > 0) break;

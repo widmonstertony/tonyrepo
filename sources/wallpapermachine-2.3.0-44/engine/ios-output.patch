@@ -1,0 +1,80 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -6,6 +6,13 @@
+ #import <CoreGraphics/CoreGraphics.h>
+ #import <Metal/Metal.h>
+ #import <QuartzCore/CAMetalLayer.h>
++
++// Optional daemon-owned surface. App previews and other hosts use CAMetalDrawable.
++@protocol WMSharedOutput
++- (BOOL)wmUsesSharedOutput;
++- (BOOL)wmDisplayAsleep;
++- (id<MTLTexture>)wmAcquireOutput:(id<MTLCommandBuffer>)command;
++@end
+ 
+ #include "MetalBackdrop.hpp"
+ #include "MetalDisplayOutput.hpp"
+@@ -8442,6 +8449,10 @@
+ {
+     if (presented != nullptr) *presented = false;
+     if (! pImpl->inited || ! pImpl->graph_ready || pImpl->layer == nil) return false;
++    // The Mac engine queues pause through two workers. Reject any
++    // trailing frame before it can submit GPU work on a dark display.
++    if ([pImpl->layer respondsToSelector:@selector(wmDisplayAsleep)] &&
++        [(id<WMSharedOutput>)pImpl->layer wmDisplayAsleep]) return true;
+     // SDR display framing turned on or off, or MetalFX taking or leaving the upscale, since
+     // the window was planned: plan it again, which marks it stale if the targets change.
+     pImpl->sdr_window_enabled = SdrRasterWindowEnabled();
+@@ -9482,8 +9493,11 @@
+             return true;
+         }
+ 
+-        id<CAMetalDrawable> drawable = [impl.layer nextDrawable];
+-        if (drawable == nil) {
++        id<WMSharedOutput> host = (id<WMSharedOutput>)impl.layer;
++        const bool shared = [impl.layer respondsToSelector:@selector(wmUsesSharedOutput)] && [host wmUsesSharedOutput];
++        id<CAMetalDrawable> drawable = shared ? nil : [impl.layer nextDrawable];
++        id<MTLTexture> outputTexture = shared ? [host wmAcquireOutput:command] : drawable.texture;
++        if (outputTexture == nil) {
+             // The layer has no drawable to give right now. The passes already
+             // encoded still run, so the targets and the reuse plan agree, but
+             // nothing reaches the surface: `presented` stays false and the
+@@ -9504,7 +9518,7 @@
+ #else
+         constexpr bool composition_refused = false;
+ #endif
+-        if (composition_refused || ! impl.encodeComposition(command, drawable.texture, scene, true)) {
++        if (composition_refused || ! impl.encodeComposition(command, outputTexture, scene, true)) {
+             // Nothing wrote the drawable. Presenting it would show what it held
+             // frames ago, or nothing at all when it is new, and recording the
+             // present would then keep that picture up as unchanged. The frame
+@@ -9519,7 +9533,7 @@
+         // that fails is not a failed frame: the wallpaper is already drawn, and
+         // the capture keeps its own diagnostic for the next service call.
+         impl.poster.encodeIfRequested(
+-            command, (uint32_t)drawable.texture.width, (uint32_t)drawable.texture.height,
++            command, (uint32_t)outputTexture.width, (uint32_t)outputTexture.height,
+             scene.output_linear ? MTLPixelFormatBGRA8Unorm_sRGB : MTLPixelFormatBGRA8Unorm,
+             [&impl, &scene](id<MTLCommandBuffer> poster_command, id<MTLTexture> destination) {
+                 return impl.encodeComposition(poster_command, destination, scene);
+@@ -9531,7 +9545,7 @@
+         }];
+         // While counting, the drawable reports when it was shown, or that it
+         // never was. Counting off, nothing is asked for: one relaxed load.
+-        if (RendererCounters::Enabled() && impl.counters != nullptr && PresentFeedbackEnabled()) {
++        if (drawable && RendererCounters::Enabled() && impl.counters != nullptr && PresentFeedbackEnabled()) {
+             if (! impl.present_feedback_armed || impl.present_feedback_display != impl.display_id) {
+                 impl.present_feedback->Restart(
+                     impl.counters,
+@@ -9552,9 +9566,9 @@
+         // early when this frame happened to be ready just before a refresh.
+         // Ready late, it still shows at the next refresh.
+         const double hold = PresentPacingSwitch().load(std::memory_order_relaxed) ? impl.present_hold : 0.0;
+-        if (hold > 0.0) {
++        if (drawable && hold > 0.0) {
+             [command presentDrawable:drawable afterMinimumDuration:hold];
+-        } else {
++        } else if (drawable) {
+             [command presentDrawable:drawable];
+         }
+ #ifdef WESCENE_BUILD_TESTS

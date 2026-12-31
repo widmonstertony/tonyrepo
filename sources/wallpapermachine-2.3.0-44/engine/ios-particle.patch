@@ -1,0 +1,25 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -11,6 +11,7 @@
+ #include "MetalDisplayOutput.hpp"
+ #include "MetalImageLevels.hpp"
+ #include "WMTextureUpload.hpp"
++#include "WMParticleSource.hpp"
+ #include "MetalPosterCapture.hpp"
+ #include "MetalSharedImages.hpp"
+ #include "MetalUpscaler.hpp"
+@@ -800,8 +801,12 @@
+         // process-wide lock across it would make one surface's compile block
+         // every other surface's.
+         NSError*  compile_error = nil;
+-        NSString* source        = [[NSString alloc] initWithBytes:stage.source.data()
+-                                                    length:stage.source.size()
++        std::string adjusted;
++        if (stage.source.find("ComputeParticleProjectedPosition") != std::string::npos)
++            adjusted = WMParticleSource(stage.source);
++        const auto& metal_source = adjusted.empty() ? stage.source : adjusted;
++        NSString* source        = [[NSString alloc] initWithBytes:metal_source.data()
++                                                    length:metal_source.size()
+                                                   encoding:NSUTF8StringEncoding];
+         MTLCompileOptions* options = [MTLCompileOptions new];
+         m_compiles.fetch_add(1, std::memory_order_relaxed);

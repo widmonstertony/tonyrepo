@@ -4,6 +4,24 @@
 
 Tony Repo offers 19 packages for rootless iPhones and iPads. Check the device and OS listed for each package before installing.
 
+## 插件源码快照
+
+以下目录记录开发时的源码版本
+安装包以 [Tony Repo](https://widmonstertony.github.io/tonyrepo/) 的索引为准
+
+| 项目 | 源码版本 | 说明 |
+| --- | --- | --- |
+| iOS MCP SafeCapture | [1.0.0](sources/iosmcp-safecapture-1.0.0/) | 包含本机测试和第三方授权声明 |
+| Tony Native Network Speed | [1.1.5](sources/native-network-speed-1.1.5/) | 复用上一版设置组件 |
+| Tony GameMode | [1.0.0-4](sources/gamemode-1.0.0-4/) | 图标更新前的源码 |
+| Tony WallpaperMachine | [2.3.0-44](sources/wallpapermachine-2.3.0-44/) | [渲染器构建依赖](sources/wallpapermachine-2.3.0-44/engine/README.md) 需另行准备 |
+| Tony WindowBoost | [3.6.1~beta7](sources/windowboost-3.6.1-beta7/) | 测试版源码 |
+| ChargeLimitControl | [1.1.0-7](sources/chargelimit-1.1.0-7/) | 尚未发布的开发版源码 |
+
+Build these snapshots in a disposable checkout
+Some packaging scripts also write the local package index
+See the [catalog workflow](tools/CATALOG.md) for the separate publication checks
+
 ## 独立应用 · TrollStore Apps
 
 <img src="apps/madeira/icon.png" width="64" alt="Madeira">

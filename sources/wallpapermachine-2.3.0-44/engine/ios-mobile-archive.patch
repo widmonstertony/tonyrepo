@@ -1,0 +1,13 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -1139,7 +1139,9 @@
+         char suffix[17] {};
+         std::snprintf(suffix, sizeof(suffix), "%016llx",
+                       static_cast<unsigned long long>(digest));
+-        return "pipelines-" + name + "-" + suffix + ".metallib-archive";
++        // The mobile variants change independently of the Rust translator.
++        // Mixing old fragment descriptors with this set can fail serialization.
++        return "pipelines-" + name + "-" + suffix + "-mobile2.metallib-archive";
+     }
+ 
+     /// The archive to attach to descriptors, opening or creating it once.

@@ -1,0 +1,36 @@
+name: WMPhoneCheck
+options:
+  deploymentTarget:
+    iOS: '16.0'
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1'
+targets:
+  WMPhoneCheck:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.wm.phonecheck
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  WMPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.wm.phonecheck.tests
+        TEST_TARGET_NAME: WMPhoneCheck
+    dependencies:
+      - target: WMPhoneCheck
+schemes:
+  WMPhoneCheck:
+    build:
+      targets:
+        WMPhoneCheck: all
+    test:
+      targets: [WMPhoneUITests]

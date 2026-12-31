@@ -1,0 +1,68 @@
+--- miniaudio-wrapper.hpp
++++ miniaudio-wrapper.hpp
+@@ -27,6 +27,16 @@
+ #define MA_NO_ENGINE
+ #define MINIAUDIO_IMPLEMENTATION
+ #include <miniaudio.h>
++
++// WallpaperMachine iOS: count output activity without capturing audio.
++// Never allocate, log, or take a lock from this probe.
++static std::atomic<uint64_t> wm_output_callbacks{0}, wm_signal_callbacks{0}, wm_mounted_channels{0};
++static_assert(std::atomic<uint64_t>::is_always_lock_free);
++extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_audio_activity(unsigned field) {
++    if (field==1) return wm_signal_callbacks.load(std::memory_order_relaxed);
++    if (field==2) return wm_mounted_channels.load(std::memory_order_relaxed);
++    return wm_output_callbacks.load(std::memory_order_relaxed);
++}
+ 
+ namespace miniaudio
+ {
+@@ -108,6 +118,7 @@
+             chn->PassDeviceDesc(GetDesc());
+             std::unique_lock<std::mutex> lock { m_mutex };
+             m_channels.push_back(std::move(chn));
++            wm_mounted_channels.fetch_add(1, std::memory_order_relaxed);
+         }
+         UpdateOutputLocked();
+     }
+@@ -124,7 +135,23 @@
+ private:
+     void InitLocked(const DeviceDesc& d) {
+         auto config = GenMaDeviceConfig(d);
+-        if (ma_device_init(m_context, &config, &m_device) != MA_SUCCESS) {
++        ma_result result;
++#if defined(MA_APPLE_MOBILE)
++        if (!m_context) {
++            // The app/daemon own the AVAudioSession. Preserve their mixing
++            // policy and do not deactivate a newer scene on teardown.
++            auto ios = ma_context_config_init();
++            ios.coreaudio.sessionCategory = ma_ios_session_category_none;
++            ios.coreaudio.noAudioSessionActivate = MA_TRUE;
++            ios.coreaudio.noAudioSessionDeactivate = MA_TRUE;
++            const ma_backend output[] = {ma_backend_coreaudio};
++            result = ma_device_init_ex(output,1,&ios,&config,&m_device);
++        } else
++#endif
++        {
++            result = ma_device_init(m_context, &config, &m_device);
++        }
++        if (result != MA_SUCCESS) {
+             LOG_ERROR("can't init sound device");
+             m_device = {};
+             return;
+@@ -194,6 +221,15 @@
+             m_volume.load(std::memory_order_relaxed) <= 0.0f)
+             return;
+         MixStreams(dst, frameCount, width);
++        if (m_device.pContext && m_device.pContext->backend == ma_backend_coreaudio) {
++            wm_output_callbacks.fetch_add(1, std::memory_order_relaxed);
++            for (std::size_t i=0; i<width*frameCount; ++i) {
++                if (dst[i]>0.00001f || dst[i]<-0.00001f) {
++                    wm_signal_callbacks.fetch_add(1, std::memory_order_relaxed);
++                    break;
++                }
++            }
++        }
+     }
+     // Adds every mounted stream to dst (already silent). Returns without waiting when a
+     // control thread owns the list. Streams that deliver nothing are dropped afterwards.

@@ -1,0 +1,47 @@
+// This small host has no credentials, network, real renderer or SpringBoard.
+struct WorkshopService {
+    func details(ids: [String]) async throws -> [WorkshopItem] { [] }
+}
+struct SteamItemActions: View {
+    let itemID: String
+    let title: String
+    var compact = false
+    var body: some View { Image(systemName: "bookmark").frame(width: 44, height: 44) }
+}
+struct LiveWallpaperPreviewView: View, Equatable {
+    let entry: WallpaperEntry
+    let propertyOverridesJSON: String?
+    let targetFPS: Int
+    let muted: Bool
+    let volume: Double
+    let fillMode: WallpaperFillMode
+    var body: some View { WallpaperArtwork(entry: entry) }
+}
+@MainActor
+func sample(_ index: Int) -> WallpaperEntry {
+    let names = ["雨后 · 远山", "海岸与灯塔", "夜航", "城市之光 · 超长标题用来检查窄屏下的多行显示", "静谧森林", "极光"]
+    let kind = [WallpaperKind.scene,.video,.web][index%3]
+    let url = WMPaths.libraryDir.appendingPathComponent("test-\(index)")
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return WallpaperEntry(id: String(index), folderURL:url, title:names[index],
+        kind:kind, entryFile:"index.html", previewURL:nil, descriptionText:"本地测试", tags:[],
+        filterTags:[], workshopID:nil, isBuiltInDemo:false, modifiedAt:.distantPast,
+        properties:[.init(key:"enabled", text:"显示粒子", order:1, kind:.bool(defaultValue:true))])
+}
+struct TestLibrary: View {
+    @StateObject var library: WallpaperLibraryStore = {
+        let lib=WallpaperLibraryStore()
+        lib.entries=(0..<6).map { sample($0) }
+        lib.hasSharedSceneAssets = true
+        lib.settings.activeWallpaperPath = lib.entries[0].folderURL.path
+        lib.settings.showOnHomeScreen = true
+        lib.settings.showOnLockScreen = true
+        lib.settings.enabled = true
+        lib.favorites = []
+        return lib
+    }()
+    var body: some View {
+        LibraryTabView(library:library) {}
+            .tint(.wallpaperAccent)
+    }
+}

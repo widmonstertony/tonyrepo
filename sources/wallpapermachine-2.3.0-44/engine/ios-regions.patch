@@ -1,0 +1,58 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -32,6 +32,10 @@
+ static std::atomic<bool> wmCompactArt{false};
+ extern "C" __attribute__((visibility("default"))) void owe_ios_compact_art(bool enable) {
+     wmCompactArt.store(enable);
++}
++static std::atomic<uint64_t> wmSkippedTexels{0};
++extern "C" __attribute__((visibility("default"))) uint64_t owe_ios_saved_texels(void) {
++    return wmSkippedTexels.load(std::memory_order_relaxed);
+ }
+ static std::atomic<uint32_t> wmEffectCount{0};
+ extern "C" __attribute__((visibility("default"))) void owe_ios_set_balanced(bool value) {
+@@ -1921,8 +1925,11 @@
+     }
+ }
+ 
++#include "WMEffectRegions.inc"
+ struct MetalRender::Impl
+ {
++    std::vector<WMEffectChain> wmChains;
++    std::vector<MTLScissorRect> wmRects;
+     // ---- device
+     id<MTLDevice>         device { nil };
+     id<MTLCommandQueue>   queue { nil };
+@@ -7029,6 +7036,7 @@
+     const bool parallax_reuse = ParallaxReuseSwitch().load(std::memory_order_relaxed);
+     audio_sampled.assign(descriptions.size(), uint8_t { 0 });
+     parallax_sampled.assign(descriptions.size(), uint8_t { 0 });
++    WMPlanRegions(*this, scene);
+     if (! render::SceneOptimizationEnabled() && execution_order.empty()) return;
+ 
+     const auto* updater = scene.shaderValueUpdater.get();
+@@ -8887,6 +8895,7 @@
+         };
+ 
+         impl.frame_encodes = {};
++        WMUpdateRegions(impl,uniform_base);
+         for (std::size_t position = 0; position < impl.prepared.size(); ++position) {
+             const std::size_t i = impl.execution_order.empty() ? position : impl.execution_order[position];
+             auto&       pass = impl.prepared[i];
+@@ -9389,6 +9398,8 @@
+                                  pass.samplers[t]);
+                 }
+ 
++                const auto region=impl.wmRects[i];
++                if(region.width) [encoder setScissorRect:region];
+                 id<MTLBuffer> index_buffer = pass.index_buffer;
+                 if (pass.dynamic_mesh && !pass.dynamic_index_ring.empty()) {
+                     index_buffer = pass.dynamic_index_ring[geometry_slot];
+@@ -9421,6 +9432,7 @@
+                                 vertexStart:0
+                                 vertexCount:pass.vertex_count];
+                 }
++                if(region.width) [encoder setScissorRect:(MTLScissorRect){0,0,target.width,target.height}];
+                 open.drew = true;
+             }
+             if (desc.generate_mipmaps) {

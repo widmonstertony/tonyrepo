@@ -1,0 +1,24 @@
+--- SceneRuntimeContext.cpp
++++ SceneRuntimeContext.cpp
+@@ -4878,6 +4878,21 @@
+     // Presses go to the programs under the pointer, which then hold the button; the release
+     // goes to the holders wherever the pointer has gone since, and clicks those it is still over.
+     const uint32_t pressed  = m_host_context->mouse_buttons_pressed;
++    // iPad touch replay: keep the authored eyes, lashes and brow tracks in
++    // sync. Only replay existing visible single-track puppet animations.
++    // Leave expression stacks and the author's cursor handlers in control.
++    if ((pressed & 1u) && in_window) {
++        for (auto& [key, puppet] : m_puppet_layers) {
++            if (puppet.layerCount() != 1 || !puppet.visible(0) ||
++                puppet.frameCount(0) <= 1 || !NodeVisible(key)) continue;
++            const auto name = LayerAuthoredName(key);
++            if (name == "眼睛" || name == "眉毛" || name == "睫毛" ||
++                name == "Blink" || name == "blink" || name == "眨眼") {
++                puppet.setFrame(0, 0.0);
++                puppet.play(0);
++            }
++        }
++    }
+     const uint32_t released = m_host_context->mouse_buttons_released;
+     for (uint32_t button = 0; button < 32; ++button) {
+         const uint32_t bit = 1u << button;

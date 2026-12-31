@@ -1,0 +1,13 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -6016,7 +6016,9 @@
+     if (desc.samples==1 && !depth_attached && !out.dynamic_mesh && !desc.sort_owner &&
+         [layer respondsToSelector:@selector(wmPaceOutput)] && [(id<WMSharedOutput>)layer wmPaceOutput]) {
+         auto signature=WMProgramSignature(program->stages);
+-        if (signature==wmWater || signature==wmFoliage || signature==0x90ed824104228731ULL) {
++        if (signature==wmWater || signature==wmFoliage || signature==0x90ed824104228731ULL ||
++            signature==0xd13f5a0c9216596fULL || signature==0xea37b6b59af05883ULL ||
++            signature==0x1fa5507e5282ecfaULL) {
+             auto stages=program->stages;
+             if(WMStockVariant(stages,signature)) {
+                 auto variant=key;

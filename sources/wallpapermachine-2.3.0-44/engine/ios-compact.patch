@@ -1,0 +1,28 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -28,6 +28,10 @@
+     return wmPoseUpdates.load(std::memory_order_relaxed);
+ }
+ static std::atomic<bool> wmBalanced{false};
++static std::atomic<bool> wmCompactArt{false};
++extern "C" __attribute__((visibility("default"))) void owe_ios_compact_art(bool enable) {
++    wmCompactArt.store(enable);
++}
+ static std::atomic<uint32_t> wmEffectCount{0};
+ extern "C" __attribute__((visibility("default"))) void owe_ios_set_balanced(bool value) {
+     wmBalanced.store(value);
+@@ -3839,8 +3843,12 @@
+     slot_textures.reserve(wanted);
+     for (std::size_t slot_index = 0; slot_index < wanted; ++slot_index) {
+         Image::Slot decoded;
+-        if (expand && !WMDecodeTextureSlot(parsed->slots[slot_index], originalFormat, decoded)) return nil;
+-        const auto& slot = expand ? decoded : parsed->slots[slot_index];
++        const auto& original=parsed->slots[slot_index];
++        const bool compact=wmCompactArt.load() && !is_sprite &&
++            (expand || originalFormat==TextureFormat::RGBA8) &&
++            WMCompactImage(original,originalFormat,decoded);
++        if (!compact && expand && !WMDecodeTextureSlot(original, originalFormat, decoded)) return nil;
++        const auto& slot = (compact || expand) ? decoded : original;
+         if (slot.mipmaps.empty() || slot.width <= 0 || slot.height <= 0) break;
+         // Block-compressed volumes are not a thing the reference loads either.
+         if (slot.depth > 1 && block_bytes > 0) break;

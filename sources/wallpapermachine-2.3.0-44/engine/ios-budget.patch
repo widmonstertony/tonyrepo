@@ -1,0 +1,63 @@
+--- MetalRender.mm
++++ MetalRender.mm
+@@ -12,6 +12,16 @@
+ #include "MetalImageLevels.hpp"
+ #include "WMTextureUpload.hpp"
+ #include "WMParticleSource.hpp"
++#include "WMFrameBudget.hpp"
++#include <atomic>
++static std::atomic<bool> wmBalanced{false};
++static std::atomic<uint32_t> wmEffectCount{0};
++extern "C" __attribute__((visibility("default"))) void owe_ios_set_balanced(bool value) {
++    wmBalanced.store(value);
++}
++extern "C" __attribute__((visibility("default"))) uint32_t owe_ios_effect_count() {
++    return wmEffectCount.load();
++}
+ #include "MetalPosterCapture.hpp"
+ #include "MetalSharedImages.hpp"
+ #include "MetalUpscaler.hpp"
+@@ -3934,6 +3944,8 @@
+         return &result;
+     };
+     for (auto& [name, target] : scene.renderTargets) resolve(resolve, name, target);
++    uint32_t reduced = 0;
++    const bool balanced = wmBalanced.load() && !scene.hdr;
+     for (const auto& [target, resolved] : sizes) {
+         if (resolved.state != TargetExtent::State::Ready) continue;
+         target->use_authored_resolution = !resolved.physical;
+@@ -3943,7 +3955,12 @@
+         } else {
+             target->authored_width = int32_t(resolved.size.width);
+             target->authored_height = int32_t(resolved.size.height);
+-            render::ResolveRenderScaledSize(*target, render_scale);
++            const double effectScale = WMEffectScale(render_scale,
++                balanced && !target->withDepth && !target->has_mipmap &&
++                !target->carriesPreviousFrame && target->sample_count == 1 &&
++                target->format == TextureFormat::RGBA8, resolved.size.width, resolved.size.height);
++            if (effectScale < render_scale) ++reduced;
++            render::ResolveRenderScaledSize(*target, effectScale);
+         }
+         if (surface.max_dimension > 0 &&
+             (static_cast<uint32_t>(std::max(1, target->width)) > surface.max_dimension ||
+@@ -3957,6 +3974,7 @@
+         }
+     }
+ 
++    wmEffectCount.store(reduced);
+     for (auto& [name, target] : scene.renderTargets) {
+         (void)name;
+         if (! target.has_mipmap) continue;
+@@ -9515,6 +9533,12 @@
+         if (hold > 0.0) ++impl.held_presents;
+ #endif
+         [command commit];
++        // Wait for room for the next frame before the next touch sample,
++        // rather than sampling it and then sitting behind two full buffers.
++        // This is the render worker. Keep the existing pre-encode safety gate.
++        if (wmBalanced.load() && dispatch_semaphore_wait(semaphore,
++                dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC)) == 0)
++            dispatch_semaphore_signal(semaphore);
+         // Committed, so the clears of a resize have run ahead of everything else in it.
+         impl.pending_target_clears.clear();
+ 

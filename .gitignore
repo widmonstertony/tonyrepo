@@ -41,3 +41,17 @@ sources/thermallight-3.9.4/__pycache__/
 sources/wallpapermachine-2.0.0/build/
 sources/wallpapermachine-2.0.0/ios-deps/
 sources/wallpapermachine-2.0.0/rust-steam-decompress/target/
+
+# Build outputs and device-local signing files do not belong in source snapshots
+/sources/*/build/
+/sources/**/__pycache__/
+/sources/**/ios-deps/
+/sources/**/target/
+/sources/**/xcuserdata/
+/sources/**/*.mobileprovision
+/sources/**/*.p12
+/sources/**/*.p8
+/sources/**/*.pem
+/sources/**/.env
+/sources/**/.env.*
+/sources/**/*.xcuserstate
